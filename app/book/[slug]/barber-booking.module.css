@@ -195,3 +195,44 @@
 .sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .sheetClose { background: none; border: 0; color: var(--muted); min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .sheet .apptList { padding: 0; }
+
+/* Queue (SPEC 4.17): markers for finished, in the chair, waiting and "Vous". Counts only, never names. */
+.qBox { margin-top: 10px; padding: 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); text-transform: none; }
+.qTitle { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.qStrip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qMarker {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+}
+.qMarker[data-kind='done'] { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); width: 24px; height: 24px; }
+.qMarker[data-kind='current'] { background: var(--accent); color: #111; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+.qMarker[data-kind='waiting'] { background: transparent; color: var(--text); border: 1.5px solid var(--border); }
+.qMarker[data-kind='you'] { width: auto; padding: 0 12px; border-radius: 999px; color: var(--accent); border: 1.5px dashed var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.qMarker[data-kind='youNow'] { width: auto; padding: 0 12px; border-radius: 999px; background: var(--accent); color: #111; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+.qMore { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 2px; }
+.qSentence { margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--text); }
+.qLegend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.qLegend > span { display: inline-flex; align-items: center; gap: 6px; }
+.qLegend .qMarker { width: 18px; height: 18px; box-shadow: none; }
+.qLegend .qMarker svg { width: 10px; height: 10px; }
+
+/* Public "En ce moment au salon" (SPEC 4.17, own switch). */
+.floor { margin: 8px 0 6px; padding: 12px 14px 4px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); }
+.floorHead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.floorTitle { margin: 0 0 6px; display: inline-flex; align-items: center; gap: 8px; }
+.floorUpdated { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.liveDot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2); }
+.floorRow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+.floorRow:first-of-type { border-top: 0; }
+.floorAvatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--surface-2); color: var(--accent); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.floorBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.floorName { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.floorStatus { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: rgba(74, 222, 128, 0.14); color: #4ade80; }
+.floorStatus[data-busy='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.floorDelay { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.floorMeta { font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .liveDot { animation: livePulse 2s ease-in-out infinite; }
+  @keyframes livePulse { 50% { opacity: 0.45; } }
+}

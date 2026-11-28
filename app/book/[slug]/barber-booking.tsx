@@ -22,6 +22,7 @@ import { fr, fmt } from '@/lib/barbershop-fr'
 import { bricolage, dmSans } from '@/lib/landing-fonts'
 import styles from './barber-booking.module.css'
 import { ExistingAppointmentHint, ExistingAppointmentLookup } from './my-appointments'
+import { ShopFloor, type FloorBarber } from './queue-strip'
 
 type Service = CartService & { description: string | null; category: string | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
@@ -39,6 +40,8 @@ interface Props {
   accent: string
   initialBarberId?: string | null
   initialServiceId?: string | null
+  /** SPEC 4.17: public "En ce moment au salon" (null when the shop switch is off). */
+  floor?: { barbers: FloorBarber[]; updatedAt: string } | null
 }
 
 type Step = 'pick' | 'extras' | 'time' | 'contact' | 'done'
@@ -67,7 +70,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor }: Props) {
   const supabase = createClient()
   const tz = business.timezone ?? 'UTC'
   const hours = computeEffectiveHours(workingHours)
@@ -355,6 +358,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         {/* ── Screen 1: barber + offers + service ────────────────────── */}
         {step === 'pick' && (
           <>
+            {floor && <ShopFloor barbers={floor.barbers} updatedAt={floor.updatedAt} />}
             {barbers.length > 1 && (
               <>
                 <h2 className={`${styles.h2} ${styles.display}`}>{L.chooseBarber}</h2>

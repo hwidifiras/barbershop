@@ -13,6 +13,9 @@ import { fr } from '@/lib/barbershop-fr'
 import { BarberBooking } from './barber-booking'
 import { bricolage, dmSans } from '@/lib/landing-fonts'
 import barberStyles from './barber-booking.module.css'
+import { queueNow } from '@/lib/barbershop-delay'
+import { dayRangeIso } from '@/lib/barbershop-today'
+import type { FloorBarber } from './queue-strip'
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
@@ -33,6 +36,28 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   }
 }
 
+async function loadShopFloor(
+  supabase: ReturnType<typeof createServiceClient>, businessId: string, tz: string, ymd: string,
+  barbers: { id: string; name: string; avatar_url: string | null }[],
+): Promise<{ barbers: FloorBarber[]; updatedAt: string }> {
+  const { from, to } = dayRangeIso(ymd, tz)
+  const { data: todays } = await supabase
+    .from('appointments')
+    .select('id, employee_id, starts_at, ends_at, status, closed_at')
+    .eq('business_id', businessId)
+    .gte('starts_at', from).lt('starts_at', to)
+  const now = Date.now()
+  const rows: FloorBarber[] = []
+  for (const b of barbers) {
+    const queue = queueNow((todays ?? []).filter((a) => a.employee_id === b.id), now)
+    if (queue) rows.push({ id: b.id, name: b.name, avatar_url: b.avatar_url ?? null, queue })
+  }
+  return {
+    barbers: rows,
+    updatedAt: new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date(now)),
+  }
+}
+
 export default async function PublicBookingPage(props: {
   params: Promise<{ slug: string }>
   searchParams?: Promise<{ b?: string; s?: string }>
@@ -45,7 +70,7 @@ export default async function PublicBookingPage(props: {
   // Public data — brand_color included for warm/premium design
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled')
+    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue')
     .eq('slug', params.slug)
     .maybeSingle()
 
@@ -110,6 +135,11 @@ export default async function PublicBookingPage(props: {
         .order('created_at'),
     ])
 
+    // SPEC 4.17: "En ce moment au salon", only when the shop turned it on. Counts per barber, never who.
+    const floor = business.show_public_queue
+      ? await loadShopFloor(supabase, business.id, business.timezone ?? 'UTC', todayInTz, bBarbers ?? [])
+      : null
+
     return (
       <BarberBooking
         business={{
@@ -124,6 +154,7 @@ export default async function PublicBookingPage(props: {
         accent={accent}
         initialBarberId={query.b ?? null}
         initialServiceId={query.s ?? null}
+        floor={floor}
       />
     )
   }

@@ -3,7 +3,8 @@
 // of the caller's upcoming appointments in the next 7 days: no name, service, price or contact details.
 // An unknown number and a number with nothing booked look the same. Rate limited per IP and per number.
 // When the shop turned on the delay estimate (SPEC 4.16), today's appointment also carries the estimated
-// delay (minutes + time to arrive), computed from that barber's day; never anything about other clients.
+// delay (minutes + time to arrive) and the line in front of them (SPEC 4.17: how many done, in the chair,
+// ahead), computed from that barber's day; never who the other clients are.
 
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -11,7 +12,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { rateLimit, getIp } from '@/lib/rate-limit'
 import { isBarbershopMode } from '@/lib/vertical'
 import { normalizePhone } from '@/lib/phone'
-import { delayNotice, estimateDelays } from '@/lib/barbershop-delay'
+import { delayNotice, estimateDelays, queueFor, type ClientQueue } from '@/lib/barbershop-delay'
 import { dayRangeIso, localYmd } from '@/lib/barbershop-today'
 
 const Schema = z.object({
@@ -68,6 +69,7 @@ export async function POST(req: NextRequest) {
   const tz = biz?.timezone ?? 'UTC'
   const today = localYmd(new Date(now), tz)
   const delays = new Map<string, { minutes: number; arriveAt: string }>()
+  const queues = new Map<string, ClientQueue>() // SPEC 4.17: counts only, never who
   if (showDelay) {
     const { from, to } = dayRangeIso(today, tz)
     const todays = (appts ?? []).filter((a) => a.employee_id && a.starts_at >= from && a.starts_at < to)
@@ -80,6 +82,8 @@ export async function POST(req: NextRequest) {
       for (const a of todays.filter((x) => x.employee_id === employeeId)) {
         const notice = delayNotice(result, a)
         if (notice) delays.set(a.id, { minutes: notice.minutes, arriveAt: new Date(notice.arriveAt).toISOString() })
+        const queue = queueFor(day ?? [], now, a.id)
+        if (queue) queues.set(a.id, queue)
       }
     }
   }
@@ -87,7 +91,7 @@ export async function POST(req: NextRequest) {
   const appointments = (appts ?? []).map((a) => {
     const emp = a.employees as { name: string } | { name: string }[] | null
     const barber = Array.isArray(emp) ? emp[0]?.name : emp?.name
-    return { startsAt: a.starts_at as string, barber: barber ?? null, delay: delays.get(a.id) ?? null }
+    return { startsAt: a.starts_at as string, barber: barber ?? null, delay: delays.get(a.id) ?? null, queue: queues.get(a.id) ?? null }
   })
   return NextResponse.json({ appointments }, { headers: { 'Cache-Control': 'no-store' } })
 }

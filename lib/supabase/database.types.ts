@@ -51,6 +51,7 @@ export type Database = {
           barbershop_mode: boolean | null
           online_booking_enabled: boolean
           show_delay_estimate: boolean
+          show_public_queue: boolean
           notification_language: string | null
           enabled_modules: string[] | null
           created_at: string
@@ -97,6 +98,7 @@ export type Database = {
           barbershop_mode?: boolean | null
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
+          show_public_queue?: boolean
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -143,6 +145,7 @@ export type Database = {
           barbershop_mode?: boolean | null
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
+          show_public_queue?: boolean
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string

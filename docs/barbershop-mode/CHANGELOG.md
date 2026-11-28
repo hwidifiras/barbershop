@@ -19,6 +19,13 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-28: queue view for clients and on the booking page (SPEC 4.17)
+- **What changed:** with the delay switch on, a client checking today's appointment sees "File d'attente aujourd'hui": markers for finished (✓), in the chair (✂), waiting clients and "Vous", plus "2 clients avant vous." / "C'est votre tour !". A second switch (off by default) shows "En ce moment au salon" at the top of the booking page: per barber "En coupe"/"Disponible", delay from 15 min, markers, waiting and finished counts. Counts only, never names. The delay switch's hint now mentions "Terminé" too.
+- **Where:** `supabase/migrations/046_public_queue.sql`, `lib/barbershop-delay.ts` (`queueFor`, `queueNow`, + tests), `app/book/[slug]/queue-strip.tsx` (new), `app/book/[slug]/{my-appointments.tsx,page.tsx,barber-booking.tsx,barber-booking.module.css}`, `app/api/book/lookup/route.ts`, `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`
+- **Barbershop vs standard:** barbershop booking page and settings only.
+- **Data/migrations:** 046 adds `businesses.show_public_queue` (default false).
+- **Verified:** tsc, eslint (no new warnings), check:i18n, unit tests (206, 9 new), production build, screenshots of both views on a 390 px phone screen with sample data. Not checked: a real day with real appointments.
+
 ### 2026-11-28: estimated delay for clients (SPEC 4.16)
 - **What changed:** a client checking today's appointment on the booking page sees "Retard estimé : environ 20 min. Vous pouvez arriver vers 15:10." when the barber runs 15+ min late; Today shows the barber the same estimate. Computed from the time visits are closed ("Encaisser", "Terminé", "Absent"), stored automatically. Shop switch in Settings, off by default. One-tap WhatsApp warning built but off until after the pilot.
 - **Where:** `supabase/migrations/045_delay_estimate.sql`, `lib/barbershop-delay.ts` (+ `tests/unit/barbershop-delay.spec.ts`), `app/api/book/lookup/route.ts`, `app/book/[slug]/my-appointments.tsx` (+ CSS), `app/(dashboard)/dashboard/{barber-today.tsx,today-view.tsx}`, `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`
