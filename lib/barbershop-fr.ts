@@ -92,6 +92,7 @@ export const fr = {
     lookupError: 'Impossible de vérifier pour le moment. Réessayez dans un instant.',
     lookupTooMany: 'Trop de tentatives. Réessayez dans quelques minutes.',
     lookupClose: 'Fermer',
+    delay: 'Retard estimé : environ {n} min. Vous pouvez arriver vers {time}.',
   },
   nav: {
     today: "Aujourd'hui",
@@ -247,6 +248,10 @@ export const fr = {
   },
   today: {
     title: "Aujourd'hui",
+    delayNext: 'Retard estimé ~{n} min · début vers {time}',
+    delayChip: '+{n} min',
+    delayWarn: 'Prévenir du retard',
+    delayWhatsapp: 'Bonjour {name}, petit retard chez {shop} : environ {n} min. Vous pouvez arriver vers {time}. Merci !',
     done: '{n} faits',
     remaining: '{n} restants',
     revenue: 'Recette du jour',
@@ -340,6 +345,8 @@ export const fr = {
     downloadQr: 'Télécharger le QR code',
     onlineBooking: 'Réservation en ligne',
     onlineBookingHint: "Désactivez si vous ne travaillez que sans rendez-vous. Le lien affichera que le salon prend les clients sur place.",
+    delayEstimate: 'Afficher le retard estimé aux clients',
+    delayEstimateHint: "Un client qui consulte son rendez-vous du jour voit « Retard estimé : environ 20 min » quand vous avez 15 min de retard ou plus. Calculé à partir de vos « Encaisser » : pensez à encaisser chaque client juste après sa coupe.",
     barberLinkTitle: 'Liens par barbier',
     barberLinkHint: 'Chaque barbier peut mettre son propre lien dans sa bio.',
     mode: 'Mode barbershop',
