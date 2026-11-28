@@ -401,6 +401,23 @@ another client's name or phone.
 - **Hidden when unreliable:** same 90-min rule as 4.16, per barber.
 - Logic: `queueFor` / `queueNow` in `lib/barbershop-delay.ts`, markers in `app/book/[slug]/queue-strip.tsx`.
 
+### 4.18 Reminders to close visits (barbershop only)
+
+Decided 2026-11-28 with the owner: a middle ground, so the delay estimate stays right without nagging.
+
+- **Level 1, silent (Today):** a visit whose planned end has passed and that is still open gets a gold card
+  with "Ce client a terminé ?" and Encaisser / Terminé / Absent buttons, without opening it. The banner
+  reads "Terminé ? N client(s) pas encore encaissé(s)". No sound.
+- **Level 2, phone notification ("Ce client a terminé ?"):** only when all are true: the visit is still open
+  **20 min** after its planned end (and less than 3 h), the **same barber's next client** is due within 60 min
+  or already waiting, and the shop had no such reminder in the last **30 min**. **One per client, ever.**
+  Body: "Ahmed (14:00) n'est pas encore encaissé. Prochain client à 15:00." Tap opens the payment screen.
+  Sent to the phones that turned on notifications (SPEC 4.14). No next client (end of day) = nothing.
+- **How it runs:** pg_cron every 5 min (migration 047) → `/api/cron/barber-nudge`, bearer token in Supabase
+  Vault (`nudge_cron_secret`) = Vercel `NUDGE_CRON_SECRET`. Dedup in `notification_log` (type
+  `overdue_nudge`, channel `push`). Rules in `lib/barbershop-nudge.ts`.
+- **Not built (owner's choice):** level 3, an end-of-day "N visites pas encaissées" summary.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

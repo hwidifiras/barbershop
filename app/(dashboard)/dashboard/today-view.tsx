@@ -393,7 +393,7 @@ export function TodayView({
         </div>
 
         {overdue.length > 0 && (
-          <button type="button" onClick={showOverdue} className="w-full text-left text-sm rounded-lg border border-orange-200 bg-orange-50 text-orange-900 px-3 py-3 min-h-[48px]">
+          <button type="button" onClick={showOverdue} className="w-full text-left text-sm font-semibold rounded-lg border-2 border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_12%,white)] text-gray-900 px-3 py-3 min-h-[48px]">
             {fmt(T.overdueBanner, { n: overdue.length })}
           </button>
         )}
@@ -459,7 +459,7 @@ export function TodayView({
                 const canAct = ['pending', 'confirmed'].includes(a.status)
                 const label = late ? T.status.overdue : (T.status as Record<string, string>)[a.status] ?? a.status
                 return (
-                  <li key={a.id} id={`appt-${a.id}`} className={`rounded-xl bg-white border ${late ? 'border-orange-300' : 'border-gray-200'} ${dim ? 'opacity-70' : ''}`}>
+                  <li key={a.id} id={`appt-${a.id}`} className={`rounded-xl border ${late ? 'border-2 border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_10%,white)]' : 'bg-white border-gray-200'} ${dim ? 'opacity-70' : ''}`}>
                     <button type="button" onClick={() => setExpanded(open ? null : a.id)} aria-expanded={open}
                       className="w-full flex items-center gap-3 p-3 text-left min-h-[60px]">
                       <div className="w-14 shrink-0 text-base font-bold text-gray-900 tabular-nums">{timeOf(a.starts_at)}</div>
@@ -471,6 +471,20 @@ export function TodayView({
                       <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
                       <ChevronDown className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
                     </button>
+                    {/* Silent nudge (SPEC 4.18): time is over and nothing was tapped. Always visible, no sound. */}
+                    {late && !open && (
+                      <div className="px-3 pb-3 -mt-1">
+                        <div className="text-sm font-semibold text-gray-900 mb-2">{T.nudgeAsk}</div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button type="button" onClick={() => charge(a)}
+                            className="min-h-[48px] rounded-lg bg-[var(--accent)] text-[#111] text-sm font-bold">{T.charge}</button>
+                          <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'completed')}
+                            className="min-h-[48px] rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold disabled:opacity-60">{T.finish}</button>
+                        </div>
+                        <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'no_show')}
+                          className="mt-1 w-full min-h-[40px] text-sm text-gray-600">{T.noShow}</button>
+                      </div>
+                    )}
                     {open && (
                       <div className="px-3 pb-3 flex flex-wrap gap-2">
                         {/* Warn a client of the delay in one tap. Built, off until after the first pilot (SPEC 4.16). */}
