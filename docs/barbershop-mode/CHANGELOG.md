@@ -19,6 +19,13 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-28: reminders to close visits (SPEC 4.18)
+- **What changed:** Today shows a gold "Ce client a terminé ?" card with Encaisser / Terminé / Absent on every visit past its end and still open (no sound). A phone notification "Ce client a terminé ?" is sent when a visit is still open 20 min after its end and the same barber's next client is due within 60 min; one per client, at most one per shop every 30 min; tap opens the payment screen.
+- **Where:** `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-nudge.ts` (+ `tests/unit/barbershop-nudge.spec.ts`), `app/api/cron/barber-nudge/route.ts`, `supabase/migrations/047_barber_nudge_cron.sql`, `lib/barbershop-fr.ts`
+- **Barbershop vs standard:** the endpoint skips non-barbershop shops; Today is barbershop only.
+- **Data/migrations:** 047 enables pg_cron and pg_net and schedules `barber-nudge` every 5 min. Vault secret `nudge_cron_secret` and Vercel env `NUDGE_CRON_SECRET` (sensitive, production) created outside the repo. Dedup rows in `notification_log` (`overdue_nudge`/`push`).
+- **Verified:** tsc, eslint (no new warnings), check:i18n, unit tests (217, 11 new), production build, endpoint rejects calls without the token, cron job runs and gets 200. Not checked: a real notification on a phone during a real overdue visit.
+
 ### 2026-11-28: queue view for clients and on the booking page (SPEC 4.17)
 - **What changed:** with the delay switch on, a client checking today's appointment sees "File d'attente aujourd'hui": markers for finished (✓), in the chair (✂), waiting clients and "Vous", plus "2 clients avant vous." / "C'est votre tour !". A second switch (off by default) shows "En ce moment au salon" at the top of the booking page: per barber "En coupe"/"Disponible", delay from 15 min, markers, waiting and finished counts. Counts only, never names. The delay switch's hint now mentions "Terminé" too.
 - **Where:** `supabase/migrations/046_public_queue.sql`, `lib/barbershop-delay.ts` (`queueFor`, `queueNow`, + tests), `app/book/[slug]/queue-strip.tsx` (new), `app/book/[slug]/{my-appointments.tsx,page.tsx,barber-booking.tsx,barber-booking.module.css}`, `app/api/book/lookup/route.ts`, `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`
