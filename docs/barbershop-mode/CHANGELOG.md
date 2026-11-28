@@ -19,6 +19,13 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-28: estimated delay for clients (SPEC 4.16)
+- **What changed:** a client checking today's appointment on the booking page sees "Retard estimé : environ 20 min. Vous pouvez arriver vers 15:10." when the barber runs 15+ min late; Today shows the barber the same estimate. Computed from the time visits are closed ("Encaisser", "Terminé", "Absent"), stored automatically. Shop switch in Settings, off by default. One-tap WhatsApp warning built but off until after the pilot.
+- **Where:** `supabase/migrations/045_delay_estimate.sql`, `lib/barbershop-delay.ts` (+ `tests/unit/barbershop-delay.spec.ts`), `app/api/book/lookup/route.ts`, `app/book/[slug]/my-appointments.tsx` (+ CSS), `app/(dashboard)/dashboard/{barber-today.tsx,today-view.tsx}`, `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`
+- **Barbershop vs standard:** lookup, Today and the switch are barbershop only. The new trigger fills `closed_at` for every business type; nothing reads it outside barbershop mode.
+- **Data/migrations:** 045 adds `appointments.closed_at`, `businesses.show_delay_estimate` (default false) and a trigger that sets/clears `closed_at` on status changes. Trigger logic tested in a rolled-back transaction on the live database (Terminé then Encaisser keeps the first time; reopening clears it).
+- **Verified:** `tsc --noEmit`, eslint (no new warnings), check:i18n, node (19) and unit (197, 11 new) tests, production build. Not checked: a real client screen with a real delay (needs a live day with the switch on).
+
 ### 2026-11-28: "Recettes" replaces the Caisse tab (SPEC 4.15)
 - **What changed:** the bottom menu's Caisse tab is now Recettes: takings for today, the week or the month (money received incl. kridi repaid, sales, average per client, kridi given), total kridi owed with a link to the Kridi list, per barber, top services, the period's sales and a link to the full history. "Vente sans RDV" opens the payment screen for a sale with no visit. After "Encaisser" from Today or the Agenda, the payment screen's main button goes back there.
 - **Where:** `app/(dashboard)/recettes/{page.tsx,recettes-view.tsx}`, `lib/barbershop-takings.ts` (+ `tests/unit/barbershop-takings.spec.ts`), `components/layout/barber-shell.tsx`, `app/(dashboard)/pos/pos-terminal.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, `app/(dashboard)/booking/agenda-view.tsx`, `proxy.ts` (`/recettes` is a signed-in page), `lib/barbershop-fr.ts`

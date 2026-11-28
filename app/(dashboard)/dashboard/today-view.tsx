@@ -26,11 +26,13 @@ import { RemindersCard } from './reminders-card'
 import { PushBanner } from '@/components/settings/push-card'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
 import type { ReminderAppt } from '@/lib/barbershop-reminders'
+import { reminderUrl } from '@/lib/barbershop-reminders'
+import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays } from '@/lib/barbershop-delay'
 
 const T = fr.today
 
 export interface TodayAppointment {
-  id: string; starts_at: string; ends_at: string; status: string; price: number | null
+  id: string; starts_at: string; ends_at: string; status: string; closed_at?: string | null; price: number | null
   items_summary: string | null; notes: string | null; source: string | null
   employee_id: string | null; service_id: string | null; client_id: string | null
   clients: { id: string; name: string; phone: string | null } | null
@@ -143,6 +145,26 @@ export function TodayView({
     [forBarber, showCancelled],
   )
   const next = pickNextAppointment(appts, now, barberId || undefined)
+
+  // Estimated delay per barber (SPEC 4.16), from the last closed visit; same numbers the client sees.
+  const delays = useMemo(() => {
+    const byBarber = new Map<string, TodayAppointment[]>()
+    for (const a of appts) {
+      if (!a.employee_id) continue
+      byBarber.set(a.employee_id, [...(byBarber.get(a.employee_id) ?? []), a])
+    }
+    const out = new Map<string, { minutes: number; startsAt: number; arriveAt: number }>()
+    for (const list of byBarber.values()) {
+      const r = estimateDelays(list.map((a) => ({ ...a, closed_at: a.closed_at ?? null })), now)
+      for (const a of list) {
+        const notice = delayNotice(r, a)
+        if (notice) out.set(a.id, { ...notice, startsAt: r.start[a.id] })
+      }
+    }
+    return out
+  }, [appts, now])
+  const delayMessage = (a: TodayAppointment, d: { minutes: number; arriveAt: number }) =>
+    fmt(T.delayWhatsapp, { name: a.clients?.name ?? '', n: d.minutes, time: timeOf(new Date(d.arriveAt).toISOString()), shop: business.name })
   const counts = countDoneRemaining(appts, barberId || undefined, now)
   const overdue = forBarber.filter((a) => isOverdue(a, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
   const summaryOf = (a: TodayAppointment) => a.items_summary ?? a.services?.name ?? ''
@@ -153,7 +175,9 @@ export function TodayView({
     const before = appts
     working.current = true
     setBusy(id); setError(null)
-    setAppts((l) => l.map((a) => (a.id === id ? { ...a, status } : a)))
+    // closed_at is set by the database (migration 045); mirrored here so the delay estimate moves at once.
+    const closing = ['completed', 'paid', 'no_show', 'cancelled'].includes(status)
+    setAppts((l) => l.map((a) => (a.id === id ? { ...a, status, closed_at: closing ? (a.closed_at ?? new Date().toISOString()) : null } : a)))
     const { error: err } = await supabase.from('appointments').update({ status }).eq('id', id)
     setBusy(null)
     working.current = false
@@ -387,6 +411,11 @@ export function TodayView({
                 {next.current ? fmt(T.endsAt, { time: timeOf(next.appt.ends_at) }) : minsTo(next.appt.starts_at) <= 0 ? T.startsNow : fmt(T.inMinutes, { n: minsTo(next.appt.starts_at) })}
               </span>
             </div>
+            {!next.current && delays.get(next.appt.id) && (
+              <div className="mt-2 inline-flex items-center rounded-full bg-orange-500/20 text-orange-200 text-xs font-semibold px-2.5 py-1">
+                {fmt(T.delayNext, { n: delays.get(next.appt.id)!.minutes, time: timeOf(new Date(delays.get(next.appt.id)!.startsAt).toISOString()) })}
+              </div>
+            )}
             <div className="mt-3 flex items-baseline gap-3">
               <div className="text-4xl font-extrabold tabular-nums text-[var(--accent)]">{timeOf(next.appt.starts_at)}</div>
               <div className="min-w-0">
@@ -438,11 +467,17 @@ export function TodayView({
                         <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}</div>
                         <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${barberName(a.employee_id)}` : ''}</div>
                       </div>
+                      {delays.get(a.id) && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-orange-100 text-orange-800 tabular-nums">{fmt(T.delayChip, { n: delays.get(a.id)!.minutes })}</span>}
                       <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
                       <ChevronDown className={`w-4 h-4 shrink-0 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
                     </button>
                     {open && (
                       <div className="px-3 pb-3 flex flex-wrap gap-2">
+                        {/* Warn a client of the delay in one tap. Built, off until after the first pilot (SPEC 4.16). */}
+                        {DELAY_WHATSAPP_ENABLED && delays.get(a.id) && reminderUrl(a.clients?.phone, '') && (
+                          <a href={reminderUrl(a.clients?.phone, delayMessage(a, delays.get(a.id)!))!} target="_blank" rel="noopener noreferrer"
+                            className="min-h-[44px] px-4 rounded-lg border border-green-600 text-green-700 text-sm font-semibold inline-flex items-center">{T.delayWarn}</a>
+                        )}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'completed')} className="min-h-[44px] px-4 rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold">{T.finish}</button>}
                         {a.status !== 'paid' && a.status !== 'cancelled' && a.status !== 'no_show' && (
                           <button type="button" onClick={() => charge(a)} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{T.charge}</button>

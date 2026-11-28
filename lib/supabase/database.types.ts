@@ -50,6 +50,7 @@ export type Database = {
           brand_color: string | null
           barbershop_mode: boolean | null
           online_booking_enabled: boolean
+          show_delay_estimate: boolean
           notification_language: string | null
           enabled_modules: string[] | null
           created_at: string
@@ -95,6 +96,7 @@ export type Database = {
           brand_color?: string | null
           barbershop_mode?: boolean | null
           online_booking_enabled?: boolean
+          show_delay_estimate?: boolean
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -140,6 +142,7 @@ export type Database = {
           brand_color?: string | null
           barbershop_mode?: boolean | null
           online_booking_enabled?: boolean
+          show_delay_estimate?: boolean
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -340,6 +343,7 @@ export type Database = {
           source: string
           offer_id: string | null
           items_summary: string | null
+          closed_at: string | null
           created_at: string
           updated_at: string
         }
@@ -357,6 +361,7 @@ export type Database = {
           source?: string
           offer_id?: string | null
           items_summary?: string | null
+          closed_at?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -374,6 +379,7 @@ export type Database = {
           source?: string
           offer_id?: string | null
           items_summary?: string | null
+          closed_at?: string | null
           created_at?: string
           updated_at?: string
         }

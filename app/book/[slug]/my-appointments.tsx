@@ -6,14 +6,15 @@
 // day/time and barber of the visitor's own upcoming appointments.
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, ChevronDown, Loader2, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, Clock, Loader2, X } from 'lucide-react'
 import { lookupKey } from '@/lib/phone'
 import { fr, fmt } from '@/lib/barbershop-fr'
 import styles from './barber-booking.module.css'
 
 const L = fr.booking
 
-export interface FoundAppointment { startsAt: string; barber: string | null }
+/** `delay`: only today, only when the shop shows the estimate and the barber runs 15+ min late (SPEC 4.16). */
+export interface FoundAppointment { startsAt: string; barber: string | null; delay?: { minutes: number; arriveAt: string } | null }
 type Result = { key: string; appts: FoundAppointment[] | null; error: 'failed' | 'too_many' | null }
 
 /** Looks up the visitor's appointments once the number is complete (debounced, one call per number). */
@@ -64,6 +65,15 @@ function List({ appts, timezone }: { appts: FoundAppointment[]; timezone: string
         <li key={a.startsAt}>
           <span className={styles.num}>{whenText(a.startsAt, timezone)}</span>
           {a.barber && <span className={styles.apptBarber}> {fmt(L.withBarber, { name: a.barber })}</span>}
+          {a.delay && (
+            <div className={styles.apptDelay} role="status">
+              <Clock size={16} aria-hidden />
+              <span>{fmt(L.delay, {
+                n: a.delay.minutes,
+                time: new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: timezone }).format(new Date(a.delay.arriveAt)),
+              })}</span>
+            </div>
+          )}
         </li>
       ))}
     </ul>

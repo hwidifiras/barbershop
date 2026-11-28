@@ -364,6 +364,27 @@ becomes a page about the money.
 - No database change. Standard businesses: `/recettes` redirects to the sales history; their menu is
   unchanged.
 
+### 4.16 Estimated delay for clients (barbershop only)
+
+Decided 2026-11-28 with the owner. The barber does nothing new.
+
+- **Source:** the moment each visit is closed ("Encaisser", or "Terminé" / "Absent" if tapped first),
+  stored by the database in `appointments.closed_at` (migration 045). The day's remaining appointments of
+  that barber are chained from there with their booked durations; a cut running past its length is assumed
+  to end 5 min from now. Absent / cancelled visits free their time. Walk-ins count (they are appointments).
+- **Shown to the client:** on the booking page, "Possédez-vous déjà un rendez-vous ?" (or the hint while
+  typing the number), for today's appointment only: "Retard estimé : environ 20 min. Vous pouvez arriver vers
+  15:10." From **15 min**, rounded to 5, arrival = estimated start minus 10 min (never before the booking).
+  **Delays only** (no "come earlier").
+- **Hidden when unreliable:** if an open visit should have started 90+ min ago (the barber stopped closing
+  visits), nothing is shown.
+- **Barber:** Today shows "Retard estimé ~20 min · début vers 15:20" on the next client and "+20 min" on the
+  following ones. A one-tap WhatsApp "petit retard" message per client is built but switched off
+  (`DELAY_WHATSAPP_ENABLED`) until after the first pilot.
+- **Switch:** Settings → Salon → "Afficher le retard estimé aux clients", one per shop, off by default
+  (`businesses.show_delay_estimate`).
+- **Limit:** a sale with no visit ("Vente sans RDV") takes the barber's time without being in the agenda.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.
