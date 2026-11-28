@@ -385,6 +385,22 @@ Decided 2026-11-28 with the owner. The barber does nothing new.
   (`businesses.show_delay_estimate`).
 - **Limit:** a sale with no visit ("Vente sans RDV") takes the barber's time without being in the agenda.
 
+### 4.17 Queue view (barbershop only)
+
+Decided 2026-11-28 with the owner, built on 4.16 (same data: statuses and `closed_at`). Counts only, never
+another client's name or phone.
+
+- **Client (follows the 4.16 switch):** under today's appointment in "Possédez-vous déjà un rendez-vous ?",
+  a "File d'attente aujourd'hui" row of markers: ✓ finished today, ✂ in the chair, a person per open visit
+  booked before this one, then "Vous" (filled when it is their turn). One sentence: "2 clients avant vous.",
+  "Personne avant vous.", "C'est votre tour !". Up to 3 ✓ and 5 waiting markers, then "+n".
+- **Public, own switch:** Settings → Salon → "Afficher « En ce moment au salon » sur la page de réservation"
+  (`businesses.show_public_queue`, migration 046, off by default). Top of the booking page: per barber,
+  "En coupe" / "Disponible", "Retard ~20 min" (from 15 min), the markers, "2 en attente · 4 terminé(s)" and
+  "Mis à jour à 15:05" (computed when the page is loaded). Waiting = open visits whose booked time has come.
+- **Hidden when unreliable:** same 90-min rule as 4.16, per barber.
+- Logic: `queueFor` / `queueNow` in `lib/barbershop-delay.ts`, markers in `app/book/[slug]/queue-strip.tsx`.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

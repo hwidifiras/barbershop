@@ -10,11 +10,16 @@ import { AlertCircle, ChevronDown, Clock, Loader2, X } from 'lucide-react'
 import { lookupKey } from '@/lib/phone'
 import { fr, fmt } from '@/lib/barbershop-fr'
 import styles from './barber-booking.module.css'
+import { ClientQueueView } from './queue-strip'
 
 const L = fr.booking
 
 /** `delay`: only today, only when the shop shows the estimate and the barber runs 15+ min late (SPEC 4.16). */
-export interface FoundAppointment { startsAt: string; barber: string | null; delay?: { minutes: number; arriveAt: string } | null }
+export interface FoundAppointment {
+  startsAt: string; barber: string | null; delay?: { minutes: number; arriveAt: string } | null
+  /** SPEC 4.17: today's line in front of this client (counts only). */
+  queue?: { done: number; current: 'you' | 'other' | null; ahead: number } | null
+}
 type Result = { key: string; appts: FoundAppointment[] | null; error: 'failed' | 'too_many' | null }
 
 /** Looks up the visitor's appointments once the number is complete (debounced, one call per number). */
@@ -74,6 +79,7 @@ function List({ appts, timezone }: { appts: FoundAppointment[]; timezone: string
               })}</span>
             </div>
           )}
+          {a.queue && <ClientQueueView queue={a.queue} />}
         </li>
       ))}
     </ul>

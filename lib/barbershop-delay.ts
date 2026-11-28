@@ -66,6 +66,64 @@ export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
 }
 
 /**
+ * The line in front of one client today (SPEC 4.17), counts only, never who: `done` visits closed today,
+ * `current` whether someone is in the chair now ('you' when it is this client), `ahead` the open visits
+ * still before this one. Null when the data is stale or the appointment is not open today.
+ */
+export interface ClientQueue { done: number; current: 'you' | 'other' | null; ahead: number }
+
+function dayOrder(appts: DelayAppt[]): DelayAppt[] {
+  return appts
+    .filter((a) => !SKIP.has(a.status))
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+}
+
+/** The open visit that is (estimated to be) in the chair now; at most one, since estimates chain. */
+function inChair(day: DelayAppt[], result: DelayResult, nowMs: number): string | null {
+  for (const a of day) {
+    if (OPEN.has(a.status) && result.start[a.id] !== undefined && result.start[a.id] <= nowMs) return a.id
+  }
+  return null
+}
+
+export function queueFor(appts: DelayAppt[], nowMs: number, apptId: string): ClientQueue | null {
+  const result = estimateDelays(appts, nowMs)
+  if (result.stale) return null
+  const day = dayOrder(appts)
+  const idx = day.findIndex((a) => a.id === apptId)
+  if (idx < 0 || !OPEN.has(day[idx].status)) return null
+  const chair = inChair(day, result, nowMs)
+  const done = day.filter((a) => !OPEN.has(a.status)).length
+  const ahead = day.slice(0, idx).filter((a) => OPEN.has(a.status) && a.id !== chair).length
+  const current = chair === apptId ? 'you' : chair && day.findIndex((a) => a.id === chair) < idx ? 'other' : null
+  return { done, current, ahead }
+}
+
+/**
+ * One barber's shop floor right now, for the public booking page (SPEC 4.17, its own switch): visits done
+ * today, whether someone is in the chair, how many booked clients are already due and waiting, and the
+ * estimated delay of the next one (0 below the threshold). Null when the data is stale.
+ */
+export interface BarberQueue { done: number; current: boolean; waiting: number; delayMin: number }
+
+export function queueNow(appts: DelayAppt[], nowMs: number): BarberQueue | null {
+  const result = estimateDelays(appts, nowMs)
+  if (result.stale) return null
+  const day = dayOrder(appts)
+  const chair = inChair(day, result, nowMs)
+  const open = day.filter((a) => OPEN.has(a.status) && a.id !== chair)
+  const waiting = open.filter((a) => Date.parse(a.starts_at) <= nowMs).length
+  const next = open[0]
+  const d = next ? result.delayMin[next.id] ?? 0 : 0
+  return {
+    done: day.length - day.filter((a) => OPEN.has(a.status)).length,
+    current: chair !== null,
+    waiting,
+    delayMin: d >= SHOW_FROM_MIN ? Math.round(d / 5) * 5 : 0,
+  }
+}
+
+/**
  * What a client may be shown: null below the threshold or when the data is stale; otherwise the delay
  * rounded to 5 minutes and the time to arrive (estimated start minus the margin, never before the booking,
  * rounded down to 5 minutes).
