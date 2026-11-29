@@ -22,6 +22,8 @@ interface Props {
   section: 'shop' | 'barbers' | 'mode'
   onAvatarChange?: (id: string, url: string | null) => void
   onDaysOffChange?: (id: string, days: number[]) => void
+  /** Days the whole shop is closed (Horaires du salon): shown apart on the day-off buttons. */
+  shopClosedDays?: number[]
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -51,7 +53,7 @@ function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onCh
   )
 }
 
-export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, section, onAvatarChange, onDaysOffChange }: Props) {
+export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, section, onAvatarChange, onDaysOffChange, shopClosedDays = [] }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const [origin, setOrigin] = useState('')
@@ -179,15 +181,23 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
                     <div className="flex gap-1.5" role="group" aria-label={`${fr.absence.daysOffTitle} — ${b.name}`}>
                       {[1, 2, 3, 4, 5, 6, 0].map((dow) => {
                         const off = (b.days_off ?? []).includes(dow)
+                        const shopClosed = shopClosedDays.includes(dow)
                         return (
-                          <button key={dow} type="button" aria-pressed={off} aria-label={fr.absence.dayNames[dow]} disabled={busy === `days-${b.id}`}
+                          <button key={dow} type="button" aria-pressed={off} disabled={busy === `days-${b.id}`}
+                            aria-label={shopClosed ? `${fr.absence.dayNames[dow]} — ${fr.absence.closedForShop}` : fr.absence.dayNames[dow]}
+                            title={shopClosed ? fr.absence.closedForShop : undefined}
                             onClick={() => void toggleDayOff(b.id, dow)}
-                            className={`w-9 h-9 rounded-full text-xs font-bold border ${off ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-300'}`}>
+                            className={`w-9 h-9 rounded-full text-xs font-bold border ${off ? 'bg-gray-900 text-white border-gray-900' : shopClosed ? 'bg-gray-100 text-gray-400 border-dashed border-gray-300 line-through' : 'bg-white text-gray-600 border-gray-300'}`}>
                             {fr.absence.dayLetters[dow]}
                           </button>
                         )
                       })}
                     </div>
+                    {shopClosedDays.length > 0 && (
+                      <div className="text-[11px] text-gray-400 mt-1">
+                        {fr.absence.closedForShop} : {[1, 2, 3, 4, 5, 6, 0].filter((d) => shopClosedDays.includes(d)).map((d) => fr.absence.dayNames[d]).join(', ')}
+                      </div>
+                    )}
                   </div>
                 </li>
               )

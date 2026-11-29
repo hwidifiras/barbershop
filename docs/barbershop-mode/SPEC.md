@@ -448,6 +448,10 @@ week is normal again with nothing to undo.
   **WhatsApp** message (absent/closed, new slot link) and **Reporter**. Nothing is cancelled or sent
   automatically.
 - **Regular day off (Settings → Barbiers):** L M M J V S D per barber (`employees.days_off`), every week.
+- **Shop hours vs. days off (2026-11-30):** a day closed in "Horaires du salon" closes it for every barber;
+  a barber's own day off is set in Barbiers. Settings says so, lists "Repos : Yessine H" under each day,
+  warns "Salon fermé : aucun barbier ne peut être réservé ce jour-là" on closed days, and the day-off buttons
+  show the shop's closed days struck through. New shops start open every day (was Tuesday–Saturday).
 - **Effects:** `get_booked_slots` returns absences and days off, so the booking page stops offering them; an
   online booking during them is refused (`barber_unavailable`, shown as "créneau pris"); "N'importe quel
   barbier" never goes to an absent barber. The barber's own bookings ("Nouveau RDV", walk-in) stay possible;

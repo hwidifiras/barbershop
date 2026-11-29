@@ -15,10 +15,10 @@ describe('barbershopModules', () => {
 })
 
 describe('barbershopHourRows', () => {
-  it('opens Tuesday to Saturday only', () => {
+  it('opens every day (closing is the owner choice; barber days off are set per barber)', () => {
     const rows = barbershopHourRows('b1')
     expect(rows).toHaveLength(7)
-    expect(rows.filter((r) => r.is_open).map((r) => r.day_of_week)).toEqual([2, 3, 4, 5, 6])
+    expect(rows.filter((r) => r.is_open).map((r) => r.day_of_week)).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 })
 

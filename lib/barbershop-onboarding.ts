@@ -55,12 +55,16 @@ export function barbershopModules(sellsProducts: boolean): string[] {
   return sellsProducts ? [...modules, 'inventory'] : modules
 }
 
-/** Default week: Tuesday to Saturday, 09:00 to 19:00 (0 = Sunday). Editable in Settings. */
+/**
+ * Default week: open every day, 09:00 to 19:00 (0 = Sunday). Editable in Settings. Barbers' own days off
+ * are set per barber (SPEC 4.20); a day closed here closes it for everyone, and a wrongly closed day is
+ * invisible (bookings just fail), so the default leaves every day open.
+ */
 export function barbershopHourRows(businessId: string) {
   return [0, 1, 2, 3, 4, 5, 6].map((day) => ({
     business_id: businessId,
     day_of_week: day,
-    is_open: day >= 2,
+    is_open: true,
     open_time: '09:00',
     close_time: '19:00',
     break_start: null,

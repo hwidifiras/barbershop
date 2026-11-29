@@ -19,6 +19,13 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: shop hours vs. barbers' days off
+- **What happened:** Nouri milano never closes; Anoir rests on Wednesday and Yessine on Monday. The sign-up default (Tuesday–Saturday) had left Monday closed for the whole shop, so nobody could book Anoir on Monday, and Settings did not make the difference clear.
+- **What changed:** Settings → Salon "Horaires du salon" explains that a closed day closes it for everyone and that a barber's rest day is set in Barbiers; each day lists who rests ("Repos : Yessine H"); closed days say "Salon fermé : aucun barbier ne peut être réservé ce jour-là". In Barbiers, the day-off buttons show the shop's closed days struck through, with a line "Salon fermé ce jour-là : lundi". New shops start open every day.
+- **Data:** at the owner's request, Nouri milano's Monday opened 10:00–20:00 (Yessine keeps Monday as his day off).
+- **Where:** `app/(dashboard)/settings/settings-tabs.tsx`, `components/settings/barbershop-shop-card.tsx`, `lib/barbershop-onboarding.ts` (+ test), `lib/barbershop-fr.ts`
+- **Verified:** tsc, eslint (no new warnings), unit tests, production build.
+
 ### 2026-11-30: booking refused after the shop changed its hours (bug)
 - **What happened:** a new shop (Nouri milano) changed its hours (09:00–19:00 → 10:00–20:00) while its booking page was open. The page still offered the old times; the server correctly refused the chosen time ("outside opening hours") but the client only saw "Une erreur s'est produite" and the old times stayed on screen.
 - **What changed:** when the server refuses a time because of the hours, the page says "Le salon a modifié ses horaires…" (or "Le salon est fermé ce jour-là"), reloads the hours from the server and shows that day's up-to-date times. `/api/book` now logs these refusals (date, time, reason) so the next one is visible in the logs.
