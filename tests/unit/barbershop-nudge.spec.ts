@@ -44,12 +44,12 @@ describe('pickNudge', () => {
 })
 
 describe('nudgePayload', () => {
-  it('names the client and the next time, opens the payment screen', () => {
+  it('names the client and the next time, opens Today on that visit', () => {
     const [ahmed, sami] = day()
     const p = nudgePayload(ahmed, sami, 'UTC', at('14:20'))
     expect(p.title).toBe('Ce client a terminé ?')
     expect(p.body).toBe("Ahmed (14:00) n'est pas encore encaissé. Prochain client à 14:30.")
-    expect(p.url.startsWith('/pos?bookingId=Ahmed&from=today')).toBe(true)
+    expect(p.url).toBe('/dashboard?close=Ahmed')
     expect(p.tag).toBe('nudge-Ahmed')
   })
   it('next client already due: "attend"', () => {

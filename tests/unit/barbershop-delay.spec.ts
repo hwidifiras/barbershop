@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { delayNotice, estimateDelays, queueFor, queueNow, type DelayAppt } from '@/lib/barbershop-delay'
+import { bookingCheckpoints, delayNotice, endTimeChoices, estimateDelays, needsEndTimeQuestion, queueFor, queueNow, slotDelayMin, type DelayAppt } from '@/lib/barbershop-delay'
 
 // All times UTC; only differences matter.
 const t = (hhmm: string) => `2026-11-28T${hhmm}:00Z`
@@ -122,5 +122,43 @@ describe('delayNotice', () => {
     // Ahmed paid 14:47 -> Sami 14:47-15:17 -> Karim 15:17 (17 min late) -> shown as 15, arrive 15:05.
     const r = estimateDelays(day(appt('ahmed', '14:00', '14:30', 'paid', '14:47')), at('14:48'))
     expect(delayNotice(r, karim)).toEqual({ minutes: 15, arriveAt: at('15:05') })
+  })
+})
+
+
+describe('slotDelayMin (new booking today, SPEC 4.19)', () => {
+  // Barber 45 min late: Ahmed paid 14:45 (booked 14:00-14:30 but started late), Sami 14:30-15:00 open.
+  const late = [appt('ahmed', '14:00', '14:30', 'paid', '15:15'), appt('sami', '14:30', '15:00')]
+  it('15:00 slot right after: ~45 min late, starts ~15:45', () => {
+    const cps = bookingCheckpoints(late, at('15:16'))
+    expect(slotDelayMin(cps, at('15:00'))).toBe(45)
+  })
+  it('a gap absorbs the delay: 17:00 slot is on time', () => {
+    expect(slotDelayMin(bookingCheckpoints(late, at('15:16')), at('17:00'))).toBe(0)
+  })
+  it('below 15 min: 0', () => {
+    const ok = [appt('ahmed', '14:00', '14:30', 'paid', '14:40'), appt('sami', '14:30', '15:00')]
+    expect(slotDelayMin(bookingCheckpoints(ok, at('14:41')), at('15:00'))).toBe(0)
+  })
+  it('stale day: nothing', () => {
+    expect(bookingCheckpoints(day(appt('ahmed', '14:00', '14:30')), at('15:45'))).toBeNull()
+    expect(slotDelayMin(null, at('16:00'))).toBe(0)
+  })
+  it('empty day: 0', () => {
+    expect(slotDelayMin(bookingCheckpoints([], at('10:00')), at('11:00'))).toBe(0)
+  })
+})
+
+describe('late close question (SPEC 4.19)', () => {
+  const malik = appt('malik', '00:45', '01:30')
+  it('asked from 15 min after the planned end, only while open', () => {
+    expect(needsEndTimeQuestion(malik, at('01:44'))).toBe(false)
+    expect(needsEndTimeQuestion(malik, at('01:45'))).toBe(true)
+    expect(needsEndTimeQuestion({ ...malik, status: 'paid' }, at('02:30'))).toBe(false)
+  })
+  it('choices: on time, 10 min ago (when after the end), now', () => {
+    expect(endTimeChoices(malik.ends_at, at('01:50')).map((c) => c.key)).toEqual(['onTime', 'ago10', 'now'])
+    expect(endTimeChoices(malik.ends_at, at('01:50'))[0].atMs).toBe(at('01:30'))
+    expect(endTimeChoices(malik.ends_at, at('01:38')).map((c) => c.key)).toEqual(['onTime', 'now'])
   })
 })

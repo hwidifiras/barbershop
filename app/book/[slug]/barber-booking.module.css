@@ -236,3 +236,8 @@
   .liveDot { animation: livePulse 2s ease-in-out infinite; }
   @keyframes livePulse { 50% { opacity: 0.45; } }
 }
+
+/* Today's slot while the barber runs late (SPEC 4.19). */
+.slot { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.slotLate { font-size: 10px; font-weight: 700; color: var(--danger); margin-top: 2px; }
+.slot[aria-pressed='true'] .slotLate { color: #5a1d18; }

@@ -18,7 +18,11 @@ export interface DelayResult {
   delayMin: Record<string, number>
   /** True when the barber seems to have stopped closing visits: estimates are then hidden. */
   stale: boolean
+  /** After each visit of the day (booked start order): when the barber is (estimated to be) free again. */
+  checkpoints: Checkpoint[]
 }
+
+export interface Checkpoint { start: number; freeAt: number }
 
 const MIN = 60_000
 /** A visit that should have started this long ago and is still open means the barber forgot to close it. */
@@ -45,6 +49,7 @@ export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
   const delayMin: Record<string, number> = {}
   let free: number | null = null // when the barber is (estimated to be) free again
   let stale = false
+  const checkpoints: Checkpoint[] = []
 
   for (const a of day) {
     const booked = Date.parse(a.starts_at)
@@ -52,6 +57,7 @@ export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
     if (!OPEN.has(a.status)) {
       // Closed (paid / completed): the real end is known. Older rows have no closed_at: use the booked end.
       free = a.closed_at ? Date.parse(a.closed_at) : booked + length
+      checkpoints.push({ start: booked, freeAt: free })
       continue
     }
     const s = Math.max(booked, free ?? booked)
@@ -61,8 +67,9 @@ export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
     start[a.id] = s
     delayMin[a.id] = Math.max(0, Math.round((s - booked) / MIN))
     free = end
+    checkpoints.push({ start: booked, freeAt: free })
   }
-  return { start, delayMin, stale }
+  return { start, delayMin, stale, checkpoints }
 }
 
 /**
@@ -135,4 +142,45 @@ export function delayNotice(result: DelayResult, appt: { id: string; starts_at: 
   const booked = Date.parse(appt.starts_at)
   const arrive = Math.max(booked, result.start[appt.id] - ARRIVE_MARGIN_MIN * MIN)
   return { minutes: Math.round(d / 5) * 5, arriveAt: Math.floor(arrive / (5 * MIN)) * 5 * MIN }
+}
+
+/**
+ * New booking today (SPEC 4.19): how late a free slot would start, from the barber's day so far. The
+ * barber is free again after the last visit booked before the slot; gaps absorb a delay. Rounded to
+ * 5 min; 0 below the 15-min threshold. `checkpoints` null (stale or switch off) = 0.
+ */
+export function slotDelayMin(checkpoints: Checkpoint[] | null, slotMs: number): number {
+  if (!checkpoints) return 0
+  let freeAt: number | null = null
+  for (const c of checkpoints) if (c.start < slotMs) freeAt = c.freeAt
+  if (freeAt === null) return 0
+  const d = Math.round((freeAt - slotMs) / MIN)
+  return d >= SHOW_FROM_MIN ? Math.round(d / 5) * 5 : 0
+}
+
+/** Checkpoints for the booking page, or null when the estimate is not reliable. */
+export function bookingCheckpoints(appts: DelayAppt[], nowMs: number): Checkpoint[] | null {
+  const r = estimateDelays(appts, nowMs)
+  return r.stale ? null : r.checkpoints
+}
+
+/**
+ * Late close (SPEC 4.19): Terminé / Encaisser tapped 15+ min after the planned end. The barber says when
+ * the client really finished, so a forgotten tap is not taken for a delay.
+ */
+export const ASK_END_AFTER_MIN = 15
+
+export function needsEndTimeQuestion(a: { status: string; ends_at: string }, nowMs: number): boolean {
+  return OPEN.has(a.status) && nowMs - Date.parse(a.ends_at) >= ASK_END_AFTER_MIN * MIN
+}
+
+export type EndChoice = 'onTime' | 'ago10' | 'now'
+
+/** The answers offered: on time (planned end), 10 min ago (only if after the planned end), now. */
+export function endTimeChoices(endsAt: string, nowMs: number): { key: EndChoice; atMs: number }[] {
+  const end = Date.parse(endsAt)
+  const out: { key: EndChoice; atMs: number }[] = [{ key: 'onTime', atMs: end }]
+  if (nowMs - 10 * MIN > end) out.push({ key: 'ago10', atMs: nowMs - 10 * MIN })
+  out.push({ key: 'now', atMs: nowMs })
+  return out
 }

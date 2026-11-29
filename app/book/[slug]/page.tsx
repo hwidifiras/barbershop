@@ -13,7 +13,7 @@ import { fr } from '@/lib/barbershop-fr'
 import { BarberBooking } from './barber-booking'
 import { bricolage, dmSans } from '@/lib/landing-fonts'
 import barberStyles from './barber-booking.module.css'
-import { queueNow } from '@/lib/barbershop-delay'
+import { bookingCheckpoints, queueNow, type Checkpoint } from '@/lib/barbershop-delay'
 import { dayRangeIso } from '@/lib/barbershop-today'
 import type { FloorBarber } from './queue-strip'
 
@@ -36,26 +36,38 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   }
 }
 
-async function loadShopFloor(
-  supabase: ReturnType<typeof createServiceClient>, businessId: string, tz: string, ymd: string,
-  barbers: { id: string; name: string; avatar_url: string | null }[],
-): Promise<{ barbers: FloorBarber[]; updatedAt: string }> {
+type DayRow = { id: string; employee_id: string | null; starts_at: string; ends_at: string; status: string; closed_at: string | null }
+
+/** Today's visits of the shop, read once for the public queue (4.17) and the slot delay (4.19). */
+async function loadToday(supabase: ReturnType<typeof createServiceClient>, businessId: string, tz: string, ymd: string): Promise<DayRow[]> {
   const { from, to } = dayRangeIso(ymd, tz)
-  const { data: todays } = await supabase
+  const { data } = await supabase
     .from('appointments')
     .select('id, employee_id, starts_at, ends_at, status, closed_at')
     .eq('business_id', businessId)
     .gte('starts_at', from).lt('starts_at', to)
+  return (data ?? []) as DayRow[]
+}
+
+function shopFloor(todays: DayRow[], tz: string, barbers: { id: string; name: string; avatar_url: string | null }[]): { barbers: FloorBarber[]; updatedAt: string } {
   const now = Date.now()
   const rows: FloorBarber[] = []
   for (const b of barbers) {
-    const queue = queueNow((todays ?? []).filter((a) => a.employee_id === b.id), now)
+    const queue = queueNow(todays.filter((a) => a.employee_id === b.id), now)
     if (queue) rows.push({ id: b.id, name: b.name, avatar_url: b.avatar_url ?? null, queue })
   }
   return {
     barbers: rows,
     updatedAt: new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date(now)),
   }
+}
+
+/** SPEC 4.19: per barber, when they are free again after each visit today (null = estimate unreliable). */
+function slotDelays(todays: DayRow[], barbers: { id: string }[], ymd: string): { ymd: string; byBarber: Record<string, Checkpoint[] | null> } {
+  const now = Date.now()
+  const byBarber: Record<string, Checkpoint[] | null> = {}
+  for (const b of barbers) byBarber[b.id] = bookingCheckpoints(todays.filter((a) => a.employee_id === b.id), now)
+  return { ymd, byBarber }
 }
 
 export default async function PublicBookingPage(props: {
@@ -70,7 +82,7 @@ export default async function PublicBookingPage(props: {
   // Public data — brand_color included for warm/premium design
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue')
+    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate')
     .eq('slug', params.slug)
     .maybeSingle()
 
@@ -136,9 +148,13 @@ export default async function PublicBookingPage(props: {
     ])
 
     // SPEC 4.17: "En ce moment au salon", only when the shop turned it on. Counts per barber, never who.
-    const floor = business.show_public_queue
-      ? await loadShopFloor(supabase, business.id, business.timezone ?? 'UTC', todayInTz, bBarbers ?? [])
-      : null
+    const tzB = business.timezone ?? 'UTC'
+    const todays = business.show_public_queue || business.show_delay_estimate
+      ? await loadToday(supabase, business.id, tzB, todayInTz)
+      : []
+    const floor = business.show_public_queue ? shopFloor(todays, tzB, bBarbers ?? []) : null
+    // SPEC 4.19: today's slots show "~+45 min" when the barber runs late (follows the delay switch).
+    const delays = business.show_delay_estimate ? slotDelays(todays, bBarbers ?? [], todayInTz) : null
 
     return (
       <BarberBooking
@@ -155,6 +171,7 @@ export default async function PublicBookingPage(props: {
         initialBarberId={query.b ?? null}
         initialServiceId={query.s ?? null}
         floor={floor}
+        slotDelays={delays}
       />
     )
   }

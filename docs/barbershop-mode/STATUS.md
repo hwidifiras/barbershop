@@ -18,6 +18,7 @@ Latest handoff: [`HANDOFF.md`](./HANDOFF.md) (2026-11-27) · Full plan: [`SPEC.m
 | 3g | Agenda: "Reporter" (postpone an appointment) from the phone | Done, live, tested on a phone (no migration) |
 | 4 | Settings reorganisation, onboarding presets, Products off by default | Done, live |
 | 4+ | Phone polish (#29-#31), one-tap WhatsApp reminders (#32), sign-in fixes (#27, #28) | Done, live, not yet checked on a phone |
+| 4.19 | "À quelle heure a-t-il fini ?" on late Terminé/Encaisser; today's slots show the barber's delay on the booking page | Live (PR #42, no migration) |
 | 4.18 | Reminders to close visits: gold card on Today + "Ce client a terminé ?" phone notification (20 min, next client due, max 1 per client, 30-min gap) | Live (PR #40, migration 047, pg_cron every 5 min) |
 | 4.17 | Queue view: client's own line (with the delay switch) and public "En ce moment au salon" (own switch, off by default) | Live (PR #39, migration 046) |
 | 4.16 | Estimated delay shown to clients (switch, off by default); WhatsApp warning built, off until after the pilot | Live (PR #38, migration 045) |

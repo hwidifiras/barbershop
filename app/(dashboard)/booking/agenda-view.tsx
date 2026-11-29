@@ -19,6 +19,8 @@ import { NewAppointmentSheet, type NewApptService } from './new-appointment-shee
 import { PostponeSheet } from './postpone-sheet'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
 import { shortName } from '@/lib/barbershop-name'
+import { needsEndTimeQuestion } from '@/lib/barbershop-delay'
+import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 
 const A = fr.agenda
 
@@ -65,6 +67,9 @@ const STATUS_STYLE: Record<string, string> = {
 
 const REFRESH_EVERY_MS = 60_000
 const SWIPE_MIN_PX = 70
+
+/** Time of a tap (event handlers only). */
+const tapTime = () => Date.now()
 
 export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekDays, prevWeekYmd, nextWeekYmd, nowMs, accent, barbers, closed, owed, hours, services, initialAppts, bookFor = null }: Props) {
   const router = useRouter()
@@ -167,16 +172,34 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
   const clientOf = (a: AgendaAppointment) => a.clients?.name ?? A.walkIn
   const summaryOf = (a: AgendaAppointment) => a.items_summary ?? a.services?.name ?? ''
 
-  async function setStatus(a: AgendaAppointment, status: string) {
+  async function setStatus(a: AgendaAppointment, status: string, closedAt?: string) {
     const before = appts
     working.current = true
     setBusy(true); setError(null)
     setAppts((l) => l.map((x) => (x.id === a.id ? { ...x, status } : x)))
-    const { error: err } = await supabase.from('appointments').update({ status }).eq('id', a.id)
+    const { error: err } = await supabase.from('appointments').update(closedAt ? { status, closed_at: closedAt } : { status }).eq('id', a.id)
     setBusy(false); working.current = false
     if (err) { setAppts(before); setError(A.errorGeneric); return }
     setOpenId(null)
     router.refresh()
+  }
+
+  // SPEC 4.19: "Malik a fini à quelle heure ?" when Terminé / Encaisser comes 15+ min after the planned end.
+  const [endAsk, setEndAsk] = useState<{ appt: AgendaAppointment; action: 'finish' | 'charge'; at: number } | null>(null)
+  function closeVisit(a: AgendaAppointment, action: 'finish' | 'charge') {
+    const at = tapTime()
+    if (needsEndTimeQuestion(a, at)) { setEndAsk({ appt: a, action, at }); return }
+    if (action === 'finish') void setStatus(a, 'completed')
+    else charge(a)
+  }
+  async function answerEnd(atIso: string) {
+    const ask = endAsk
+    if (!ask) return
+    setEndAsk(null)
+    if (ask.action === 'finish') { await setStatus(ask.appt, 'completed', atIso); return }
+    const { error: err } = await supabase.from('appointments').update({ closed_at: atIso }).eq('id', ask.appt.id)
+    if (err) { setError(A.errorGeneric); return }
+    charge(ask.appt)
   }
 
   function charge(a: AgendaAppointment) {
@@ -392,11 +415,11 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
 
             <div className="space-y-2">
               {['pending', 'confirmed'].includes(opened.status) && (
-                <button type="button" disabled={busy} onClick={() => void setStatus(opened, 'completed')}
+                <button type="button" disabled={busy} onClick={() => closeVisit(opened, 'finish')}
                   className="w-full min-h-[52px] rounded-xl text-base font-bold text-white disabled:opacity-50" style={{ background: '#0e0e0f' }}>{A.finish}</button>
               )}
               {!['paid', 'cancelled', 'no_show'].includes(opened.status) && (
-                <button type="button" onClick={() => charge(opened)} className="w-full min-h-[52px] rounded-xl border-2 text-base font-bold text-gray-900" style={{ borderColor: accent }}>{A.charge}</button>
+                <button type="button" onClick={() => closeVisit(opened, 'charge')} className="w-full min-h-[52px] rounded-xl border-2 text-base font-bold text-gray-900" style={{ borderColor: accent }}>{A.charge}</button>
               )}
               {['pending', 'confirmed'].includes(opened.status) && (
                 <button type="button" disabled={busy} onClick={() => { setPostponeId(opened.id); setOpenId(null) }}
@@ -414,6 +437,10 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
             </div>
           </div>
         </div>
+      )}
+      {endAsk && (
+        <EndTimeSheet clientName={clientOf(endAsk.appt)} endsAt={endAsk.appt.ends_at} nowMs={endAsk.at} timezone={tz}
+          onPick={(at) => void answerEnd(at)} onClose={() => setEndAsk(null)} />
       )}
     </div>
   )

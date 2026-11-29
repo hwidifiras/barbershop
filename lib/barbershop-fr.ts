@@ -93,6 +93,11 @@ export const fr = {
     lookupTooMany: 'Trop de tentatives. Réessayez dans quelques minutes.',
     lookupClose: 'Fermer',
     delay: 'Retard estimé : environ {n} min. Vous pouvez arriver vers {time}.',
+    // New booking while the barber runs late today (SPEC 4.19).
+    slotLate: 'Le barbier a environ {n} min de retard. Votre rendez-vous commencera vers {time}.',
+    slotLateAria: '{time}, environ {n} minutes de retard',
+    slotLateRow: 'Retard estimé',
+    slotLateRowValue: '~{n} min · début vers {time}',
     // Queue (SPEC 4.17): counts only, never names.
     queueTitle: "File d'attente aujourd'hui",
     queueDone: 'Terminé',
@@ -264,6 +269,14 @@ export const fr = {
     alreadyPaid: 'Ce rendez-vous est déjà encaissé.',
     cancelledAppt: 'Ce rendez-vous est annulé ou absent : rien à encaisser.',
     deleteBlocked: 'Ce client doit {amount}. Encaissez ou effacez la dette avant de le supprimer.',
+  },
+  // Late close question (SPEC 4.19).
+  endTime: {
+    title: '{name} a fini à quelle heure ?',
+    hint: "Pour que le retard affiché aux clients suivants soit juste.",
+    onTime: "À l'heure prévue ({time})",
+    ago10: 'Il y a 10 min ({time})',
+    now: 'Maintenant ({time})',
   },
   today: {
     title: "Aujourd'hui",

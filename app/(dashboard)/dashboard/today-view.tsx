@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { findClientByPhone } from '@/lib/client-identity'
 import { normalizePhone } from '@/lib/phone'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ChevronDown, Copy, Loader2, Plus, X } from 'lucide-react'
 import { Header } from '@/components/layout/header'
 import { createClient } from '@/lib/supabase/client'
@@ -28,7 +28,8 @@ import { FAB_POSITION } from '@/lib/barbershop-theme'
 import type { ReminderAppt } from '@/lib/barbershop-reminders'
 import { reminderUrl } from '@/lib/barbershop-reminders'
 import { shortName } from '@/lib/barbershop-name'
-import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays } from '@/lib/barbershop-delay'
+import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays, needsEndTimeQuestion } from '@/lib/barbershop-delay'
+import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 
 const T = fr.today
 
@@ -100,6 +101,9 @@ export function TodayView({
   const [dismissed, setDismissed] = useState(false)
   const [showCancelled, setShowCancelled] = useState(false)
   const [postponeId, setPostponeId] = useState<string | null>(null)
+  // SPEC 4.19: "Malik a fini à quelle heure ?" when Terminé / Encaisser comes 15+ min after the planned end.
+  const [endAsk, setEndAsk] = useState<{ appt: TodayAppointment; action: 'finish' | 'charge'; at: number } | null>(null)
+  const searchParams = useSearchParams()
 
   // ── keep the screen up to date ────────────────────────────────────────
   // The server re-sends the day's bookings after router.refresh(); copy them into state so an
@@ -172,14 +176,15 @@ export function TodayView({
   const clientOf = (a: TodayAppointment) => a.clients?.name ?? T.walkInClient
 
   // ── status buttons ────────────────────────────────────────────────────
-  async function setStatus(id: string, status: string) {
+  async function setStatus(id: string, status: string, closedAt?: string) {
     const before = appts
     working.current = true
     setBusy(id); setError(null)
-    // closed_at is set by the database (migration 045); mirrored here so the delay estimate moves at once.
+    // closed_at is set by the database (migration 045), or given by the barber (SPEC 4.19); mirrored here
+    // so the delay estimate moves at once.
     const closing = ['completed', 'paid', 'no_show', 'cancelled'].includes(status)
-    setAppts((l) => l.map((a) => (a.id === id ? { ...a, status, closed_at: closing ? (a.closed_at ?? new Date().toISOString()) : null } : a)))
-    const { error: err } = await supabase.from('appointments').update({ status }).eq('id', id)
+    setAppts((l) => l.map((a) => (a.id === id ? { ...a, status, closed_at: closing ? (closedAt ?? a.closed_at ?? new Date().toISOString()) : null } : a)))
+    const { error: err } = await supabase.from('appointments').update(closedAt ? { status, closed_at: closedAt } : { status }).eq('id', id)
     setBusy(null)
     working.current = false
     if (err) { setAppts(before); setError(T.errorGeneric); return }
@@ -194,6 +199,37 @@ export function TodayView({
     p.set('from', 'today')
     router.push(`/pos?${p.toString()}`)
   }
+
+  /** Terminé / Encaisser: asks when the client really finished if the tap is late (SPEC 4.19). */
+  function closeVisit(a: TodayAppointment, action: 'finish' | 'charge') {
+    const at = Date.now()
+    if (needsEndTimeQuestion(a, at)) { setEndAsk({ appt: a, action, at }); return }
+    if (action === 'finish') void setStatus(a.id, 'completed')
+    else charge(a)
+  }
+
+  async function answerEnd(atIso: string) {
+    const ask = endAsk
+    if (!ask) return
+    setEndAsk(null)
+    if (ask.action === 'finish') { await setStatus(ask.appt.id, 'completed', atIso); return }
+    // Encaisser: keep the real end on the visit; the payment closes it and the database keeps this time.
+    const { error: err } = await supabase.from('appointments').update({ closed_at: atIso }).eq('id', ask.appt.id)
+    if (err) { setError(T.errorGeneric); return }
+    charge(ask.appt)
+  }
+
+  // Tapped the "Ce client a terminé ?" notification: /dashboard?close=<id> opens the question here.
+  const closeParam = searchParams.get('close')
+  const handledClose = useRef<string | null>(null)
+  useEffect(() => {
+    if (!closeParam || handledClose.current === closeParam) return
+    const a = appts.find((x) => x.id === closeParam)
+    if (!a) return
+    handledClose.current = closeParam
+    queueMicrotask(() => closeVisit(a, 'charge'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closeParam, appts])
 
   function showOverdue() {
     const first = overdue[0]
@@ -425,9 +461,9 @@ export function TodayView({
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
-              <button type="button" disabled={busy === next.appt.id} onClick={() => void setStatus(next.appt.id, 'completed')}
+              <button type="button" disabled={busy === next.appt.id} onClick={() => closeVisit(next.appt, 'finish')}
                 className="min-h-[52px] rounded-xl bg-[var(--accent)] text-[#111] font-bold text-base disabled:opacity-60">{T.finish}</button>
-              <button type="button" onClick={() => charge(next.appt)}
+              <button type="button" onClick={() => closeVisit(next.appt, 'charge')}
                 className="min-h-[52px] rounded-xl bg-white/10 text-white font-semibold text-base">{T.charge}</button>
             </div>
             <div className="mt-2 flex gap-2">
@@ -477,9 +513,9 @@ export function TodayView({
                       <div className="px-3 pb-3 -mt-1">
                         <div className="text-sm font-semibold text-gray-900 mb-2">{T.nudgeAsk}</div>
                         <div className="grid grid-cols-2 gap-2">
-                          <button type="button" onClick={() => charge(a)}
+                          <button type="button" onClick={() => closeVisit(a, 'charge')}
                             className="min-h-[48px] rounded-lg bg-[var(--accent)] text-[#111] text-sm font-bold">{T.charge}</button>
-                          <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'completed')}
+                          <button type="button" disabled={busy === a.id} onClick={() => closeVisit(a, 'finish')}
                             className="min-h-[48px] rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold disabled:opacity-60">{T.finish}</button>
                         </div>
                         <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'no_show')}
@@ -493,9 +529,9 @@ export function TodayView({
                           <a href={reminderUrl(a.clients?.phone, delayMessage(a, delays.get(a.id)!))!} target="_blank" rel="noopener noreferrer"
                             className="min-h-[44px] px-4 rounded-lg border border-green-600 text-green-700 text-sm font-semibold inline-flex items-center">{T.delayWarn}</a>
                         )}
-                        {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'completed')} className="min-h-[44px] px-4 rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold">{T.finish}</button>}
+                        {canAct && <button type="button" disabled={busy === a.id} onClick={() => closeVisit(a, 'finish')} className="min-h-[44px] px-4 rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold">{T.finish}</button>}
                         {a.status !== 'paid' && a.status !== 'cancelled' && a.status !== 'no_show' && (
-                          <button type="button" onClick={() => charge(a)} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{T.charge}</button>
+                          <button type="button" onClick={() => closeVisit(a, 'charge')} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{T.charge}</button>
                         )}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'no_show')} className="min-h-[44px] px-4 rounded-lg text-sm text-gray-600">{T.noShow}</button>}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'cancelled')} className="min-h-[44px] px-4 rounded-lg text-sm text-red-600">{T.cancel}</button>}
@@ -570,6 +606,11 @@ export function TodayView({
       </button>
 
       {/* Walk-in sheet */}
+      {endAsk && (
+        <EndTimeSheet clientName={clientOf(endAsk.appt)} endsAt={endAsk.appt.ends_at} nowMs={endAsk.at} timezone={tz}
+          onPick={(at) => void answerEnd(at)} onClose={() => setEndAsk(null)} />
+      )}
+
       {sheet && (
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={T.walkInTitle}>
           <div className="absolute inset-0 bg-black/60" onClick={() => setSheet(false)} />

@@ -53,20 +53,17 @@ function hhmm(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat('fr-FR', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))
 }
 
-/** "Ce client a terminé ?" — Ahmed (14:00) n'est pas encore encaissé. Prochain client à 15:00. Tap = payment screen. */
+/** "Ce client a terminé ?" — Ahmed (14:00) n'est pas encore encaissé. Prochain client à 15:00. Tap = Today asks when the client finished, then the payment screen. */
 export function nudgePayload(appt: NudgeAppt, next: NudgeAppt, timezone: string, nowMs: number): PushPayload {
   const who = appt.client_name?.trim() || 'Le client'
   const nextLine = Date.parse(next.starts_at) <= nowMs
     ? 'Le client suivant attend.'
     : `Prochain client à ${hhmm(next.starts_at, timezone)}.`
-  const p = new URLSearchParams({ bookingId: appt.id, from: 'today' })
-  if (appt.client_id) p.set('clientId', appt.client_id)
-  if (appt.service_id) p.set('serviceId', appt.service_id)
-  if (appt.employee_id) p.set('staffId', appt.employee_id)
+  // Today opens "à quelle heure a-t-il fini ?" (SPEC 4.19), then the payment screen.
   return {
     title: 'Ce client a terminé ?',
     body: `${who} (${hhmm(appt.starts_at, timezone)}) n'est pas encore encaissé. ${nextLine}`,
-    url: `/pos?${p.toString()}`,
+    url: `/dashboard?close=${appt.id}`,
     tag: `nudge-${appt.id}`,
   }
 }

@@ -6,7 +6,7 @@
 // here are display only (lib/barbershop-cart.ts is shared by both).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarPlus, Check, Loader2, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { ArrowLeft, CalendarPlus, Check, Clock, Loader2, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
 import { buildGCalUrl } from '@/lib/gcal'
@@ -23,6 +23,8 @@ import { bricolage, dmSans } from '@/lib/landing-fonts'
 import styles from './barber-booking.module.css'
 import { ExistingAppointmentHint, ExistingAppointmentLookup } from './my-appointments'
 import { ShopFloor, type FloorBarber } from './queue-strip'
+import { slotDelayMin, type Checkpoint } from '@/lib/barbershop-delay'
+import { zonedDateTime } from '@/lib/barbershop-today'
 
 type Service = CartService & { description: string | null; category: string | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
@@ -42,6 +44,8 @@ interface Props {
   initialServiceId?: string | null
   /** SPEC 4.17: public "En ce moment au salon" (null when the shop switch is off). */
   floor?: { barbers: FloorBarber[]; updatedAt: string } | null
+  /** SPEC 4.19: today's "barber free again" checkpoints per barber (null when the delay switch is off). */
+  slotDelays?: { ymd: string; byBarber: Record<string, Checkpoint[] | null> } | null
 }
 
 type Step = 'pick' | 'extras' | 'time' | 'contact' | 'done'
@@ -70,7 +74,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null }: Props) {
   const supabase = createClient()
   const tz = business.timezone ?? 'UTC'
   const hours = computeEffectiveHours(workingHours)
@@ -98,6 +102,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   const [error, setError] = useState<string | null>(null)
   const req = useRef(0)
   const perBarberByDate = useRef<Record<string, PerBarber>>({})
+  const [dayBarbers, setDayBarbers] = useState<PerBarber>({}) // free slots per barber for the shown date
 
   const barber = barbers.find((b) => b.id === barberId) ?? null
   const selection = previewSelection({
@@ -154,7 +159,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     }
     if (my !== req.current) return
     if (found) {
-      setDate(found.date); setSlots(found.slots)
+      setDate(found.date); setSlots(found.slots); setDayBarbers(perBarberByDate.current[found.date] ?? {})
       setNext({ date: found.date, time: found.slots[0], slots: found.slots })
     } else {
       setDate(dates.find(usable) ?? dates[0]); setSlots([])
@@ -169,7 +174,30 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     const r = await slotsFor(d, selection.totalDuration, candidatesFor(barberId, offer))
     if (my !== req.current) return
     perBarberByDate.current[d] = r.perBarber
-    setSlots(r.slots); setLoading(false)
+    setSlots(r.slots); setDayBarbers(r.perBarber); setLoading(false)
+  }
+
+  /**
+   * SPEC 4.19: how late a slot of today would start ("~+45 min"), and with which barber. With "N'importe
+   * quel barbier", the free barber with the least delay. 0 when on time, another day, or switch off.
+   */
+  function slotDelay(d: string, t: string): { min: number; barberId: string | null } {
+    if (!slotDelays || d !== slotDelays.ymd) return { min: 0, barberId: null }
+    const [h, m] = t.split(':').map(Number)
+    const ms = zonedDateTime(d, h * 60 + m, tz).getTime()
+    const ids = barberId ? [barberId] : Object.entries(dayBarbers).filter(([, list]) => list.includes(t)).map(([id]) => id)
+    let best: { min: number; barberId: string | null } | null = null
+    for (const id of ids) {
+      const min = slotDelayMin(slotDelays.byBarber[id] ?? null, ms)
+      if (!best || min < best.min) best = { min, barberId: id }
+    }
+    return best ?? { min: 0, barberId: null }
+  }
+  const timeDelay = date && time ? slotDelay(date, time) : { min: 0, barberId: null }
+  const startsAround = (t: string, min: number) => {
+    const [h, m] = t.split(':').map(Number)
+    const total = h * 60 + m + min
+    return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
   }
 
   function chooseService(s: Service, bId = barberId) {
@@ -220,6 +248,15 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     if (!employeeId && restricted) {
       employeeId = pickBarberFor(time, perBarberByDate.current[date] ?? {}, offerBarberIds(offer!, allBarberIds))
       if (!employeeId) { setError(L.errorSlotTaken); setStep('time'); setTime(''); void pickDate(date); return }
+    }
+
+    // SPEC 4.19: "N'importe quel barbier" while someone runs late today: book the least-delayed free barber.
+    if (!employeeId && timeDelay.barberId && slotDelays?.ymd === date) {
+      const [h, m] = time.split(':').map(Number)
+      const ms = zonedDateTime(date, h * 60 + m, tz).getTime()
+      const someoneLate = Object.entries(dayBarbers)
+        .some(([id, list]) => list.includes(time) && slotDelayMin(slotDelays.byBarber[id] ?? null, ms) > 0)
+      if (someoneLate) employeeId = timeDelay.barberId
     }
 
     setSaving(true); setError(null)
@@ -327,6 +364,9 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
       </div>
       {offer && <div className={styles.row}><span>{L.servicesLabel}</span><span>{selection.lines.map((l) => l.name).join(' + ')}</span></div>}
       <div className={styles.row}><span>{L.when}</span><span className={styles.num}>{whenLabel}</span></div>
+      {timeDelay.min > 0 && step !== 'done' && (
+        <div className={styles.row}><span>{L.slotLateRow}</span><span className={styles.num}>{fmt(L.slotLateRowValue, { n: timeDelay.min, time: startsAround(time, timeDelay.min) })}</span></div>
+      )}
       <div className={styles.row}><span>{L.price}</span>{priceView}</div>
     </div>
   )
@@ -508,7 +548,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
             )}
 
             {!loading && next && !time && (
-              <button className={styles.next} onClick={() => { setDate(next.date); setSlots(next.slots); setTime(next.time) }}>
+              <button className={styles.next} onClick={() => { setDate(next.date); setSlots(next.slots); setDayBarbers(perBarberByDate.current[next.date] ?? {}); setTime(next.time) }}>
                 {L.nextAvailable} : <b>{dayLabel(next.date)} · {next.time}</b>
               </button>
             )}
@@ -520,12 +560,26 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
                 <div key={part}>
                   <h3 className={styles.h3}>{L[part]}</h3>
                   <div className={styles.slots}>
-                    {parts[part].map((s) => (
-                      <button key={s} className={`${styles.slot} ${styles.num}`} aria-pressed={time === s} onClick={() => setTime(s)}>{s}</button>
-                    ))}
+                    {parts[part].map((s) => {
+                      const late = slotDelay(date, s).min
+                      return (
+                        <button key={s} className={`${styles.slot} ${styles.num}`} aria-pressed={time === s} onClick={() => setTime(s)}
+                          aria-label={late ? fmt(L.slotLateAria, { time: s, n: late }) : s}>
+                          {s}
+                          {late > 0 && <span className={styles.slotLate}>~+{late} min</span>}
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               ) : null,
+            )}
+
+            {timeDelay.min > 0 && (
+              <div className={styles.apptDelay} role="status" style={{ marginTop: 14 }}>
+                <Clock size={16} aria-hidden />
+                <span>{fmt(L.slotLate, { n: timeDelay.min, time: startsAround(time, timeDelay.min) })}</span>
+              </div>
             )}
 
             <div className={styles.cta}>
