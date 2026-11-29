@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Plus, Pencil, Trash2, Check, Loader2, CheckCircle2, AlertCircle, Users, Eye, EyeOff } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { MODULES, ModuleKey } from '@/lib/modules'
-import { isBarbershopMode } from '@/lib/vertical'
+import { isBarbershopMode, PRODUCT_VERTICAL } from '@/lib/vertical'
 import { hideAdvanced, orderSettingsTabs } from '@/lib/barbershop-settings'
 import { barbershopModules } from '@/lib/barbershop-onboarding'
 import { fr } from '@/lib/barbershop-fr'
@@ -613,7 +613,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
               )}
             </div>
           </div>
-          <div className={`pt-2${adv}`}>
+          {!(barbershop && PRODUCT_VERTICAL) && <div className={`pt-2${adv}`}>
             <label className="text-xs font-medium text-gray-500">{t('general.typeLabel')}</label>
             <select value={biz.type ?? ''} onChange={(e) => setBiz((b) => ({ ...b, type: e.target.value }))}
               className="w-full mt-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -622,7 +622,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
                 <option key={tp} value={tp}>{t(`general.types.${tp}`)}</option>
               ))}
             </select>
-          </div>
+          </div>}
           <div className={`pt-2${adv}`}>
             <label className="text-xs font-medium text-gray-500">{t('general.fields.slug')}</label>
             <input type="text" value={biz.slug ?? ''}
@@ -1310,7 +1310,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
       {/* Modules */}
       {tab === 'modules' && (
         <div className="space-y-4">
-          {barbershop && shopCard('mode')}
+          {barbershop && !PRODUCT_VERTICAL && shopCard('mode')}
           <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
             <div>
               <h2 className="font-semibold text-gray-900">{t('modules.heading')}</h2>

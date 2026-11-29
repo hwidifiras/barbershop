@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import DOMPurify from 'isomorphic-dompurify'
+import { PRODUCT_VERTICAL } from '@/lib/vertical'
 import { BARBERSHOP_LOCALE, barbershopHourRows, barbershopModules, starterServiceRows, type StarterChoice } from '@/lib/barbershop-onboarding'
 
 function sanitize(s: string): string {
@@ -59,6 +60,8 @@ export async function completeOnboarding(data: {
   // Barbershop presets (docs/barbershop-mode/SPEC.md 4.8): first onboarding only, so a shop that
   // is already set up is never overwritten. Hours and services are written before the shop is
   // marked as onboarded, so a failure can simply be retried.
+  // Barbershops only for now (lib/vertical.ts): the server decides, whatever the browser sent.
+  if (PRODUCT_VERTICAL) data = { ...data, bizType: PRODUCT_VERTICAL }
   const barbershopPreset = data.bizType === 'barbershop' && !business.onboarding_completed
 
   if (barbershopPreset) {

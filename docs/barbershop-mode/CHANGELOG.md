@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-29: barbershop-only product (settings locked)
+- **What changed:** `PRODUCT_VERTICAL = 'barbershop'` in `lib/vertical.ts`. Sign-up no longer asks the business type (first step "Votre salon": name + booking link) and the server always creates a barbershop. In barbershop mode, Settings hides "Type d'activité" and the "Mode barbershop" switch. Set the constant to null to bring the multi-type SaaS back; its code is unchanged.
+- **Where:** `lib/vertical.ts`, `app/onboarding/{OnboardingWizard.tsx,actions.ts}`, `app/(dashboard)/settings/settings-tabs.tsx`, `messages/fr.json` (2 sign-up texts)
+- **Data/migrations:** none. Existing shops keep their type.
+- **Verified:** tsc, eslint (no new warnings), check:i18n, production build.
+
 ### 2026-11-29: real end time on late taps, delay shown to new bookings (SPEC 4.19)
 - **What changed:** Terminé / Encaisser tapped 15+ min after the planned end asks "Malik a fini à quelle heure ?" (on time / 10 min ago / now) so a forgotten tap is not taken for a delay; the "Ce client a terminé ?" notification now opens Today on that visit with this question. The booking page marks today's slots that would start late ("~+45 min") and explains "Votre rendez-vous commencera vers 15:45"; "N'importe quel barbier" goes to the least-delayed free barber. Follows the delay switch.
 - **Where:** `lib/barbershop-delay.ts` (+ tests), `components/barbershop/end-time-sheet.tsx` (new), `app/(dashboard)/dashboard/today-view.tsx`, `app/(dashboard)/booking/agenda-view.tsx`, `lib/barbershop-nudge.ts` (+ test), `app/book/[slug]/{page.tsx,barber-booking.tsx,barber-booking.module.css}`, `lib/barbershop-fr.ts`
