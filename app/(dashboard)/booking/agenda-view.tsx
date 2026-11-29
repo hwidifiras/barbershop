@@ -18,6 +18,7 @@ import type { DayHours } from '@/lib/booking-availability'
 import { NewAppointmentSheet, type NewApptService } from './new-appointment-sheet'
 import { PostponeSheet } from './postpone-sheet'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
+import { shortName } from '@/lib/barbershop-name'
 
 const A = fr.agenda
 
@@ -236,11 +237,11 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
 
         {/* Barber filter */}
         {barbers.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="group">
+          <div className="flex flex-wrap gap-2 pb-1" role="group">
             {[{ id: '', name: A.all }, ...barbers].map((b) => (
               <button key={b.id || 'all'} type="button" aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)}
                 className={`shrink-0 min-h-[40px] px-4 rounded-full text-sm font-medium border ${barberId === b.id ? 'text-white border-transparent' : 'bg-white text-gray-700 border-gray-300'}`}
-                style={barberId === b.id ? { background: '#0e0e0f' } : undefined}>{b.name}</button>
+                style={barberId === b.id ? { background: '#0e0e0f' } : undefined} title={b.name}>{b.id ? shortName(b.name) : b.name}</button>
             ))}
           </div>
         )}
@@ -306,7 +307,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.client_id && owed[a.client_id] > 0 && <span className="ml-2 text-xs font-bold text-orange-600">{fmt(fr.kridi.owes, { amount: money(owed[a.client_id]) })}</span>}</div>
-                      <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${barberName(a.employee_id)}` : ''}</div>
+                      <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
                     </div>
                     <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
                   </button>

@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-29: short barber names in the Agenda and Today
+- **What changed:** the Agenda barber filter shows "Firas H" for "Firas Houidi" and "Mohamed AK" for "Mohamed Amine kassis" (first word, then initials), and wraps instead of scrolling sideways. The barber after each appointment in the list uses the same short name. Full name on long-press/hover (title).
+- **Where:** `lib/barbershop-name.ts` (+ `tests/unit/barbershop-name.spec.ts`), `app/(dashboard)/booking/agenda-view.tsx`, `app/(dashboard)/dashboard/today-view.tsx` (same chips)
+- **Barbershop vs standard:** Agenda is barbershop only. No migration.
+- **Verified:** tsc, eslint, unit tests.
+
 ### 2026-11-28: reminders to close visits (SPEC 4.18)
 - **What changed:** Today shows a gold "Ce client a terminé ?" card with Encaisser / Terminé / Absent on every visit past its end and still open (no sound). A phone notification "Ce client a terminé ?" is sent when a visit is still open 20 min after its end and the same barber's next client is due within 60 min; one per client, at most one per shop every 30 min; tap opens the payment screen.
 - **Where:** `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-nudge.ts` (+ `tests/unit/barbershop-nudge.spec.ts`), `app/api/cron/barber-nudge/route.ts`, `supabase/migrations/047_barber_nudge_cron.sql`, `lib/barbershop-fr.ts`
