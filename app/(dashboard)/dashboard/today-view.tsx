@@ -27,6 +27,7 @@ import { PushBanner } from '@/components/settings/push-card'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
 import type { ReminderAppt } from '@/lib/barbershop-reminders'
 import { reminderUrl } from '@/lib/barbershop-reminders'
+import { shortName } from '@/lib/barbershop-name'
 import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays } from '@/lib/barbershop-delay'
 
 const T = fr.today
@@ -369,11 +370,11 @@ export function TodayView({
 
         {/* Barber filter */}
         {barbers.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0" role="group">
+          <div className="flex flex-wrap gap-2" role="group">
             {[{ id: '', name: T.all }, ...barbers].map((b) => (
               <button key={b.id || 'all'} type="button" aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)}
-                className={`shrink-0 min-h-[40px] rounded-full border px-4 text-sm font-medium transition-colors ${barberId === b.id ? 'bg-[#0e0e0f] text-white border-[#0e0e0f]' : 'bg-white text-gray-700 border-gray-300'}`}>
-                {b.name}
+                className={`shrink-0 min-h-[40px] rounded-full border px-4 text-sm font-medium transition-colors ${barberId === b.id ? 'bg-[#0e0e0f] text-white border-[#0e0e0f]' : 'bg-white text-gray-700 border-gray-300'}`} title={b.name}>
+                {b.id ? shortName(b.name) : b.name}
               </button>
             ))}
           </div>
@@ -420,7 +421,7 @@ export function TodayView({
               <div className="text-4xl font-extrabold tabular-nums text-[var(--accent)]">{timeOf(next.appt.starts_at)}</div>
               <div className="min-w-0">
                 <div className="text-lg font-semibold truncate">{clientOf(next.appt)}</div>
-                <div className="text-sm text-white/70 truncate">{summaryOf(next.appt)}{barberName(next.appt.employee_id) ? ` · ${barberName(next.appt.employee_id)}` : ''}</div>
+                <div className="text-sm text-white/70 truncate">{summaryOf(next.appt)}{barberName(next.appt.employee_id) ? ` · ${shortName(barberName(next.appt.employee_id)!)}` : ''}</div>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -465,7 +466,7 @@ export function TodayView({
                       <div className="w-14 shrink-0 text-base font-bold text-gray-900 tabular-nums">{timeOf(a.starts_at)}</div>
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}</div>
-                        <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${barberName(a.employee_id)}` : ''}</div>
+                        <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
                       </div>
                       {delays.get(a.id) && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-orange-100 text-orange-800 tabular-nums">{fmt(T.delayChip, { n: delays.get(a.id)!.minutes })}</span>}
                       <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
