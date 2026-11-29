@@ -52,6 +52,7 @@ export type Database = {
           online_booking_enabled: boolean
           show_delay_estimate: boolean
           show_public_queue: boolean
+          fixed_slots: boolean
           notification_language: string | null
           enabled_modules: string[] | null
           created_at: string
@@ -99,6 +100,7 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          fixed_slots?: boolean
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -146,6 +148,7 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          fixed_slots?: boolean
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -350,6 +353,7 @@ export type Database = {
           offer_id: string | null
           items_summary: string | null
           closed_at: string | null
+          blocks_until: string | null
           created_at: string
           updated_at: string
         }
@@ -368,6 +372,7 @@ export type Database = {
           offer_id?: string | null
           items_summary?: string | null
           closed_at?: string | null
+          blocks_until?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -386,6 +391,7 @@ export type Database = {
           offer_id?: string | null
           items_summary?: string | null
           closed_at?: string | null
+          blocks_until?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -885,6 +891,14 @@ export type Database = {
         Returns: {
           starts_at: string
           ends_at: string
+        }[]
+      }
+      get_booked_slots_grid: {
+        Args: { p_business_id: string; p_date: string; p_employee_id: string }
+        Returns: {
+          starts_at: string
+          ends_at: string
+          overflows: boolean
         }[]
       }
     }

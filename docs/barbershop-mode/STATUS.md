@@ -18,6 +18,7 @@ Latest handoff: [`HANDOFF.md`](./HANDOFF.md) (2026-11-27) · Full plan: [`SPEC.m
 | 3g | Agenda: "Reporter" (postpone an appointment) from the phone | Done, live, tested on a phone (no migration) |
 | 4 | Settings reorganisation, onboarding presets, Products off by default | Done, live |
 | 4+ | Phone polish (#29-#31), one-tap WhatsApp reminders (#32), sign-in fixes (#27, #28) | Done, live, not yet checked on a phone |
+| 4.21 | Fixed hourly slots online: grid, x:45 express for 15-min visits, coupe + soin overflow (max 30, never twice in a row); switch, off by default | Live (PR #49, migration 050) |
 | 4.20 | Absences / closures (Agenda), regular day off per barber (Settings), affected clients with WhatsApp + Reporter | Live (PR #44, migration 048) |
 | 4.19 | "À quelle heure a-t-il fini ?" on late Terminé/Encaisser; today's slots show the barber's delay on the booking page | Live (PR #42, no migration) |
 | 4.18 | Reminders to close visits: gold card on Today + "Ce client a terminé ?" phone notification (20 min, next client due, max 1 per client, 30-min gap) | Live (PR #40, migration 047, pg_cron every 5 min) |

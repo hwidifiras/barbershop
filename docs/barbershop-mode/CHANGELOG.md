@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: fixed hourly slots for online bookings (SPEC 4.21)
+- **What changed:** new switch "Créneaux fixes toutes les heures". When on, online times follow the hourly grid (10:00, 11:00…); 15-min visits alone (barbe, brushing) get x:45; coupe + soin may overflow into the next hour (max 30 min, never twice in a row) without blocking it. The barber's own bookings stay free.
+- **Where:** `supabase/migrations/050_fixed_slots.sql`, `lib/barbershop-grid.ts` (+ `tests/unit/barbershop-grid.spec.ts`), `app/book/[slug]/{page.tsx,barber-booking.tsx}`, `app/api/book/route.ts`, `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`
+- **Data/migrations:** 050 adds `businesses.fixed_slots` (default false), `appointments.blocks_until`, `get_booked_slots_grid()`, and updates `check_slot_availability` (conflicts use `coalesce(blocks_until, ends_at)`; moving a visit clears it). Tested first in a rolled-back transaction on the live database (next hour bookable after an overflow, status changes fine, same pair refused without `blocks_until`, Reporter clears it).
+- **Verified:** tsc, eslint (no new warnings), check:i18n, unit tests (260, 16 new), production build. Not checked: a real day with the switch on.
+
 ### 2026-11-30: shop hours vs. barbers' days off
 - **What happened:** Nouri milano never closes; Anoir rests on Wednesday and Yessine on Monday. The sign-up default (Tuesday–Saturday) had left Monday closed for the whole shop, so nobody could book Anoir on Monday, and Settings did not make the difference clear.
 - **What changed:** Settings → Salon "Horaires du salon" explains that a closed day closes it for everyone and that a barber's rest day is set in Barbiers; each day lists who rests ("Repos : Yessine H"); closed days say "Salon fermé : aucun barbier ne peut être réservé ce jour-là". In Barbiers, the day-off buttons show the shop's closed days struck through, with a line "Salon fermé ce jour-là : lundi". New shops start open every day.

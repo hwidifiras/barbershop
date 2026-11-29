@@ -430,6 +430,8 @@ export const fr = {
     onlineBookingHint: "Désactivez si vous ne travaillez que sans rendez-vous. Le lien affichera que le salon prend les clients sur place.",
     delayEstimate: 'Afficher le retard estimé aux clients',
     delayEstimateHint: "Un client qui consulte son rendez-vous du jour voit sa file d'attente (terminés, en cours, avant lui) et « Retard estimé : environ 20 min » quand vous avez 15 min de retard ou plus. Calculé à partir de vos « Encaisser » ou « Terminé » : faites-le juste après chaque coupe.",
+    fixedSlots: 'Créneaux fixes toutes les heures',
+    fixedSlotsHint: "En ligne, les clients réservent à l'heure pile (10:00, 11:00…) : chaque heure garde la place d'une coupe complète. Une barbe ou un brushing seul (15 min) se réserve à x:45. Une coupe + soin peut déborder sur l'heure suivante (le client suivant voit le retard). Vos propres réservations restent libres.",
     publicQueue: 'Afficher « En ce moment au salon » sur la page de réservation',
     publicQueueHint: "Tout visiteur de votre lien voit, pour chaque barbier, s'il est en coupe, combien de clients attendent et combien sont terminés. Jamais de noms.",
     barberLinkTitle: 'Liens par barbier',

@@ -15,6 +15,8 @@ import { isBarbershopMode } from '@/lib/vertical'
 import { normalizePhone } from '@/lib/phone'
 import { resolveBooking, type ResolvedBooking } from '@/lib/barbershop-cart'
 import { computeEffectiveHours, checkSlotWithinHours, dayOfWeekFromDateString } from '@/lib/booking-availability'
+import { checkGridStart, SLOT_MIN } from '@/lib/barbershop-grid'
+import { minutesInTimezone } from '@/lib/barbershop-slots'
 
 function sanitize(s: string): string {
   return DOMPurify.sanitize(s, { ALLOWED_TAGS: [] }).trim()
@@ -100,7 +102,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle(),
     supabase
       .from('businesses')
-      .select('timezone, type, barbershop_mode, online_booking_enabled')
+      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots')
       .eq('id', businessId)
       .maybeSingle(),
   ])
@@ -182,6 +184,37 @@ export async function POST(req: NextRequest) {
       { error: 'outside_availability', reason: slotCheck.reason, message: messages[slotCheck.reason] },
       { status: 400 }
     )
+  }
+
+  // Fixed hourly slots (SPEC 4.21): the start must follow the grid for the barber who gets the visit;
+  // an overflowing visit (coupe + soin) holds only its own hour (blocks_until). Checked before the client
+  // is saved, so a refused time leaves nothing behind.
+  let assignedEmployeeId: string | null = employeeId ?? null
+  let blocksUntilMin: number | null = null
+  if (isBarbershopMode(biz) && biz?.fixed_slots && dayHours?.open_time && dayHours.close_time) {
+    const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
+    const grid = {
+      open: toMin(dayHours.open_time), close: toMin(dayHours.close_time),
+      breakStart: dayHours.break_start ? toMin(dayHours.break_start) : null, breakEnd: dayHours.break_end ? toMin(dayHours.break_end) : null,
+    }
+    let candidates: string[] = assignedEmployeeId ? [assignedEmployeeId] : []
+    if (!assignedEmployeeId) {
+      const { data: emps } = await supabase.from('employees').select('id').eq('business_id', businessId).eq('is_active', true).order('id')
+      candidates = (emps ?? []).map((e) => e.id)
+    }
+    let lastReason = 'taken'
+    assignedEmployeeId = null
+    for (const id of candidates) {
+      const { data: rows } = await supabase.rpc('get_booked_slots_grid', { p_business_id: businessId, p_date: date, p_employee_id: id })
+      const busy = (rows ?? []).map((r) => ({ start: minutesInTimezone(r.starts_at, timezone), end: minutesInTimezone(r.ends_at, timezone) || 24 * 60, overflows: !!r.overflows }))
+      const check = checkGridStart(grid, busy, toMin(time), totalDuration)
+      if (check.ok) { assignedEmployeeId = id; blocksUntilMin = check.overflows ? toMin(time) + SLOT_MIN : null; break }
+      lastReason = check.reason
+    }
+    if (!assignedEmployeeId) {
+      console.warn('[api/book] fixed_slots refused', JSON.stringify({ businessId, date, time, totalDuration, reason: lastReason }))
+      return NextResponse.json({ error: 'slot_taken', message: 'This time slot is not available. Please choose another time.' }, { status: 409 })
+    }
   }
 
   // Upsert client
@@ -276,7 +309,8 @@ export async function POST(req: NextRequest) {
     .insert({
       business_id: businessId,
       client_id:   clientId,
-      employee_id: employeeId ?? null,
+      employee_id: assignedEmployeeId,
+      ...(blocksUntilMin !== null ? { blocks_until: new Date(startsAt.getTime() + SLOT_MIN * 60_000).toISOString() } : {}),
       service_id:  serviceId,
       starts_at:   startsAt.toISOString(),
       ends_at:     endsAt.toISOString(),
