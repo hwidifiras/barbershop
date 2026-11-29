@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-29: real end time on late taps, delay shown to new bookings (SPEC 4.19)
+- **What changed:** Terminé / Encaisser tapped 15+ min after the planned end asks "Malik a fini à quelle heure ?" (on time / 10 min ago / now) so a forgotten tap is not taken for a delay; the "Ce client a terminé ?" notification now opens Today on that visit with this question. The booking page marks today's slots that would start late ("~+45 min") and explains "Votre rendez-vous commencera vers 15:45"; "N'importe quel barbier" goes to the least-delayed free barber. Follows the delay switch.
+- **Where:** `lib/barbershop-delay.ts` (+ tests), `components/barbershop/end-time-sheet.tsx` (new), `app/(dashboard)/dashboard/today-view.tsx`, `app/(dashboard)/booking/agenda-view.tsx`, `lib/barbershop-nudge.ts` (+ test), `app/book/[slug]/{page.tsx,barber-booking.tsx,barber-booking.module.css}`, `lib/barbershop-fr.ts`
+- **Barbershop vs standard:** barbershop screens only. No migration (`closed_at` exists since 045).
+- **Verified:** tsc, eslint (no new warnings), check:i18n, unit tests (229, 9 new + 1 changed), production build, screenshots of the slot tags and the question at 390 px. Not checked: a real late tap and a real booking during a delay.
+
 ### 2026-11-29: short barber names in the Agenda and Today
 - **What changed:** the Agenda barber filter shows "Firas H" for "Firas Houidi" and "Mohamed AK" for "Mohamed Amine kassis" (first word, then initials), and wraps instead of scrolling sideways. The barber after each appointment in the list uses the same short name. Full name on long-press/hover (title).
 - **Where:** `lib/barbershop-name.ts` (+ `tests/unit/barbershop-name.spec.ts`), `app/(dashboard)/booking/agenda-view.tsx`, `app/(dashboard)/dashboard/today-view.tsx` (same chips)
