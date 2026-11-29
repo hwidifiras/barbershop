@@ -457,6 +457,25 @@ week is normal again with nothing to undo.
   barbier" never goes to an absent barber. The barber's own bookings ("Nouveau RDV", walk-in) stay possible;
   "Nouveau RDV" and "Reporter" do not offer those times. Rules in `lib/barbershop-absence.ts`.
 
+### 4.21 Fixed hourly slots for online bookings (barbershop only)
+
+Decided 2026-11-30 with the owner and the first shop (Nouri milano). Switch in Settings → Salon,
+"Créneaux fixes toutes les heures" (`businesses.fixed_slots`, migration 050), off by default.
+
+- **Grid:** online, a visit starts at the opening time, then every **60 min** (10:00, 11:00, 12:00…). One slot
+  = a full cut (45 min) + a 15-min margin. A 45-min cut at 10:00 makes the next online time 11:00, not 10:45.
+- **Express:** a visit of **15 min or less** booked alone (barbe, brushing) starts at **x:45** (10:45), in the
+  margin, never on the hour; one per hour; never when that hour's visit overflows.
+- **Overflow:** a visit longer than the slot by **30 min at most** (coupe complet + soin = 75) keeps one slot and
+  runs into the next hour; the next client is told the delay (4.16). It holds only its own hour
+  (`appointments.blocks_until` = slot end; conflicts use `coalesce(blocks_until, ends_at)`). **Never two
+  overflows in a row.** Longer visits need all their time free.
+- **The barber's own bookings** (Nouveau RDV, walk-in, Reporter) stay free; moving a visit clears
+  `blocks_until`.
+- **Where:** rules in `lib/barbershop-grid.ts` (+ tests), `get_booked_slots_grid()` (busy ranges with the conflict
+  end and an overflow flag), booking page (`fixedSlots`), `/api/book` checks the same rules per barber before
+  saving anything and books the barber it checked.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

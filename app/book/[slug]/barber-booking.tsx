@@ -26,6 +26,7 @@ import { ExistingAppointmentHint, ExistingAppointmentLookup } from './my-appoint
 import { ShopFloor, type FloorBarber } from './queue-strip'
 import { slotDelayMin, type Checkpoint } from '@/lib/barbershop-delay'
 import { zonedDateTime } from '@/lib/barbershop-today'
+import { gridSlots, type GridBusy } from '@/lib/barbershop-grid'
 
 type Service = CartService & { description: string | null; category: string | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
@@ -47,6 +48,8 @@ interface Props {
   floor?: { barbers: FloorBarber[]; updatedAt: string } | null
   /** SPEC 4.19: today's "barber free again" checkpoints per barber (null when the delay switch is off). */
   slotDelays?: { ymd: string; byBarber: Record<string, Checkpoint[] | null> } | null
+  /** SPEC 4.21: online times on the hourly grid (+ x:45 for 15-min visits, soin overflow). */
+  fixedSlots?: boolean
 }
 
 type Step = 'pick' | 'extras' | 'time' | 'contact' | 'done'
@@ -75,7 +78,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null, fixedSlots = false }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const tz = business.timezone ?? 'UTC'
@@ -130,7 +133,23 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     const dayHours = hours.find((h) => h.day_of_week === dowOf(ymd))
     if (!dayHours?.is_open) return { slots: [], perBarber: {} }
     const perBarber: PerBarber = {}
+    const nowMinutes = ymd === today ? minutesInTimezone(new Date().toISOString(), tz) : undefined
     const lists = await Promise.all(ids.map(async (id) => {
+      // Fixed hourly slots (SPEC 4.21): grid rules, with overflowing visits holding only their own hour.
+      if (fixedSlots && id && dayHours.open_time && dayHours.close_time) {
+        let busy: GridBusy[] = []
+        try {
+          const { data } = await supabase.rpc('get_booked_slots_grid', { p_business_id: business.id, p_date: ymd, p_employee_id: id })
+          busy = (data ?? []).map((r) => ({ start: minutesInTimezone(r.starts_at, tz), end: minutesInTimezone(r.ends_at, tz) || 24 * 60, overflows: !!r.overflows }))
+        } catch { /* treat as free; the server re-checks on submit */ }
+        const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
+        const list = gridSlots({
+          open: toMin(dayHours.open_time), close: toMin(dayHours.close_time),
+          breakStart: dayHours.break_start ? toMin(dayHours.break_start) : null, breakEnd: dayHours.break_end ? toMin(dayHours.break_end) : null,
+        }, busy, durationMin, { nowMinutes })
+        perBarber[id] = list
+        return list
+      }
       let booked: BookedRange[] = []
       try {
         const { data } = await supabase.rpc('get_booked_slots', { p_business_id: business.id, p_date: ymd, p_employee_id: id })
@@ -138,14 +157,14 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
       } catch { /* treat as free; the server re-checks atomically on submit */ }
       const list = computeBarberSlots({
         dayHours, durationMin, booked, timezone: tz,
-        nowMinutes: ymd === today ? minutesInTimezone(new Date().toISOString(), tz) : undefined,
+        nowMinutes,
       })
       if (id) perBarber[id] = list
       return list
     }))
     return { slots: unionSlots(lists), perBarber }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [business.id, tz, today, workingHours])
+  }, [business.id, tz, today, workingHours, fixedSlots])
 
   // Entering the time step: jump to the first date that has a free slot (saves taps).
   const beginTime = useCallback(async (durationMin: number, bId: string, o: CartOffer | null) => {
@@ -258,6 +277,11 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     // booking cannot land on someone the offer does not cover.
     let employeeId: string | null = barberId || null
     const restricted = !!offer && !!offer.barber_ids && offer.barber_ids.length > 0
+    // Fixed slots (SPEC 4.21): the grid was checked per barber, so book the barber it was checked for.
+    if (!employeeId && fixedSlots && !restricted) {
+      employeeId = pickBarberFor(time, perBarberByDate.current[date] ?? {}, allBarberIds)
+      if (!employeeId) { setError(L.errorSlotTaken); setStep('time'); setTime(''); void pickDate(date); return }
+    }
     if (!employeeId && restricted) {
       employeeId = pickBarberFor(time, perBarberByDate.current[date] ?? {}, offerBarberIds(offer!, allBarberIds))
       if (!employeeId) { setError(L.errorSlotTaken); setStep('time'); setTime(''); void pickDate(date); return }
