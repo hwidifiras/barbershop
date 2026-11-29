@@ -405,6 +405,11 @@ export const fr = {
     advancedShow: 'Avancé',
     advancedHide: 'Masquer les options avancées',
     preset: 'Barbershop',
+    productsTab: 'Produits',
+    productsHeading: 'Vente de produits',
+    productsDescription: 'Activez si vous vendez des produits au salon (gel, cire, shampoing…). Rien n’est supprimé si vous désactivez.',
+    productsLabel: 'Je vends des produits',
+    productsHint: 'Stock, alertes de stock faible et vente des produits à la caisse.',
   },
   settings: {
     cardTitle: 'Lien de réservation',
