@@ -13,10 +13,11 @@ import { addDaysYmd, dayRangeIso, zonedDateTime } from '@/lib/barbershop-today'
 import { fr, fmt } from '@/lib/barbershop-fr'
 import { whatsappNumber } from '@/lib/phone'
 import { clearSentReminders } from '../dashboard/reminder-actions'
+import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 
 const P = fr.agenda.postpone
 
-interface Barber { id: string; name: string }
+interface Barber { id: string; name: string; days_off?: number[] | null }
 export interface PostponeTarget {
   id: string; starts_at: string; ends_at: string; employee_id: string | null; clientName: string
   clientPhone?: string | null
@@ -40,7 +41,7 @@ export function PostponeSheet({ appt, ymdNow, timezone, hours, barbers, onClose,
   const [ymd, setYmd] = useState(originalYmd < ymdNow ? ymdNow : originalYmd)
   const [barberId, setBarberId] = useState(appt.employee_id ?? (barbers.length === 1 ? barbers[0].id : ''))
   const [time, setTime] = useState('')
-  const [loaded, setLoaded] = useState<{ ymd: string; rows: Busy[] } | null>(null)
+  const [loaded, setLoaded] = useState<{ ymd: string; rows: Busy[]; off: TimeOff[] } | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Set once moved, when the client has a number to tell them on.
@@ -58,9 +59,13 @@ export function PostponeSheet({ appt, ymdNow, timezone, hours, barbers, onClose,
   useEffect(() => {
     let cancelled = false
     const { from, to } = dayRangeIso(ymd, tz)
-    supabase.from('appointments').select('id, starts_at, ends_at, status, employee_id')
-      .gte('starts_at', from).lt('starts_at', to)
-      .then(({ data }) => { if (!cancelled) setLoaded({ ymd, rows: (data ?? []) as Busy[] }) })
+    // ...and the absences / closures of that day (SPEC 4.20).
+    void Promise.all([
+      supabase.from('appointments').select('id, starts_at, ends_at, status, employee_id').gte('starts_at', from).lt('starts_at', to),
+      supabase.from('time_off').select('id, employee_id, starts_at, ends_at, note').lt('starts_at', to).gt('ends_at', from),
+    ]).then(([appts, off]) => {
+      if (!cancelled) setLoaded({ ymd, rows: (appts.data ?? []) as Busy[], off: (off.data ?? []) as TimeOff[] })
+    })
     return () => { cancelled = true }
   }, [ymd, tz, supabase])
 
@@ -71,10 +76,13 @@ export function PostponeSheet({ appt, ymdNow, timezone, hours, barbers, onClose,
 
   const slots = useMemo(() => {
     if (!ready || !barberId || !dayHours?.is_open) return []
-    const booked = (loaded?.rows ?? []).filter((a) => a.id !== appt.id && !['cancelled', 'no_show'].includes(a.status) && a.employee_id === barberId)
+    const booked = [
+      ...(loaded?.rows ?? []).filter((a) => a.id !== appt.id && !['cancelled', 'no_show'].includes(a.status) && a.employee_id === barberId),
+      ...absenceBusy(absencesOn(ymd, tz, loaded?.off ?? [], barbers), barberId),
+    ]
     const nowMinutes = ymd === ymdNow ? minutesInTimezone(new Date().toISOString(), tz) : undefined
     return computeBarberSlots({ dayHours, durationMin, booked, timezone: tz, nowMinutes, leadMinutes: 0 })
-  }, [ready, loaded, barberId, dayHours, appt.id, durationMin, tz, ymd, ymdNow])
+  }, [ready, loaded, barberId, dayHours, appt.id, durationMin, tz, ymd, ymdNow, barbers])
   const timeOk = slots.includes(time) ? time : ''
 
   const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDaysYmd(ymdNow, i)), [ymdNow])

@@ -8,7 +8,7 @@ import { balanceOf } from '@/lib/kridi'
 import { AgendaView, type AgendaAppointment } from './agenda-view'
 
 interface BusinessRow {
-  id: string; name: string; currency: string; timezone: string | null; brand_color: string | null
+  id: string; name: string; slug: string; currency: string; timezone: string | null; brand_color: string | null
 }
 
 const SELECT =
@@ -27,11 +27,13 @@ export async function BarberAgenda({ business, dayParam, viewParam, clientParam 
     ? { from: dayRangeIso(weekStart, tz).from, to: dayRangeIso(addDaysYmd(weekStart, 6), tz).to }
     : dayRangeIso(ymd, tz)
 
-  const [apptRes, barbersRes, hoursRes, servicesRes] = await Promise.all([
+  const [apptRes, barbersRes, hoursRes, servicesRes, offRes] = await Promise.all([
     supabase.from('appointments').select(SELECT).eq('business_id', business.id).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
-    supabase.from('employees').select('id, name, avatar_url').eq('business_id', business.id).eq('is_active', true).order('name'),
+    supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', business.id),
     supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
+    // Absences / closures touching the days on screen (SPEC 4.20).
+    supabase.from('time_off').select('id, employee_id, starts_at, ends_at, note').eq('business_id', business.id).lt('starts_at', to).gt('ends_at', from).order('starts_at'),
   ])
 
   const hoursRows = hoursRes.data ?? []
@@ -64,7 +66,8 @@ export async function BarberAgenda({ business, dayParam, viewParam, clientParam 
   return (
     <AgendaView
       bookFor={bookFor}
-      business={{ id: business.id, currency: business.currency, timezone: tz }}
+      business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}
+      timeOff={offRes.data ?? []}
       ymd={ymd}
       today={today}
       prevYmd={addDaysYmd(ymd, -1)}

@@ -170,6 +170,7 @@ export type Database = {
           email: string | null
           avatar_url: string | null
           is_active: boolean
+          days_off: number[]
           created_at: string
         }
         Insert: {
@@ -182,6 +183,7 @@ export type Database = {
           email?: string | null
           avatar_url?: string | null
           is_active?: boolean
+          days_off?: number[]
           created_at?: string
         }
         Update: {
@@ -194,6 +196,7 @@ export type Database = {
           email?: string | null
           avatar_url?: string | null
           is_active?: boolean
+          days_off?: number[]
           created_at?: string
         }
         Relationships: [
@@ -767,6 +770,36 @@ export type Database = {
             referencedColumns: ["id"]
           }
         ]
+      }
+      time_off: {
+        Row: {
+          id: string
+          business_id: string
+          employee_id: string | null
+          starts_at: string
+          ends_at: string
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          employee_id?: string | null
+          starts_at: string
+          ends_at: string
+          note?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          employee_id?: string | null
+          starts_at?: string
+          ends_at?: string
+          note?: string | null
+          created_at?: string
+        }
+        Relationships: []
       }
       notification_log: {
         Row: {
