@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-29: Modules tab becomes "Produits" for barbershops
+- **What changed:** with the barbershop-only product, Settings' "Modules" tab is renamed "Produits" and shows a single switch, "Je vends des produits" (stock and product sales). The other-business presets (Salon, Boutique, Café, Tous les modules) and the switches for bookings, clients, cash and notifications are hidden; saving always keeps those four on.
+- **Where:** `app/(dashboard)/settings/settings-tabs.tsx`, `lib/barbershop-fr.ts`
+- **Data/migrations:** none.
+- **Verified:** tsc, eslint (no new warnings), production build.
+
 ### 2026-11-29: absences, closures and regular days off (SPEC 4.20)
 - **What changed:** Agenda "Absence" (whole shop or one barber, days or hours, note); grey blocks in the Agenda and on Aujourd'hui with "Supprimer"; closed days marked in the week view; after saving, the clients already booked are listed with one-tap WhatsApp and Reporter. Settings: weekly day off per barber (L M M J V S D) and the list of absences to come. Booking page, "Nouveau RDV" and "Reporter" no longer offer those times; online bookings in them are refused; "N'importe quel barbier" skips absent barbers.
 - **Where:** `supabase/migrations/048_time_off.sql`, `lib/barbershop-absence.ts` (+ `tests/unit/barbershop-absence.spec.ts`), `app/(dashboard)/booking/{absence-sheet.tsx,agenda-view.tsx,barber-agenda.tsx,postpone-sheet.tsx}`, `app/(dashboard)/dashboard/{barber-today.tsx,today-view.tsx}`, `components/settings/{barbershop-shop-card.tsx,upcoming-absences.tsx}`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `app/api/book/route.ts`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`

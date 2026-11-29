@@ -82,6 +82,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
   const [tab, setTab] = useState<Tab>(initialTab)
   // Barbershop mode: rarely used fields sit behind "Avancé" (SPEC 4.7). Always shown otherwise.
   const barbershop = isBarbershopMode(initial)
+  // Barbershop-only product (lib/vertical.ts): no other-business presets; only "products" is a choice.
+  const lockedBarbershop = barbershop && !!PRODUCT_VERTICAL
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const advancedHidden = hideAdvanced(barbershop, advancedOpen)
   const adv = advancedHidden ? ' hidden' : ''
@@ -458,7 +460,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
     { key: 'employees', label: barbershop ? fr.settingsPage.barbersTab : t('tabs.employees') },
     { key: 'notifications', label: t('tabs.notifications') },
     { key: 'billing', label: t('tabs.billing') },
-    { key: 'modules', label: t('tabs.modules') },
+    { key: 'modules', label: lockedBarbershop ? fr.settingsPage.productsTab : t('tabs.modules') },
     { key: 'account', label: t('tabs.account') },
   ], barbershop)
 
@@ -1316,11 +1318,11 @@ export function SettingsTabs({ business: initial, services: initServices, offers
           {barbershop && !PRODUCT_VERTICAL && shopCard('mode')}
           <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
             <div>
-              <h2 className="font-semibold text-gray-900">{t('modules.heading')}</h2>
-              <p className="text-sm text-gray-500 mt-1">{t('modules.description')}</p>
+              <h2 className="font-semibold text-gray-900">{lockedBarbershop ? fr.settingsPage.productsHeading : t('modules.heading')}</h2>
+              <p className="text-sm text-gray-500 mt-1">{lockedBarbershop ? fr.settingsPage.productsDescription : t('modules.description')}</p>
             </div>
 
-            <div>
+            {!lockedBarbershop && <div>
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">{t('modules.presetsLabel')}</p>
               <div className="flex flex-wrap gap-2">
                 {barbershop && (
@@ -1344,18 +1346,18 @@ export function SettingsTabs({ business: initial, services: initServices, offers
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
 
             <div className="space-y-4 pt-2 border-t border-gray-100">
-              {(Object.keys(MODULES) as ModuleKey[]).map((key) => {
+              {(Object.keys(MODULES) as ModuleKey[]).filter((key) => !lockedBarbershop || key === 'inventory').map((key) => {
                 const on = enabledModules.includes(key)
-                const modLabel = t(`modules.items.${key}.label` as Parameters<typeof t>[0])
+                const modLabel = lockedBarbershop ? fr.settingsPage.productsLabel : t(`modules.items.${key}.label` as Parameters<typeof t>[0])
                 return (
                   <div key={key}>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium text-gray-900">{modLabel}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">{t(`modules.items.${key}.description` as Parameters<typeof t>[0])}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">{lockedBarbershop ? fr.settingsPage.productsHint : t(`modules.items.${key}.description` as Parameters<typeof t>[0])}</p>
                       </div>
                       <button
                         onClick={() => {
@@ -1401,7 +1403,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
                 await fetch('/api/business/modules', {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ enabled_modules: enabledModules }),
+                  // Barbershop: the core modules always stay on; only products is a choice.
+                  body: JSON.stringify({ enabled_modules: lockedBarbershop ? barbershopModules(enabledModules.includes('inventory')) : enabledModules }),
                 })
                 setModulesSaving(false)
                 setModulesSaved(true)
