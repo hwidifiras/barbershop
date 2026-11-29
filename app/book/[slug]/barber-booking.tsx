@@ -6,6 +6,7 @@
 // here are display only (lib/barbershop-cart.ts is shared by both).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { ArrowLeft, CalendarPlus, Check, Clock, Loader2, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
@@ -76,6 +77,7 @@ const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
 
 export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null }: Props) {
   const supabase = createClient()
+  const router = useRouter()
   const tz = business.timezone ?? 'UTC'
   const hours = computeEffectiveHours(workingHours)
   const today = todayIn(tz)
@@ -103,6 +105,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   const req = useRef(0)
   const perBarberByDate = useRef<Record<string, PerBarber>>({})
   const [dayBarbers, setDayBarbers] = useState<PerBarber>({}) // free slots per barber for the shown date
+  // Set when the server refused a time because of the hours: recompute that day once fresh hours arrive.
+  const refreshAfterHours = useRef<string | null>(null)
 
   const barber = barbers.find((b) => b.id === barberId) ?? null
   const selection = previewSelection({
@@ -176,6 +180,15 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     perBarberByDate.current[d] = r.perBarber
     setSlots(r.slots); setDayBarbers(r.perBarber); setLoading(false)
   }
+
+  // Fresh hours from the server (after router.refresh): show that day's real free times again.
+  useEffect(() => {
+    const d = refreshAfterHours.current
+    if (!d) return
+    refreshAfterHours.current = null
+    queueMicrotask(() => { void pickDate(d) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workingHours])
 
   /**
    * SPEC 4.19: how late a slot of today would start ("~+45 min"), and with which barber. With "N'importe
@@ -293,6 +306,20 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         else if (code === 'supplement_included' || code === 'supplement_conflict') { setExtras([]); setStep('extras') }
         else { reset() }
         return
+      }
+      // The shop changed its hours while this page was open (or the day is closed): say so, reload the
+      // page's hours from the server and show the up-to-date times for the same day.
+      if (res.status === 400) {
+        const body = await res.json().catch(() => null)
+        if (body?.error === 'outside_availability') {
+          setSaving(false)
+          setError(body?.reason === 'closed' ? L.errorDayClosed : L.errorHoursChanged)
+          setStep('time'); setTime(''); setSlots([])
+          refreshAfterHours.current = date
+          router.refresh()
+          return
+        }
+        throw new Error('400')
       }
       if (res.status === 429) { setSaving(false); setError(L.errorRateLimit); return }
       if (res.status === 403) { setSaving(false); setError(L.errorClosedOnline); return }

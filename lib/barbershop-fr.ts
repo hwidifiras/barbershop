@@ -58,6 +58,8 @@ export const fr = {
     errorName: 'Indiquez votre prénom.',
     errorPhone: 'Indiquez un numéro de téléphone valide.',
     errorSlotTaken: "Ce créneau vient d'être pris. Choisissez un autre horaire.",
+    errorHoursChanged: 'Le salon a modifié ses horaires : cet horaire n’est plus proposé. Voici les créneaux à jour.',
+    errorDayClosed: 'Le salon est fermé ce jour-là. Choisissez un autre jour.',
     errorNoStaff: "Aucun barbier n'est disponible pour le moment. Contactez le salon directement.",
     errorRateLimit: 'Trop de tentatives. Réessayez dans quelques minutes.',
     errorClosedOnline: 'La réservation en ligne est désactivée. Contactez le salon directement.',

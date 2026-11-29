@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: booking refused after the shop changed its hours (bug)
+- **What happened:** a new shop (Nouri milano) changed its hours (09:00–19:00 → 10:00–20:00) while its booking page was open. The page still offered the old times; the server correctly refused the chosen time ("outside opening hours") but the client only saw "Une erreur s'est produite" and the old times stayed on screen.
+- **What changed:** when the server refuses a time because of the hours, the page says "Le salon a modifié ses horaires…" (or "Le salon est fermé ce jour-là"), reloads the hours from the server and shows that day's up-to-date times. `/api/book` now logs these refusals (date, time, reason) so the next one is visible in the logs.
+- **Where:** `app/book/[slug]/barber-booking.tsx`, `app/api/book/route.ts`, `lib/barbershop-fr.ts`
+- **Verified:** tsc, eslint (no new warnings), unit tests, production build; the refusal rule checked against the shop's real hours (09:00 Tuesday valid with the old hours, refused with the new; Monday refused as closed).
+
 ### 2026-11-29: Modules tab becomes "Produits" for barbershops
 - **What changed:** with the barbershop-only product, Settings' "Modules" tab is renamed "Produits" and shows a single switch, "Je vends des produits" (stock and product sales). The other-business presets (Salon, Boutique, Café, Tous les modules) and the switches for bookings, clients, cash and notifications are hidden; saving always keeps those four on.
 - **Where:** `app/(dashboard)/settings/settings-tabs.tsx`, `lib/barbershop-fr.ts`
