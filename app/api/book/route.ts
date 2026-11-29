@@ -171,6 +171,8 @@ export async function POST(req: NextRequest) {
   const slotCheck = checkSlotWithinHours(dayHours, time, totalDuration)
 
   if (!slotCheck.ok) {
+    // Logged so a refused booking can be explained (e.g. hours changed while the page was open).
+    console.warn('[api/book] outside_availability', JSON.stringify({ businessId, date, time, reason: slotCheck.reason, totalDuration }))
     const messages: Record<typeof slotCheck.reason, string> = {
       closed: 'This business is closed at the selected date. Please choose another day.',
       outside_hours: 'This time is outside business hours. Please choose another time.',
