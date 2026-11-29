@@ -125,7 +125,7 @@
     "logo": "H J'aime",
     "intro": "Configurons votre entreprise en 3 étapes",
     "steps": {
-      "businessType": "Type d'activité",
+      "businessType": "Votre salon",
       "firstService": "Premier service",
       "notifications": "Notifications"
     },
@@ -142,7 +142,7 @@
     },
     "step0": {
       "heading": "Parlez-nous de votre entreprise",
-      "subheading": "Nous adapterons la configuration à votre activité",
+      "subheading": "Le nom de votre salon et votre lien de réservation",
       "bizNameLabel": "Nom de l'entreprise *",
       "bizNamePlaceholder": "Salon de Maya",
       "businessTypeLabel": "Type d'activité",

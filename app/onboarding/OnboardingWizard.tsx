@@ -1,5 +1,6 @@
 'use client'
 
+import { PRODUCT_VERTICAL } from '@/lib/vertical'
 import { useState, useEffect, useRef } from 'react'
 import { completeOnboarding } from './actions'
 import { CheckCircle2, ChevronRight, Loader2 } from 'lucide-react'
@@ -39,7 +40,8 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
   const t = useTranslations('onboarding')
   const [step, setStep] = useState<Tab>(0)
   const [bizName, setBizName] = useState(initialName)
-  const [bizType, setBizType] = useState('')
+  // PRODUCT_VERTICAL (lib/vertical.ts): barbershops only for now, no type question.
+  const [bizType, setBizType] = useState<string>(PRODUCT_VERTICAL ?? '')
   const [service, setService] = useState({ name: '', price: '', duration_min: '60' })
   const [starters, setStarters] = useState(initialStarterState)
   const [sellsProducts, setSellsProducts] = useState(false)
@@ -229,6 +231,7 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
                 />
               </div>
 
+              {!PRODUCT_VERTICAL && (<>
               <p className="text-xs font-medium text-gray-500 mb-3">{t('step0.businessTypeLabel')}</p>
               <div className="grid grid-cols-2 gap-3">
                 {businessTypes.map((bt) => (
@@ -240,6 +243,7 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
                   </button>
                 ))}
               </div>
+              </>)}
 
               {/* Slug field — SaaS only */}
               {isSaas && (
