@@ -11,9 +11,10 @@ import { MODULES, ModuleKey } from '@/lib/modules'
 import { isBarbershopMode, PRODUCT_VERTICAL } from '@/lib/vertical'
 import { hideAdvanced, orderSettingsTabs } from '@/lib/barbershop-settings'
 import { barbershopModules } from '@/lib/barbershop-onboarding'
-import { fr } from '@/lib/barbershop-fr'
+import { fr, fmt } from '@/lib/barbershop-fr'
 import { BarbershopShopCard } from '@/components/settings/barbershop-shop-card'
 import { UpcomingAbsences } from '@/components/settings/upcoming-absences'
+import { shortName } from '@/lib/barbershop-name'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
 import { PushCard } from '@/components/settings/push-card'
 
@@ -449,6 +450,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
         modeOn={barbershop}
         onAvatarChange={(id, url) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, avatar_url: url } : e)))}
         onDaysOffChange={(id, days) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, days_off: days } : e)))}
+        shopClosedDays={hours.filter((h) => !h.is_open).map((h) => h.day_of_week)}
       />
     )
   }
@@ -730,7 +732,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
 
         {/* Working Hours card */}
         <div className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="font-semibold text-gray-900 mb-5">{t('workingHours.heading')}</h2>
+          <h2 className={`font-semibold text-gray-900 ${barbershop ? 'mb-1' : 'mb-5'}`}>{barbershop ? fr.absence.shopHoursTitle : t('workingHours.heading')}</h2>
+          {barbershop && <p className="text-xs text-gray-500 mb-5">{fr.absence.shopHoursHint}</p>}
           <div className="space-y-2">
             {[1, 2, 3, 4, 5, 6, 0].map((dow) => {
               const day = hours.find((h) => h.day_of_week === dow)!
@@ -813,6 +816,12 @@ export function SettingsTabs({ business: initial, services: initServices, offers
                       )}
                     </div>
                   )}
+                  {/* SPEC 4.20: who is off that day, and what "closed" means, so the shop is not closed by mistake. */}
+                  {barbershop && (() => {
+                    const off = employees.filter((e) => e.is_active && (e.days_off ?? []).includes(dow)).map((e) => shortName(e.name))
+                    if (!day.is_open) return <p className="ml-12 mt-1 text-xs text-orange-600">{fr.absence.shopClosedDay}</p>
+                    return off.length ? <p className="ml-12 mt-1 text-xs text-gray-500">{fmt(fr.absence.offThatDay, { names: off.join(', ') })}</p> : null
+                  })()}
                 </div>
               )
             })}
