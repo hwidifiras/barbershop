@@ -13,6 +13,7 @@ import { hideAdvanced, orderSettingsTabs } from '@/lib/barbershop-settings'
 import { barbershopModules } from '@/lib/barbershop-onboarding'
 import { fr } from '@/lib/barbershop-fr'
 import { BarbershopShopCard } from '@/components/settings/barbershop-shop-card'
+import { UpcomingAbsences } from '@/components/settings/upcoming-absences'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
 import { PushCard } from '@/components/settings/push-card'
 
@@ -46,7 +47,7 @@ interface Business {
   show_public_queue?: boolean
 }
 interface Service { id: string; name: string; description: string | null; price: number; duration_min: number; category: string | null; is_active: boolean; capacity: number; kind?: string; bookable_alone?: boolean; bookable_online?: boolean; includes?: string[]; exclusive_group?: string | null }
-interface Employee { id: string; name: string; role: string; email: string | null; phone: string | null; is_active: boolean; avatar_url?: string | null }
+interface Employee { id: string; name: string; role: string; email: string | null; phone: string | null; is_active: boolean; avatar_url?: string | null; days_off?: number[] }
 interface DayHours { day_of_week: number; is_open: boolean; open_time: string; close_time: string; break_start?: string | null; break_end?: string | null }
 
 const DEFAULT_HOURS: DayHours[] = [0, 1, 2, 3, 4, 5, 6].map((dow) => ({
@@ -442,9 +443,10 @@ export function SettingsTabs({ business: initial, services: initServices, offers
         key={`${section}-${active.map((e) => e.id).join()}`}
         section={section}
         business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false }}
-        barbers={active.map((e) => ({ id: e.id, name: e.name, avatar_url: e.avatar_url ?? null }))}
+        barbers={active.map((e) => ({ id: e.id, name: e.name, avatar_url: e.avatar_url ?? null, days_off: e.days_off ?? [] }))}
         modeOn={barbershop}
         onAvatarChange={(id, url) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, avatar_url: url } : e)))}
+        onDaysOffChange={(id, days) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, days_off: days } : e)))}
       />
     )
   }
@@ -820,6 +822,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
             {hoursValidationError && <p className="text-xs text-red-500">{hoursValidationError}</p>}
           </div>
         </div>
+        {barbershop && <UpcomingAbsences businessId={initial.id} timezone={biz.timezone ?? 'UTC'} barbers={employees.filter((e) => e.is_active).map((e) => ({ id: e.id, name: e.name }))} />}
         </div>
       )}
 

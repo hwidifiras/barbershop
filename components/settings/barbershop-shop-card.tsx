@@ -13,7 +13,7 @@ import { fr } from '@/lib/barbershop-fr'
 
 const S = fr.settings
 
-export interface CardBarber { id: string; name: string; avatar_url: string | null }
+export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
   business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean }
   barbers: CardBarber[]
@@ -21,6 +21,7 @@ interface Props {
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
   section: 'shop' | 'barbers' | 'mode'
   onAvatarChange?: (id: string, url: string | null) => void
+  onDaysOffChange?: (id: string, days: number[]) => void
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -50,7 +51,7 @@ function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onCh
   )
 }
 
-export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, section, onAvatarChange }: Props) {
+export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, section, onAvatarChange, onDaysOffChange }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const [origin, setOrigin] = useState('')
@@ -94,6 +95,21 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     setBusy(null)
   }
 
+  // Regular weekly day off (SPEC 4.20): employees.days_off, 0 = Sunday ... 6 = Saturday.
+  async function toggleDayOff(id: string, dow: number) {
+    const b = barbers.find((x) => x.id === id)
+    if (!b) return
+    const current = b.days_off ?? []
+    const next = current.includes(dow) ? current.filter((d) => d !== dow) : [...current, dow].sort()
+    setBusy(`days-${id}`); setMsg(null)
+    const { error } = await supabase.from('employees').update({ days_off: next }).eq('id', id)
+    setBusy(null)
+    if (error) { setMsg({ kind: 'err', text: S.saveError }); return }
+    setBarbers((bs) => bs.map((x) => (x.id === id ? { ...x, days_off: next } : x)))
+    onDaysOffChange?.(id, next)
+    setMsg({ kind: 'ok', text: S.saved })
+  }
+
   async function removePhoto(id: string) {
     setBusy(`photo-${id}`); setMsg(null)
     try {
@@ -129,13 +145,14 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     return (
       <section className="bg-white rounded-xl border border-gray-200 p-5">
           <div className="text-sm font-medium text-gray-900">{S.barberLinkTitle}</div>
-          <p className="text-xs text-gray-500 mt-0.5 mb-3">{S.barberLinkHint} {S.photoTypes}</p>
-          <ul className="space-y-3">
+          <p className="text-xs text-gray-500 mt-0.5 mb-3">{S.barberLinkHint} {S.photoTypes} {fr.absence.daysOffHint}</p>
+          <ul className="space-y-4">
             {barbers.map((b) => {
               const url = link ? `${link}?b=${b.id}` : ''
               const uploading = busy === `photo-${b.id}`
               return (
-                <li key={b.id} className="flex items-center gap-3">
+                <li key={b.id}>
+                  <div className="flex items-center gap-3">
                   {b.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={b.avatar_url} alt="" className="w-12 h-12 rounded-full object-cover bg-gray-100 shrink-0" />
@@ -156,6 +173,22 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
                     </div>
                   </div>
                   {url && <CopyButton text={url} />}
+                  </div>
+                  <div className="mt-2 pl-[60px]">
+                    <div className="text-xs text-gray-500 mb-1">{fr.absence.daysOffTitle}</div>
+                    <div className="flex gap-1.5" role="group" aria-label={`${fr.absence.daysOffTitle} — ${b.name}`}>
+                      {[1, 2, 3, 4, 5, 6, 0].map((dow) => {
+                        const off = (b.days_off ?? []).includes(dow)
+                        return (
+                          <button key={dow} type="button" aria-pressed={off} aria-label={fr.absence.dayNames[dow]} disabled={busy === `days-${b.id}`}
+                            onClick={() => void toggleDayOff(b.id, dow)}
+                            className={`w-9 h-9 rounded-full text-xs font-bold border ${off ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-600 border-gray-300'}`}>
+                            {fr.absence.dayLetters[dow]}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                 </li>
               )
             })}

@@ -299,7 +299,9 @@ export async function POST(req: NextRequest) {
 
     // Trigger 017: the DB raises 'slot_already_booked' when a concurrent
     // request wins the race for the same slot.
-    if (apptErr?.message?.includes('slot_already_booked')) {
+    // Migration 048 (SPEC 4.20): the barber is absent / the shop is closed then. Same answer as a taken
+    // slot, so the page reloads the free times (which no longer include it).
+    if (apptErr?.message?.includes('slot_already_booked') || apptErr?.message?.includes('barber_unavailable')) {
       return NextResponse.json(
         { error: 'slot_taken', message: 'This time slot was just taken. Please choose another time.' },
         { status: 409 }

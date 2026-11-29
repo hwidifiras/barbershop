@@ -19,6 +19,13 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-29: absences, closures and regular days off (SPEC 4.20)
+- **What changed:** Agenda "Absence" (whole shop or one barber, days or hours, note); grey blocks in the Agenda and on Aujourd'hui with "Supprimer"; closed days marked in the week view; after saving, the clients already booked are listed with one-tap WhatsApp and Reporter. Settings: weekly day off per barber (L M M J V S D) and the list of absences to come. Booking page, "Nouveau RDV" and "Reporter" no longer offer those times; online bookings in them are refused; "N'importe quel barbier" skips absent barbers.
+- **Where:** `supabase/migrations/048_time_off.sql`, `lib/barbershop-absence.ts` (+ `tests/unit/barbershop-absence.spec.ts`), `app/(dashboard)/booking/{absence-sheet.tsx,agenda-view.tsx,barber-agenda.tsx,postpone-sheet.tsx}`, `app/(dashboard)/dashboard/{barber-today.tsx,today-view.tsx}`, `components/settings/{barbershop-shop-card.tsx,upcoming-absences.tsx}`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `app/api/book/route.ts`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`
+- **Barbershop vs standard:** the screens are barbershop only. The database rules apply to every shop but change nothing without absences or days off.
+- **Data/migrations:** 048 adds `time_off` (RLS per shop), `employees.days_off`, `barber_unavailable()`, and replaces `get_booked_slots` (3-argument version) and `check_slot_availability` with the same signatures. Tested first in a rolled-back transaction on the live database (absence blocks slots, online booking refused, manual allowed, "anyone" goes to the other barber, day off blocks the day, invalid day refused).
+- **Verified:** tsc, eslint (no new warnings), check:i18n, unit tests (244, 15 new), production build, screenshot of the Absence sheet at 390 px. Not checked: a real absence with real bookings.
+
 ### 2026-11-29: barbershop-only product (settings locked)
 - **What changed:** `PRODUCT_VERTICAL = 'barbershop'` in `lib/vertical.ts`. Sign-up no longer asks the business type (first step "Votre salon": name + booking link) and the server always creates a barbershop. In barbershop mode, Settings hides "Type d'activité" and the "Mode barbershop" switch. Set the constant to null to bring the multi-type SaaS back; its code is unchanged.
 - **Where:** `lib/vertical.ts`, `app/onboarding/{OnboardingWizard.tsx,actions.ts}`, `app/(dashboard)/settings/settings-tabs.tsx`, `messages/fr.json` (2 sign-up texts)

@@ -34,7 +34,7 @@ export default async function SettingsPage() {
       .order('name'),
     supabase
       .from('employees')
-      .select('id, name, role, email, phone, is_active, avatar_url')
+      .select('id, name, role, email, phone, is_active, avatar_url, days_off')
       .eq('business_id', business.id)
       .order('name'),
     supabase

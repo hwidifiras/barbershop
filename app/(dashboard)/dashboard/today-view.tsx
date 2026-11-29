@@ -28,6 +28,7 @@ import { FAB_POSITION } from '@/lib/barbershop-theme'
 import type { ReminderAppt } from '@/lib/barbershop-reminders'
 import { reminderUrl } from '@/lib/barbershop-reminders'
 import { shortName } from '@/lib/barbershop-name'
+import { absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays, needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 
@@ -40,7 +41,7 @@ export interface TodayAppointment {
   clients: { id: string; name: string; phone: string | null } | null
   services: { id: string; name: string } | null
 }
-interface Barber { id: string; name: string; avatar_url: string | null }
+interface Barber { id: string; name: string; avatar_url: string | null; days_off?: number[] | null }
 interface ServiceLite {
   id: string; name: string; price: number; duration_min: number
   kind: string | null; bookable_alone: boolean | null; includes: string[]; exclusive_group: string | null
@@ -62,6 +63,8 @@ interface Props {
   reminders: ReminderAppt[]
   remindedIds: string[]
   tomorrowLabel: string
+  /** Today's absences / closures (SPEC 4.20). */
+  timeOff?: TimeOff[]
 }
 
 const APPT_SELECT =
@@ -81,7 +84,7 @@ const REFRESH_EVERY_MS = 60_000
 
 export function TodayView({
   business, ymd, nowMs, accent, barbers, services, hours, hasHours, initialAppts, revenueToday, kridiToday = 0, lowStock,
-  reminders, remindedIds, tomorrowLabel,
+  reminders, remindedIds, tomorrowLabel, timeOff = [],
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -415,6 +418,14 @@ export function TodayView({
             ))}
           </div>
         )}
+
+        {/* Absences / closures today (SPEC 4.20) */}
+        {absencesOn(ymd, tz, timeOff, barbers).filter((x) => !barberId || x.employeeId === null || x.employeeId === barberId).map((x, i) => (
+          <div key={x.id ?? `regular-${x.employeeId}-${i}`} className="rounded-xl border border-dashed border-gray-300 bg-gray-100 px-3 py-2.5 text-sm text-gray-800">
+            <span className="font-semibold">{x.employeeId ? (x.regular ? fmt(fr.absence.weeklyOff, { name: shortName(barberName(x.employeeId) ?? '') }) : fmt(fr.absence.away, { name: shortName(barberName(x.employeeId) ?? '') })) : fr.absence.shopClosed}</span>
+            <span className="text-gray-500"> · {x.allDay ? fr.absence.allDayLabel : `${timeOf(x.from)}–${timeOf(x.to)}`}{x.note ? ` · ${x.note}` : ''}</span>
+          </div>
+        ))}
 
         {/* Strip */}
         <div className="grid grid-cols-2 gap-3">

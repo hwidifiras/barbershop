@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, X, CalendarOff } from 'lucide-react'
 import { Header } from '@/components/layout/header'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency, formatInBusinessTimezone } from '@/lib/utils'
@@ -21,6 +21,9 @@ import { FAB_POSITION } from '@/lib/barbershop-theme'
 import { shortName } from '@/lib/barbershop-name'
 import { needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
+import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
+import { AbsenceSheet } from './absence-sheet'
+import type { PostponeTarget } from './postpone-sheet'
 
 const A = fr.agenda
 
@@ -31,10 +34,12 @@ export interface AgendaAppointment {
   clients: { id: string; name: string; phone: string | null } | null
   services: { id: string; name: string } | null
 }
-interface Barber { id: string; name: string; avatar_url: string | null }
+interface Barber { id: string; name: string; avatar_url: string | null; days_off?: number[] | null }
 
 interface Props {
-  business: { id: string; currency: string; timezone: string }
+  business: { id: string; name: string; slug: string; currency: string; timezone: string }
+  /** Absences / closures touching the days on screen (SPEC 4.20). */
+  timeOff: TimeOff[]
   ymd: string
   today: string
   prevYmd: string
@@ -71,7 +76,7 @@ const SWIPE_MIN_PX = 70
 /** Time of a tap (event handlers only). */
 const tapTime = () => Date.now()
 
-export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekDays, prevWeekYmd, nextWeekYmd, nowMs, accent, barbers, closed, owed, hours, services, initialAppts, bookFor = null }: Props) {
+export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekDays, prevWeekYmd, nextWeekYmd, nowMs, accent, barbers, closed, owed, hours, services, initialAppts, bookFor = null, timeOff }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const tz = business.timezone
@@ -202,6 +207,29 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
     charge(ask.appt)
   }
 
+  // ── absences (SPEC 4.20) ──────────────────────────────────────────────
+  const [absenceOpen, setAbsenceOpen] = useState(false)
+  const [postponeTarget, setPostponeTarget] = useState<PostponeTarget | null>(null)
+  const dayAbsences = useMemo(() => absencesOn(ymd, tz, timeOff, barbers), [ymd, tz, timeOff, barbers])
+  const shownAbsences = dayAbsences.filter((x) => !barberId || x.employeeId === null || x.employeeId === barberId)
+  // Absences count as busy for "Nouveau RDV" free times, per barber.
+  const busyWithAbsences = useMemo(() => [
+    ...appts,
+    ...barbers.flatMap((b) => absenceBusy(dayAbsences, b.id).map((r) => ({ ...r, status: 'confirmed', employee_id: b.id }))),
+  ], [appts, barbers, dayAbsences])
+  async function deleteAbsence(id: string) {
+    if (!window.confirm(fr.absence.deleteConfirm)) return
+    const { error: err } = await supabase.from('time_off').delete().eq('id', id)
+    if (err) { setError(A.errorGeneric); return }
+    router.refresh()
+  }
+  const absenceLabel = (x: (typeof dayAbsences)[number]) => {
+    const name = x.employeeId ? shortName(barberName(x.employeeId) ?? '') : null
+    const what = x.regular ? fmt(fr.absence.weeklyOff, { name: name ?? '' }) : name ? fmt(fr.absence.away, { name }) : fr.absence.shopClosed
+    const when = x.allDay ? fr.absence.allDayLabel : `${timeOf(x.from)}–${timeOf(x.to)}`
+    return { what, when }
+  }
+
   function charge(a: AgendaAppointment) {
     const p = new URLSearchParams({ bookingId: a.id })
     if (a.client_id) p.set('clientId', a.client_id)
@@ -271,12 +299,38 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
 
         {error && <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm p-3" role="alert">{error}</div>}
 
+        {/* Absences / closures of the day (SPEC 4.20) */}
+        {view === 'day' && (
+          <div className="space-y-2">
+            {shownAbsences.map((x, i) => {
+              const l = absenceLabel(x)
+              return (
+                <div key={x.id ?? `regular-${x.employeeId}-${i}`} className="flex items-center gap-3 rounded-xl border border-dashed border-gray-300 bg-gray-100 px-3 py-2.5 min-h-[52px]">
+                  <CalendarOff className="w-5 h-5 shrink-0 text-gray-500" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-gray-800 truncate">{l.what}</div>
+                    <div className="text-xs text-gray-500 truncate">{l.when}{x.note ? ` · ${x.note}` : ''}</div>
+                  </div>
+                  {x.id && (
+                    <button type="button" onClick={() => void deleteAbsence(x.id!)} className="shrink-0 min-h-[40px] px-3 rounded-lg text-sm text-red-600">{fr.absence.delete}</button>
+                  )}
+                </div>
+              )
+            })}
+            <button type="button" onClick={() => setAbsenceOpen(true)}
+              className="w-full min-h-[44px] rounded-xl border border-gray-300 bg-white text-sm font-semibold text-gray-800 inline-flex items-center justify-center gap-2">
+              <CalendarOff className="w-4 h-4" /> {fr.absence.button}
+            </button>
+          </div>
+        )}
+
         {/* The week: one row per day, tap a day to open it */}
         {view === 'week' && (
           <ul className="space-y-2">
             {weekDays.map((w) => {
               const list = (byDay.get(w.ymd) ?? []).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
               const isToday = w.ymd === today
+              const shopOff = absencesOn(w.ymd, tz, timeOff, []).some((x) => x.employeeId === null && x.allDay)
               return (
                 <li key={w.ymd}>
                   <button type="button" onClick={() => goTo(w.ymd)}
@@ -288,7 +342,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
                     </div>
                     <div className="min-w-0 flex-1">
                       {list.length === 0 ? (
-                        <div className="text-sm text-gray-400 pt-2">{w.closed ? A.closed : A.free}</div>
+                        <div className="text-sm text-gray-400 pt-2">{w.closed || shopOff ? A.closed : A.free}</div>
                       ) : (
                         <>
                           <div className="text-sm font-semibold text-gray-900">{list.length === 1 ? A.countOne : fmt(A.count, { n: list.length })}</div>
@@ -365,7 +419,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
         <NewAppointmentSheet
           initialClient={bookFor}
           business={business} ymd={ymd} today={today} barbers={barbers} services={services} hours={hours}
-          dayAppts={appts} defaultBarberId={barberId} dayLabel={dayLabel}
+          dayAppts={busyWithAbsences} defaultBarberId={barberId} dayLabel={dayLabel}
           onClose={() => setCreating(false)}
           onCreated={() => { setCreating(false); if (bookFor) router.replace(ymd === today ? '/booking' : `/booking?d=${ymd}`); router.refresh() }}
         />
@@ -378,6 +432,17 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
           onClose={() => setPostponeId(null)}
           onDone={(d) => { setPostponeId(null); if (d === ymd) router.refresh(); else go('day', d) }}
         />
+      )}
+
+      {absenceOpen && (
+        <AbsenceSheet business={{ id: business.id, name: business.name, slug: business.slug, timezone: tz }} ymd={ymd < today ? today : ymd}
+          barbers={barbers} defaultBarberId={barberId} onClose={() => setAbsenceOpen(false)} onSaved={() => router.refresh()}
+          onPostpone={(t) => setPostponeTarget(t)} />
+      )}
+      {postponeTarget && (
+        <PostponeSheet appt={postponeTarget} ymdNow={today} timezone={tz} hours={hours} barbers={barbers}
+          onClose={() => setPostponeTarget(null)}
+          onDone={() => { setPostponeTarget(null); router.refresh() }} />
       )}
 
       {/* Appointment sheet */}

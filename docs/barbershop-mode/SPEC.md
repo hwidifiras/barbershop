@@ -435,6 +435,24 @@ Decided 2026-11-29 with the owner (recommendations accepted: ask from 15 min, wa
 - Logic: `slotDelayMin`, `bookingCheckpoints`, `needsEndTimeQuestion`, `endTimeChoices` in
   `lib/barbershop-delay.ts`; question in `components/barbershop/end-time-sheet.tsx`. No migration.
 
+### 4.20 Absences, closures and regular days off (barbershop only)
+
+Decided 2026-11-29 with the owner. The weekly hours stay as they are; exceptions sit on top, so the next
+week is normal again with nothing to undo.
+
+- **Absence (Agenda → "Absence"):** who (Tout le salon / one barber), from–to dates, "Toute la journée" or
+  hours on one day, optional note. Stored in `time_off` (migration 048). Shown as grey blocks in the Agenda day
+  and on Aujourd'hui ("Salon fermé", "Firas H absent · 14:00–17:00 · médecin"), with "Supprimer". The week view
+  shows a fully closed day as "Fermé". Settings → Salon lists the absences to come, with "Supprimer".
+- **Clients already booked:** after saving, "3 rendez-vous pendant cette absence" with, per client, a one-tap
+  **WhatsApp** message (absent/closed, new slot link) and **Reporter**. Nothing is cancelled or sent
+  automatically.
+- **Regular day off (Settings → Barbiers):** L M M J V S D per barber (`employees.days_off`), every week.
+- **Effects:** `get_booked_slots` returns absences and days off, so the booking page stops offering them; an
+  online booking during them is refused (`barber_unavailable`, shown as "créneau pris"); "N'importe quel
+  barbier" never goes to an absent barber. The barber's own bookings ("Nouveau RDV", walk-in) stay possible;
+  "Nouveau RDV" and "Reporter" do not offer those times. Rules in `lib/barbershop-absence.ts`.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

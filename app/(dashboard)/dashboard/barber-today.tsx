@@ -29,9 +29,9 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const { from, to } = dayRangeIso(ymd, tz)
   const inventoryOn = (business.enabled_modules ?? []).includes('inventory')
 
-  const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes] = await Promise.all([
+  const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes, offRes] = await Promise.all([
     supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
-    supabase.from('employees').select('id, name, avatar_url').eq('business_id', business.id).eq('is_active', true).order('name'),
+    supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', business.id),
     supabase.from('transactions').select('amount').eq('business_id', business.id).eq('status', 'completed').gte('created_at', from).lt('created_at', to),
@@ -39,6 +39,8 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
     inventoryOn
       ? supabase.from('inventory_items').select('quantity, low_stock_threshold').eq('business_id', business.id)
       : Promise.resolve({ data: [] as { quantity: number; low_stock_threshold: number }[] }),
+    // Today's absences / closures (SPEC 4.20).
+    supabase.from('time_off').select('id, employee_id, starts_at, ends_at, note').eq('business_id', business.id).lt('starts_at', to).gt('ends_at', from),
   ])
 
   // Money really received today: sales (their received part) plus kridi repayments; kridi given is shown apart.
@@ -83,6 +85,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       reminders={reminders}
       remindedIds={remindedIds}
       tomorrowLabel={tomorrowLabel}
+      timeOff={offRes.data ?? []}
     />
   )
 }
