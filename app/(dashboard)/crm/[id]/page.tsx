@@ -11,6 +11,8 @@ import { getBusinessForOwner } from '@/lib/business'
 import { isBarbershopMode } from '@/lib/vertical'
 import { MakeLoyalButton } from '@/components/barbershop/make-loyal-button'
 import { loadRhythmOptions } from '@/lib/barbershop-recurring-data'
+import { describeRhythm } from '@/lib/barbershop-recurring'
+import { fr } from '@/lib/barbershop-fr'
 import { normalizePhone } from '@/lib/phone'
 import { KridiPanel } from './kridi-panel'
 import { balanceOf } from '@/lib/kridi'
@@ -53,6 +55,10 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
     ? await supabase.from('client_ledger').select('id, kind, amount, created_at').eq('business_id', business.id).eq('client_id', client.id)
     : { data: null }
   const rhythm = barbershop ? await loadRhythmOptions(supabase, business.id, business.timezone ?? 'UTC') : null
+  const { data: series } = barbershop
+    ? await supabase.from('recurring_bookings').select('id, anchor_date, interval_days, start_time, paused')
+        .eq('business_id', business.id).eq('client_id', client.id).eq('active', true).order('created_at')
+    : { data: null }
 
   return (
     <>
@@ -70,7 +76,17 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
             businessId={business.id} clientId={client.id} currency={business.currency} timezone={business.timezone ?? 'UTC'}
             eligible={!!client.name?.trim() && !!normalizePhone(client.phone)} entries={ledger ?? []}
           />
-          {rhythm && (
+          {!!series?.length && (
+            <div className="mt-3 max-w-sm space-y-2">
+              {series.map((s) => (
+                <Link key={s.id} href={`/crm?view=fideles&edit=${s.id}`} className="flex items-center justify-between gap-3 min-h-[48px] rounded-xl border border-gray-300 bg-white px-3 text-sm">
+                  <span className="min-w-0 truncate text-gray-900">🔁 {describeRhythm(s.anchor_date, s.interval_days, s.start_time)}{s.paused ? ` · ${fr.recurring.paused}` : ''}</span>
+                  <span className="shrink-0 font-semibold text-gray-900 underline">{fr.recurring.edit}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+          {rhythm && !series?.length && (
             <div className="mt-3 max-w-sm">
               <MakeLoyalButton business={{ id: business.id, name: business.name }} client={{ id: client.id, name: client.name, phone: client.phone }}
                 services={rhythm.services} barbers={rhythm.barbers} today={rhythm.today} />
