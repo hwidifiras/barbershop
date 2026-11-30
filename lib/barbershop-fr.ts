@@ -501,6 +501,10 @@ export const fr = {
     photoTypes: 'PNG, JPG ou WebP, 2 Mo maximum.',
   },
   recettes: {
+    voidSale: 'Annuler la vente',
+    voidConfirm: 'Annuler la vente {sale} ? Elle sort des recettes, le kridi lié est effacé et le rendez-vous redevient « à encaisser ».',
+    voidRepaid: 'Impossible : le client a déjà remboursé une partie de ce kridi.',
+    voidError: 'Impossible d’annuler la vente. Réessayez.',
     title: 'Recettes',
     day: "Aujourd'hui",
     week: 'Semaine',

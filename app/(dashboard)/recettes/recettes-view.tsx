@@ -8,6 +8,7 @@ import { formatCurrency, formatInBusinessTimezone } from '@/lib/utils'
 import type { Period, Takings } from '@/lib/barbershop-takings'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
 
+import { VoidSaleButton } from './void-sale-button'
 const R = fr.recettes
 
 export interface RecettesSale { id: string; amount: number; items: unknown; created_at: string; client: string | null; barber: string | null }
@@ -122,6 +123,7 @@ export function RecettesView({ period, first, last, takings: t, owed, barbers, s
                         {formatInBusinessTimezone(tx.created_at, tz, 'time', 'fr')}
                         {tx.barber ? ` · ${tx.barber}` : ''}
                       </div>
+                      <VoidSaleButton id={tx.id} label={`${tx.client ?? R.walkIn} · ${money(tx.amount)}`} />
                     </li>
                   )
                 })}

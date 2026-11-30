@@ -989,6 +989,10 @@ export type Database = {
           ends_at: string
         }[]
       }
+      void_sale: {
+        Args: { p_transaction_id: string }
+        Returns: string
+      }
       generate_recurring_bookings: {
         Args: { p_recurring_id: string | null }
         Returns: number
