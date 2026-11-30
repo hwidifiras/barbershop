@@ -29,7 +29,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const { from, to } = dayRangeIso(ymd, tz)
   const inventoryOn = (business.enabled_modules ?? []).includes('inventory')
 
-  const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes, offRes] = await Promise.all([
+  const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes, offRes, unpaidRes] = await Promise.all([
     supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
@@ -41,6 +41,9 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       : Promise.resolve({ data: [] as { quantity: number; low_stock_threshold: number }[] }),
     // Today's absences / closures (SPEC 4.20).
     supabase.from('time_off').select('id, employee_id, starts_at, ends_at, note').eq('business_id', business.id).lt('starts_at', to).gt('ends_at', from),
+    // "Terminé" but never paid: kept in sight for 7 days ("À encaisser").
+    supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).eq('status', 'completed')
+      .gte('starts_at', new Date(nowMs - 7 * 24 * 60 * 60 * 1000).toISOString()).lt('starts_at', to).order('starts_at'),
   ])
 
   // Money really received today: sales (their received part) plus kridi repayments; kridi given is shown apart.
@@ -86,6 +89,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       remindedIds={remindedIds}
       tomorrowLabel={tomorrowLabel}
       timeOff={offRes.data ?? []}
+      unpaid={(unpaidRes.data ?? []) as unknown as TodayAppointment[]}
     />
   )
 }

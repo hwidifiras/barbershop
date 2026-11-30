@@ -28,7 +28,7 @@ import { FAB_POSITION } from '@/lib/barbershop-theme'
 import type { ReminderAppt } from '@/lib/barbershop-reminders'
 import { reminderUrl } from '@/lib/barbershop-reminders'
 import { shortName } from '@/lib/barbershop-name'
-import { absencesOn, type TimeOff } from '@/lib/barbershop-absence'
+import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays, needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 
@@ -65,6 +65,8 @@ interface Props {
   tomorrowLabel: string
   /** Today's absences / closures (SPEC 4.20). */
   timeOff?: TimeOff[]
+  /** Finished ("Terminé") but not paid, last 7 days. */
+  unpaid?: TodayAppointment[]
 }
 
 const APPT_SELECT =
@@ -84,7 +86,7 @@ const REFRESH_EVERY_MS = 60_000
 
 export function TodayView({
   business, ymd, nowMs, accent, barbers, services, hours, hasHours, initialAppts, revenueToday, kridiToday = 0, lowStock,
-  reminders, remindedIds, tomorrowLabel, timeOff = [],
+  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [],
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -179,6 +181,8 @@ export function TodayView({
   const clientOf = (a: TodayAppointment) => a.clients?.name ?? T.walkInClient
 
   // ── status buttons ────────────────────────────────────────────────────
+  // Absent / Annuler are one tap: keep a way back (banner, and "Rétablir" on the visit).
+  const [undo, setUndo] = useState<{ id: string; status: string; text: string } | null>(null)
   async function setStatus(id: string, status: string, closedAt?: string) {
     const before = appts
     working.current = true
@@ -190,7 +194,11 @@ export function TodayView({
     const { error: err } = await supabase.from('appointments').update(closedAt ? { status, closed_at: closedAt } : { status }).eq('id', id)
     setBusy(null)
     working.current = false
-    if (err) { setAppts(before); setError(T.errorGeneric); return }
+    if (err) { setAppts(before); setError(err.message?.includes('slot_already_booked') ? T.restoreTaken : T.errorGeneric); return }
+    const prev = before.find((a) => a.id === id)
+    setUndo(prev && (status === 'no_show' || status === 'cancelled')
+      ? { id, status: prev.status, text: fmt(status === 'no_show' ? T.markedAbsent : T.markedCancelled, { name: clientOf(prev) }) }
+      : null)
     router.refresh()
   }
 
@@ -286,16 +294,19 @@ export function TodayView({
     const nowMinutes = minutesInTimezone(new Date(now).toISOString(), tz)
     const candidates: (string | null)[] = wiBarber ? [wiBarber] : barbers.length ? barbers.map((b) => b.id) : [null]
     let best: { start: number; barber: string | null } | null = null
+    // Absences, closures and regular days off count as busy (SPEC 4.20): no walk-in for an absent barber.
+    const off = absencesOn(ymd, tz, timeOff, barbers)
     for (const id of candidates) {
-      const busyRanges: MinuteRange[] = appts
-        .filter((a) => !['cancelled', 'no_show'].includes(a.status) && (id === null || a.employee_id === id))
-        .map((a) => ({ start: minutesInTimezone(a.starts_at, tz), end: minutesInTimezone(a.ends_at, tz) || 24 * 60 }))
+      const busyRanges: MinuteRange[] = [
+        ...appts.filter((a) => !['cancelled', 'no_show'].includes(a.status) && (id === null || a.employee_id === id)),
+        ...absenceBusy(off, id),
+      ].map((a) => ({ start: minutesInTimezone(a.starts_at, tz), end: minutesInTimezone(a.ends_at, tz) || 24 * 60 }))
       const start = nextFreeStart({ dayHours, durationMin: wiTotals.totalDuration, busy: busyRanges, nowMinutes })
       if (start !== null && (!best || start < best.start)) best = { start, barber: id }
     }
     return best
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheet, wiSvc, wiTotals.totalDuration, wiBarber, appts, now, hours, barbers, tz, ymd])
+  }, [sheet, wiSvc, wiTotals.totalDuration, wiBarber, appts, now, hours, barbers, tz, ymd, timeOff])
 
   function openSheet() {
     setWiError(null); setWiName(''); setWiPhone(''); setWiBarber(barberId); setWiExtras([])
@@ -407,6 +418,13 @@ export function TodayView({
 
         <PushBanner />
 
+        {undo && (
+          <div role="status" className="flex items-center gap-3 rounded-lg bg-[#0e0e0f] text-white px-3 py-2">
+            <span className="min-w-0 flex-1 text-sm">{undo.text}</span>
+            <button type="button" onClick={() => void setStatus(undo.id, undo.status)} className="shrink-0 min-h-[40px] px-3 rounded-md bg-white text-[#111] text-sm font-bold">{T.undo}</button>
+          </div>
+        )}
+
         {/* Barber filter */}
         {barbers.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group">
@@ -445,6 +463,29 @@ export function TodayView({
             {fmt(T.overdueBanner, { n: overdue.length })}
           </button>
         )}
+
+        {/* Finished but not paid: without this the money never reaches Recettes. */}
+        {(() => {
+          // Today's list is live (this screen's own taps); older days come from the server.
+          const todayIds = new Set(appts.map((a) => a.id))
+          const list = [...unpaid.filter((a) => !todayIds.has(a.id)), ...appts.filter((a) => a.status === 'completed')]
+            .filter((a) => !barberId || a.employee_id === barberId)
+          if (list.length === 0) return null
+          return (
+            <section className="rounded-xl border-2 border-orange-300 bg-orange-50 p-3 space-y-2">
+              <h2 className="text-sm font-bold text-orange-900">{fmt(T.toCharge, { n: list.length })}</h2>
+              {list.map((a) => (
+                <div key={a.id} className="flex items-center gap-2 rounded-lg bg-white p-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}</div>
+                    <div className="text-xs text-gray-500 truncate">{formatInBusinessTimezone(a.starts_at, tz, 'date', 'fr')} · {timeOf(a.starts_at)}{a.price != null ? ` · ${money(Number(a.price))}` : ''}</div>
+                  </div>
+                  <button type="button" onClick={() => charge(a)} className="min-h-[44px] px-4 rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold">{T.charge}</button>
+                </div>
+              ))}
+            </section>
+          )
+        })()}
 
         {lowStock > 0 && (
           <Link href="/inventory" className="block text-sm rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-3 py-2">{fmt(T.lowStock, { n: lowStock })}</Link>
@@ -546,6 +587,7 @@ export function TodayView({
                         )}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'no_show')} className="min-h-[44px] px-4 rounded-lg text-sm text-gray-600">{T.noShow}</button>}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'cancelled')} className="min-h-[44px] px-4 rounded-lg text-sm text-red-600">{T.cancel}</button>}
+                        {(a.status === 'no_show' || a.status === 'cancelled') && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'confirmed')} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{T.restore}</button>}
                       </div>
                     )}
                   </li>
