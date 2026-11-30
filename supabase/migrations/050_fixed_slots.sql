@@ -47,6 +47,7 @@ as $function$
   where e.id = p_employee_id
     and extract(dow from p_date)::smallint = any (e.days_off)
 $function$;
+-- anon: busy time ranges of one barber for the public booking page (no client data)
 grant execute on function public.get_booked_slots_grid(uuid, date, uuid) to anon, authenticated, service_role;
 
 create or replace function public.check_slot_availability()
