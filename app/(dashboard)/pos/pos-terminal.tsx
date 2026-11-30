@@ -318,7 +318,8 @@ export function POSTerminal({ businessId, barbershop = false, currency, services
           })
           if (lErr) {
             // Never keep a sale whose unpaid part was not recorded: remove it so the barber can retry.
-            await supabase.from('transactions').delete().eq('id', data.id)
+            // No delete right on sales: mark it refunded, so it is not counted.
+            await supabase.from('transactions').update({ status: 'refunded' }).eq('id', data.id)
             setKridiError(fr.caisse.errorKridi)
             return
           }

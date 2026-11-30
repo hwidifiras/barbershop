@@ -158,6 +158,11 @@ export function ClientDetailView({ client: initial, appointments, currency, time
   }
 
   async function deleteClient() {
+    // A loyal client's coming visits go with them, instead of staying in the agenda without a name.
+    if (barbershop) {
+      await supabase.from('appointments').delete().eq('client_id', client.id).not('recurring_id', 'is', null)
+        .eq('status', 'confirmed').gt('starts_at', new Date().toISOString())
+    }
     await supabase.from('clients').delete().eq('id', client.id)
     // Hard navigate so /crm list is fetched fresh (bypasses Next.js router cache)
     window.location.href = '/crm'
@@ -228,7 +233,7 @@ export function ClientDetailView({ client: initial, appointments, currency, time
                 ))}
                 {confirmDelete ? (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-gray-500">{t('deleteConfirm')}</span>
+                    <span className="text-xs text-gray-500">{t('deleteConfirm')}{barbershop ? ` ${fr.deletion.clientLoyal}` : ''}</span>
                     <button onClick={deleteClient} className="text-xs px-2 py-1 bg-red-600 text-white rounded-lg hover:bg-red-700">
                       {t('deleteButton')}
                     </button>

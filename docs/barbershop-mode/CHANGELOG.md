@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: cancel a sale, safer deletions, loyal-client finishing (batch 4)
+- **"Annuler la vente"** in Recettes (SPEC 4.23): `void_sale()` marks the sale refunded, removes its kridi, recalculates the client's totals and puts the visit back to "à encaisser"; refused if that kridi was already partly repaid. The payment screen's rollback now marks the sale refunded (it had no delete right, so the sale stayed).
+- **Deleting a barber or service** is refused while it has coming visits or loyal clients. Deleting a client also removes their coming loyal visits.
+- **Today** warns about loyal dates "à replacer". Clearer labels on "Rendez-vous fixe".
+- **Data/migrations:** 053 (`void_sale`). Not tested against the database (writes from this session are blocked).
+
 ### 2026-11-30: misleading and dead controls removed (batch 3)
 - Settings: no "Facturation" tab for barbershops (it described a self-hosted install); "Notifications" shows only the phone notifications (email/WhatsApp/bots and automatic messages are not sent yet).
 - The bell opens the notification settings; "Ajoutez vos barbiers" opens the Barbiers tab.
