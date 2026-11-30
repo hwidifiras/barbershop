@@ -178,6 +178,8 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
   const clientOf = (a: AgendaAppointment) => a.clients?.name ?? A.walkIn
   const summaryOf = (a: AgendaAppointment) => a.items_summary ?? a.services?.name ?? ''
 
+  // Absent / Annuler are one tap: keep a way back (banner, and "Rétablir" on the visit).
+  const [undo, setUndo] = useState<{ appt: AgendaAppointment; text: string } | null>(null)
   async function setStatus(a: AgendaAppointment, status: string, closedAt?: string) {
     const before = appts
     working.current = true
@@ -185,8 +187,11 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
     setAppts((l) => l.map((x) => (x.id === a.id ? { ...x, status } : x)))
     const { error: err } = await supabase.from('appointments').update(closedAt ? { status, closed_at: closedAt } : { status }).eq('id', a.id)
     setBusy(false); working.current = false
-    if (err) { setAppts(before); setError(A.errorGeneric); return }
+    if (err) { setAppts(before); setOpenId(null); setError(err.message?.includes('slot_already_booked') ? fr.today.restoreTaken : A.errorGeneric); return }
     setOpenId(null)
+    setUndo(status === 'no_show' || status === 'cancelled'
+      ? { appt: a, text: fmt(status === 'no_show' ? fr.today.markedAbsent : fr.today.markedCancelled, { name: clientOf(a) }) }
+      : null)
     router.refresh()
   }
 
@@ -299,6 +304,12 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
         )}
 
         {error && <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm p-3" role="alert">{error}</div>}
+        {undo && (
+          <div role="status" className="flex items-center gap-3 rounded-lg bg-[#0e0e0f] text-white px-3 py-2">
+            <span className="min-w-0 flex-1 text-sm">{undo.text}</span>
+            <button type="button" onClick={() => void setStatus(undo.appt, undo.appt.status)} className="shrink-0 min-h-[40px] px-3 rounded-md bg-white text-[#111] text-sm font-bold">{fr.today.undo}</button>
+          </div>
+        )}
 
         {/* Absences / closures of the day (SPEC 4.20) */}
         {view === 'day' && (
@@ -498,6 +509,9 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
               {['pending', 'confirmed'].includes(opened.status) && (
                 <button type="button" disabled={busy} onClick={() => { setPostponeId(opened.id); setOpenId(null) }}
                   className="w-full min-h-[48px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-800 disabled:opacity-50">{A.postpone.button}</button>
+              )}
+              {(opened.status === 'no_show' || opened.status === 'cancelled') && (
+                <button type="button" disabled={busy} onClick={() => void setStatus(opened, 'confirmed')} className="w-full min-h-[48px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-800 disabled:opacity-50">{fr.today.restore}</button>
               )}
               {opened.status === 'pending' && (
                 <button type="button" disabled={busy} onClick={() => void setStatus(opened, 'confirmed')} className="w-full min-h-[48px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-800 disabled:opacity-50">{A.confirm}</button>

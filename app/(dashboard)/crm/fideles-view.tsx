@@ -1,6 +1,7 @@
 // Server side of Clients → "Fidèles" (SPEC 4.22).
 import { createClient } from '@/lib/supabase/server'
 import { loadRhythmOptions } from '@/lib/barbershop-recurring-data'
+import { localYmd } from '@/lib/barbershop-today'
 import { FidelesList, type RhythmRow } from './fideles-list'
 
 export async function FidelesView({ business, editId, editFrom }: {
@@ -18,6 +19,13 @@ export async function FidelesView({ business, editId, editFrom }: {
     db.from('recurring_skips').select('recurring_id, occurrence_date, reason').eq('business_id', business.id)
       .eq('resolved', false).gte('occurrence_date', options.today).order('occurrence_date'),
   ])
+  // A date already booked again for that client (by any means) no longer needs replacing.
+  const clientIds = (series.data ?? []).map((r) => r.client_id)
+  const { data: booked } = clientIds.length && skips.data?.length
+    ? await db.from('appointments').select('client_id, starts_at').eq('business_id', business.id).in('client_id', clientIds)
+        .not('status', 'in', '(cancelled,no_show)').gte('starts_at', new Date(Date.parse(`${options.today}T00:00:00Z`) - 24 * 60 * 60 * 1000).toISOString())
+    : { data: [] as { client_id: string | null; starts_at: string }[] }
+  const bookedDays = new Set((booked ?? []).map((a) => `${a.client_id}|${localYmd(new Date(a.starts_at), tz)}`))
   const one = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v)
   const rows: RhythmRow[] = (series.data ?? []).map((r) => {
     const c = one(r.clients as unknown as { name: string; phone: string | null } | null)
@@ -27,7 +35,7 @@ export async function FidelesView({ business, editId, editFrom }: {
       paused: !!r.paused, clientId: r.client_id, clientName: c?.name ?? '', clientPhone: c?.phone ?? null,
       barberName: one(r.employees as unknown as { name: string } | null)?.name ?? '',
       nextStartsAt: next.data?.find((a) => a.recurring_id === r.id)?.starts_at ?? null,
-      skips: (skips.data ?? []).filter((k) => k.recurring_id === r.id) as RhythmRow['skips'],
+      skips: (skips.data ?? []).filter((k) => k.recurring_id === r.id && !bookedDays.has(`${r.client_id}|${k.occurrence_date}`)) as RhythmRow['skips'],
     }
   })
   return (

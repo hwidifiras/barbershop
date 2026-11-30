@@ -19,6 +19,14 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: dead ends found in the screen audit (batch 2)
+- **Walk-in** ("Client sans RDV") no longer offers an absent barber or a day off.
+- **"À encaisser (n)"** on Today: visits marked Terminé but not paid, last 7 days, with Encaisser.
+- **Absent / Annuler** can be undone (banner), and "Rétablir le rendez-vous" on the visit (Today and Agenda); refused if the time was taken meanwhile.
+- **Fidèles:** a date the client has since booked leaves "À replacer"; a client with a rhythm shows it with "Modifier" instead of "Rendre fidèle".
+- **Where:** `dashboard/{barber-today,today-view}.tsx`, `booking/agenda-view.tsx`, `crm/{fideles-view.tsx,[id]/page.tsx}`, `lib/barbershop-fr.ts`. No migration.
+- **Verified:** tsc, eslint (no new warnings), tests, production build. Not checked on a phone.
+
 ### 2026-11-30: security update and cross-shop reads removed
 - **What changed:** Next.js 16.3.2 -> 16.4.6 (critical remote-code-execution advisories) and `npm audit fix`; 0 critical left. Migration 052 removes the public read policies on employees, services and business_hours (any account could read every shop's barbers, phones and emails). The booking page and /api/book read them with the service role. Also added the missing `-- anon:` comment in 050 (grants-rule test).
 - **Remaining advisories (high, not changed):** serwist build tools, nodemailer (no email provider configured), xlsx (inventory import/export), zod 3, undici/ws (transitive); they need major upgrades.
