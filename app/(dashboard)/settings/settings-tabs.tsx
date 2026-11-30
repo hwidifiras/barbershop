@@ -462,7 +462,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
     ...(bookingsOn ? [{ key: 'services' as Tab, label: t('tabs.services') }] : []),
     { key: 'employees', label: barbershop ? fr.settingsPage.barbersTab : t('tabs.employees') },
     { key: 'notifications', label: t('tabs.notifications') },
-    { key: 'billing', label: t('tabs.billing') },
+    // Barbershop product: no billing tab until subscriptions exist (it described a self-hosted install).
+    ...(lockedBarbershop ? [] : [{ key: 'billing' as Tab, label: t('tabs.billing') }]),
     { key: 'modules', label: lockedBarbershop ? fr.settingsPage.productsTab : t('tabs.modules') },
     { key: 'account', label: t('tabs.account') },
   ], barbershop)
@@ -1017,6 +1018,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
         <div className="space-y-4">
           {/* Barbershop mode (SPEC 4.14): browser notifications on this phone, before the messaging channels. */}
           {barbershop && <PushCard />}
+          {/* Email / WhatsApp / bots and the automatic messages are not sent yet: hidden for barbershops. */}
+          {!lockedBarbershop && <>
           <div className={`bg-white rounded-xl border border-gray-200 p-6 ${barbershop ? 'flex flex-col gap-6' : 'space-y-6'}`}>
             <h2 className={`font-semibold text-gray-900${barbershop ? ' order-1' : ''}`}>{t('notifications.heading')}</h2>
 
@@ -1301,6 +1304,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
               ))}
             </ul>
           </div>
+          </>}
         </div>
       )}
 
