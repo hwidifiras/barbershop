@@ -476,6 +476,22 @@ Decided 2026-11-30 with the owner and the first shop (Nouri milano). Switch in S
   end and an overflow flag), booking page (`fixedSlots`), `/api/book` checks the same rules per barber before
   saving anything and books the barber it checked.
 
+### 4.22 Loyal clients: a visit that repeats (barbershop only)
+
+Decided 2026-11-30 with the owner. **Clients → a client → "Rendre fidèle"**: service (+ supplements), barber,
+every N weeks or N days, time, first date, optional end date, weeks booked ahead (2-12, default 4).
+
+- The database books the dates as normal appointments (`generate_recurring_bookings`, on save and every night
+  via pg_cron job `recurring-bookings`). Online booking sees those times as taken. Agenda/Aujourd'hui: "🔁 Fidèle".
+- A date that cannot be booked (salon closed, barber away or off, time taken) is never double-booked: it is
+  listed "À replacer" (Réserver / Ignorer).
+- **This visit only:** Reporter / Annuler in the Agenda (the date is not re-created). **This date and all
+  following:** "Changer cette date et les suivantes" → edit the rhythm from that date (future untouched visits
+  are replaced; paid, finished, absent and cancelled ones stay).
+- **Clients → "Fidèles":** each rhythm, next visit, Modifier / Pause / Arrêter.
+- WhatsApp confirmation built, switched off (`RECURRING_WHATSAPP_ENABLED`) until the owner includes WhatsApp.
+- Data: `recurring_bookings`, `recurring_skips`, `appointments.recurring_id` / `occurrence_date` (migration 051).
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

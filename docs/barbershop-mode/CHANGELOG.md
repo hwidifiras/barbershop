@@ -19,6 +19,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: loyal clients with a repeating visit (SPEC 4.22)
+- **What changed:** "Rendre fidèle" on a client, "Fidèles" tab (Modifier / Pause / Arrêter, "À replacer"), badge in Agenda and Aujourd'hui, "Changer cette date et les suivantes".
+- **Where:** `supabase/migrations/051_recurring_bookings.sql`, `lib/barbershop-recurring*.ts`, `components/barbershop/{recurring-sheet,make-loyal-button}.tsx`, `app/(dashboard)/crm/*`, `booking/agenda-view.tsx`, `dashboard/{barber-today,today-view}.tsx`, `lib/barbershop-fr.ts`, types.
+- **Data/migrations:** 051 (tables, columns, generator, nightly job). Tested in a rolled-back transaction on the live database.
+- **Verified:** tsc, eslint (no new warnings), check:i18n, unit tests (264). Not checked: a real week with a real loyal client.
+
 ### 2026-11-30: fixed hourly slots for online bookings (SPEC 4.21)
 - **What changed:** new switch "Créneaux fixes toutes les heures". When on, online times follow the hourly grid (10:00, 11:00…); 15-min visits alone (barbe, brushing) get x:45; coupe + soin may overflow into the next hour (max 30 min, never twice in a row) without blocking it. The barber's own bookings stay free.
 - **Where:** `supabase/migrations/050_fixed_slots.sql`, `lib/barbershop-grid.ts` (+ `tests/unit/barbershop-grid.spec.ts`), `app/book/[slug]/{page.tsx,barber-booking.tsx}`, `app/api/book/route.ts`, `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/{page.tsx,settings-tabs.tsx}`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`

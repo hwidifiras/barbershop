@@ -30,6 +30,7 @@ const A = fr.agenda
 export interface AgendaAppointment {
   id: string; starts_at: string; ends_at: string; status: string; price: number | null
   items_summary: string | null; notes: string | null; source: string | null
+  recurring_id?: string | null; occurrence_date?: string | null
   employee_id: string | null; service_id: string | null; client_id: string | null
   clients: { id: string; name: string; phone: string | null } | null
   services: { id: string; name: string } | null
@@ -383,7 +384,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
                       <div className="text-[11px] text-gray-400 tabular-nums">{timeOf(a.ends_at)}</div>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.client_id && owed[a.client_id] > 0 && <span className="ml-2 text-xs font-bold text-orange-600">{fmt(fr.kridi.owes, { amount: money(owed[a.client_id]) })}</span>}</div>
+                      <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.recurring_id && <span className="ml-2 text-xs font-semibold text-gray-500">🔁 {fr.recurring.badge}</span>}{a.client_id && owed[a.client_id] > 0 && <span className="ml-2 text-xs font-bold text-orange-600">{fmt(fr.kridi.owes, { amount: money(owed[a.client_id]) })}</span>}</div>
                       <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
                     </div>
                     <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
@@ -485,6 +486,14 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
               )}
               {!['paid', 'cancelled', 'no_show'].includes(opened.status) && (
                 <button type="button" onClick={() => closeVisit(opened, 'charge')} className="w-full min-h-[52px] rounded-xl border-2 text-base font-bold text-gray-900" style={{ borderColor: accent }}>{A.charge}</button>
+              )}
+              {/* Loyal client (SPEC 4.22): Reporter / Annuler change this visit only; this changes the rhythm. */}
+              {opened.recurring_id && ['pending', 'confirmed'].includes(opened.status) && (
+                <div className="rounded-xl border border-gray-200 p-3 space-y-2">
+                  <p className="text-xs text-gray-500">🔁 {fr.recurring.badge} · {fr.recurring.onlyThisTime}</p>
+                  <button type="button" onClick={() => router.push(`/crm?view=fideles&edit=${opened.recurring_id}&from=${opened.occurrence_date ?? ''}`)}
+                    className="w-full min-h-[44px] rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{fr.recurring.allFollowing}</button>
+                </div>
               )}
               {['pending', 'confirmed'].includes(opened.status) && (
                 <button type="button" disabled={busy} onClick={() => { setPostponeId(opened.id); setOpenId(null) }}
