@@ -47,9 +47,10 @@ export function Header({ title, actions }: HeaderProps) {
           )}
         </div>
       )}
-      <button className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
+      {/* A full page load, so the tab also changes when already on Settings. */}
+      <a href="/settings?tab=notifications" aria-label="Notifications" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
         <Bell className="w-4 h-4" />
-      </button>
+      </a>
     </header>
   )
 }

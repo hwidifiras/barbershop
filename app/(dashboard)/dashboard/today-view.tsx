@@ -393,7 +393,7 @@ export function TodayView({
     } catch { /* clipboard blocked */ }
   }
   const steps = [
-    { key: 'barbers', label: T.stepBarbers, done: barbers.length > 0, href: '/settings' },
+    { key: 'barbers', label: T.stepBarbers, done: barbers.length > 0, href: '/settings?tab=employees' },
     { key: 'hours', label: T.stepHours, done: hasHours, href: '/settings' },
     { key: 'link', label: T.stepLink, done: linkShared, href: null as string | null },
   ]

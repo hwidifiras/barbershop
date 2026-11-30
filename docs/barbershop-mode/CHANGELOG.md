@@ -19,6 +19,11 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: misleading and dead controls removed (batch 3)
+- Settings: no "Facturation" tab for barbershops (it described a self-hosted install); "Notifications" shows only the phone notifications (email/WhatsApp/bots and automatic messages are not sent yet).
+- The bell opens the notification settings; "Ajoutez vos barbiers" opens the Barbiers tab.
+- **Where:** `settings/settings-tabs.tsx`, `components/layout/header.tsx`, `dashboard/today-view.tsx`. No migration.
+
 ### 2026-11-30: dead ends found in the screen audit (batch 2)
 - **Walk-in** ("Client sans RDV") no longer offers an absent barber or a day off.
 - **"À encaisser (n)"** on Today: visits marked Terminé but not paid, last 7 days, with Encaisser.
