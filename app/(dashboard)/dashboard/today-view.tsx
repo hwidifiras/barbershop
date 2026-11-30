@@ -67,6 +67,8 @@ interface Props {
   timeOff?: TimeOff[]
   /** Finished ("Terminé") but not paid, last 7 days. */
   unpaid?: TodayAppointment[]
+  /** Loyal clients' dates still to be placed. */
+  toReplace?: number
 }
 
 const APPT_SELECT =
@@ -86,7 +88,7 @@ const REFRESH_EVERY_MS = 60_000
 
 export function TodayView({
   business, ymd, nowMs, accent, barbers, services, hours, hasHours, initialAppts, revenueToday, kridiToday = 0, lowStock,
-  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [],
+  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], toReplace = 0,
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -486,6 +488,12 @@ export function TodayView({
             </section>
           )
         })()}
+
+        {toReplace > 0 && (
+          <Link href="/crm?view=fideles" className="block text-sm font-semibold rounded-lg border border-orange-300 bg-orange-50 text-orange-900 px-3 py-3 min-h-[48px]">
+            {fmt(T.toReplace, { n: toReplace })}
+          </Link>
+        )}
 
         {lowStock > 0 && (
           <Link href="/inventory" className="block text-sm rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-3 py-2">{fmt(T.lowStock, { n: lowStock })}</Link>

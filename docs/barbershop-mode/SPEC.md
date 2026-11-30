@@ -492,6 +492,12 @@ every N weeks or N days, time, first date, optional end date, weeks booked ahead
 - WhatsApp confirmation built, switched off (`RECURRING_WHATSAPP_ENABLED`) until the owner includes WhatsApp.
 - Data: `recurring_bookings`, `recurring_skips`, `appointments.recurring_id` / `occurrence_date` (migration 051).
 
+### 4.23 Cancel a wrong sale (barbershop only)
+
+Recettes → "Annuler la vente" (with confirmation). One database function, `void_sale` (migration 053): the sale
+is kept as `refunded` (no screen counts it), its kridi credit is removed, the client's totals are recalculated and
+the visit returns to "Terminé" so it can be paid again. Refused when that kridi was partly repaid.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

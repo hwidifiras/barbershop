@@ -71,6 +71,19 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const tomorrowLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(`${tomorrow}T12:00:00Z`))
 
+  // Loyal clients' dates that could not be booked and are still not booked.
+  const { data: skipRows } = await supabase.from('recurring_skips')
+    .select('occurrence_date, recurring_bookings!inner(client_id, active)')
+    .eq('business_id', business.id).eq('resolved', false).gte('occurrence_date', ymd)
+  const skips = (skipRows ?? []).map((k) => ({ date: k.occurrence_date as string, r: k.recurring_bookings as unknown as { client_id: string; active: boolean } }))
+    .filter((k) => k.r.active)
+  const { data: bookedRows } = skips.length
+    ? await supabase.from('appointments').select('client_id, starts_at').eq('business_id', business.id)
+        .in('client_id', skips.map((k) => k.r.client_id)).not('status', 'in', '(cancelled,no_show)').gte('starts_at', from)
+    : { data: [] as { client_id: string | null; starts_at: string }[] }
+  const bookedDays = new Set((bookedRows ?? []).map((a) => `${a.client_id}|${localYmd(new Date(a.starts_at), tz)}`))
+  const toReplace = skips.filter((k) => !bookedDays.has(`${k.r.client_id}|${k.date}`)).length
+
   return (
     <TodayView
       business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}
@@ -89,6 +102,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       remindedIds={remindedIds}
       tomorrowLabel={tomorrowLabel}
       timeOff={offRes.data ?? []}
+      toReplace={toReplace}
       unpaid={(unpaidRes.data ?? []) as unknown as TodayAppointment[]}
     />
   )

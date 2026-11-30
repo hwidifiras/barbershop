@@ -172,6 +172,7 @@ export function RecurringSheet({ business, client, services, barbers, today, exi
                 <input type="date" min={date} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className={field} />
               </label>
             </div>
+            <p className="text-xs text-gray-500">{R.horizonHint}</p>
             {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
             <button type="button" disabled={saving} onClick={() => void save()}
               className="w-full min-h-[52px] rounded-xl bg-[#0e0e0f] text-white text-base font-bold disabled:opacity-60 inline-flex items-center justify-center gap-2">
