@@ -35,7 +35,7 @@ import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 const T = fr.today
 
 export interface TodayAppointment {
-  id: string; starts_at: string; ends_at: string; status: string; closed_at?: string | null; price: number | null
+  id: string; starts_at: string; ends_at: string; status: string; closed_at?: string | null; price: number | null; recurring_id?: string | null
   items_summary: string | null; notes: string | null; source: string | null
   employee_id: string | null; service_id: string | null; client_id: string | null
   clients: { id: string; name: string; phone: string | null } | null
@@ -512,7 +512,7 @@ export function TodayView({
                       className="w-full flex items-center gap-3 p-3 text-left min-h-[60px]">
                       <div className="w-14 shrink-0 text-base font-bold text-gray-900 tabular-nums">{timeOf(a.starts_at)}</div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}</div>
+                        <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.recurring_id && <span className="ml-2 text-xs font-semibold text-gray-500">🔁 {fr.recurring.badge}</span>}</div>
                         <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
                       </div>
                       {delays.get(a.id) && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-orange-100 text-orange-800 tabular-nums">{fmt(T.delayChip, { n: delays.get(a.id)!.minutes })}</span>}

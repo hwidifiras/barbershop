@@ -19,7 +19,7 @@ interface BusinessRow {
 }
 
 const APPT_SELECT =
-  'id, starts_at, ends_at, status, closed_at, price, items_summary, notes, source, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
+  'id, starts_at, ends_at, status, closed_at, price, items_summary, notes, source, recurring_id, occurrence_date, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
 
 export async function BarberToday({ business }: { business: BusinessRow }) {
   const supabase = await createClient()

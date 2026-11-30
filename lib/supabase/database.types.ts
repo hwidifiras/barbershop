@@ -354,6 +354,8 @@ export type Database = {
           items_summary: string | null
           closed_at: string | null
           blocks_until: string | null
+          recurring_id: string | null
+          occurrence_date: string | null
           created_at: string
           updated_at: string
         }
@@ -373,6 +375,8 @@ export type Database = {
           items_summary?: string | null
           closed_at?: string | null
           blocks_until?: string | null
+          recurring_id?: string | null
+          occurrence_date?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -392,6 +396,8 @@ export type Database = {
           items_summary?: string | null
           closed_at?: string | null
           blocks_until?: string | null
+          recurring_id?: string | null
+          occurrence_date?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -807,6 +813,96 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_bookings: {
+        Row: {
+          id: string
+          business_id: string
+          client_id: string
+          employee_id: string
+          service_id: string
+          lines: Json
+          items_summary: string | null
+          price: number
+          duration_min: number
+          start_time: string
+          anchor_date: string
+          interval_days: number
+          horizon_weeks: number
+          ends_on: string | null
+          paused: boolean
+          active: boolean
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          client_id: string
+          employee_id: string
+          service_id: string
+          lines?: Json
+          items_summary?: string | null
+          price: number
+          duration_min: number
+          start_time: string
+          anchor_date: string
+          interval_days: number
+          horizon_weeks?: number
+          ends_on?: string | null
+          paused?: boolean
+          active?: boolean
+          note?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          client_id?: string
+          employee_id?: string
+          service_id?: string
+          lines?: Json
+          items_summary?: string | null
+          price?: number
+          duration_min?: number
+          start_time?: string
+          anchor_date?: string
+          interval_days?: number
+          horizon_weeks?: number
+          ends_on?: string | null
+          paused?: boolean
+          active?: boolean
+          note?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      recurring_skips: {
+        Row: {
+          recurring_id: string
+          occurrence_date: string
+          business_id: string
+          reason: string
+          resolved: boolean
+          created_at: string
+        }
+        Insert: {
+          recurring_id: string
+          occurrence_date: string
+          business_id: string
+          reason: string
+          resolved?: boolean
+          created_at?: string
+        }
+        Update: {
+          recurring_id?: string
+          occurrence_date?: string
+          business_id?: string
+          reason?: string
+          resolved?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       notification_log: {
         Row: {
           id: string
@@ -892,6 +988,10 @@ export type Database = {
           starts_at: string
           ends_at: string
         }[]
+      }
+      generate_recurring_bookings: {
+        Args: { p_recurring_id: string | null }
+        Returns: number
       }
       get_booked_slots_grid: {
         Args: { p_business_id: string; p_date: string; p_employee_id: string }
