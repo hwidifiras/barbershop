@@ -134,6 +134,12 @@ export const fr = {
     close: 'Fermer',
     menu: 'Menu',
   },
+  deletion: {
+    barber: 'Suppression impossible : ce barbier a {visits} rendez-vous à venir et {series} client(s) fidèle(s). Reportez ou arrêtez-les d’abord.',
+    service: 'Suppression impossible : cette prestation a {visits} rendez-vous à venir et {series} client(s) fidèle(s). Reportez ou arrêtez-les d’abord.',
+    checkFailed: 'Impossible de vérifier. Réessayez.',
+    clientLoyal: 'Ses visites fixes à venir seront aussi retirées de l’agenda.',
+  },
   // Loyal clients: a visit that repeats (SPEC 4.22).
   recurring: {
     tab: 'Fidèles',

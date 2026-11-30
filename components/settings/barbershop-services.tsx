@@ -4,6 +4,7 @@
 // supplements, an "online" switch per service, and offers (forfaits). French only.
 // The standard Services tab is untouched; settings-tabs.tsx renders this one in barbershop mode.
 
+import { deletionBlocker } from '@/lib/barbershop-delete-guard'
 import { useState } from 'react'
 import { Pencil, Trash2, Plus, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -115,6 +116,8 @@ export function BarbershopServices({ businessId, currency, services: initService
 
   async function removeService(id: string) {
     setBusy(`del-${id}`); setMsg(null)
+    const blocked = await deletionBlocker(supabase, 'service_id', id)
+    if (blocked) { setConfirmDelSvc(null); window.alert(blocked); return }
     const { error } = await supabase.from('services').delete().eq('id', id)
     if (error) setMsg(S.saveError)
     else { setServices((l) => l.filter((x) => x.id !== id)); setConfirmDelSvc(null) }

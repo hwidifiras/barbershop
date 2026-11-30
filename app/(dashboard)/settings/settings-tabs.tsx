@@ -14,6 +14,7 @@ import { barbershopModules } from '@/lib/barbershop-onboarding'
 import { fr, fmt } from '@/lib/barbershop-fr'
 import { BarbershopShopCard } from '@/components/settings/barbershop-shop-card'
 import { UpcomingAbsences } from '@/components/settings/upcoming-absences'
+import { deletionBlocker } from '@/lib/barbershop-delete-guard'
 import { shortName } from '@/lib/barbershop-name'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
 import { PushCard } from '@/components/settings/push-card'
@@ -309,6 +310,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
   }
 
   async function deleteService(id: string) {
+    const blocked = await deletionBlocker(supabase, 'service_id', id)
+    if (blocked) { setConfirmDeleteSvcId(null); window.alert(blocked); return }
     await supabase.from('services').delete().eq('id', id)
     setServices((prev) => prev.filter((s) => s.id !== id))
     setConfirmDeleteSvcId(null)
@@ -434,6 +437,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
   }
 
   async function deleteEmployee(id: string) {
+    const blocked = await deletionBlocker(supabase, 'employee_id', id)
+    if (blocked) { setConfirmDeleteEmpId(null); window.alert(blocked); return }
     await supabase.from('employees').delete().eq('id', id)
     setEmployees((prev) => prev.filter((e) => e.id !== id))
     setConfirmDeleteEmpId(null)
