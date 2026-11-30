@@ -23,7 +23,7 @@ export async function FidelesView({ business, editId, editFrom }: {
   const clientIds = (series.data ?? []).map((r) => r.client_id)
   const { data: booked } = clientIds.length && skips.data?.length
     ? await db.from('appointments').select('client_id, starts_at').eq('business_id', business.id).in('client_id', clientIds)
-        .not('status', 'in', '(cancelled,no_show)').gte('starts_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+        .not('status', 'in', '(cancelled,no_show)').gte('starts_at', new Date(Date.parse(`${options.today}T00:00:00Z`) - 24 * 60 * 60 * 1000).toISOString())
     : { data: [] as { client_id: string | null; starts_at: string }[] }
   const bookedDays = new Set((booked ?? []).map((a) => `${a.client_id}|${localYmd(new Date(a.starts_at), tz)}`))
   const one = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v)
