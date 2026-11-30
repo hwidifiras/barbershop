@@ -19,6 +19,11 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-11-30: security update and cross-shop reads removed
+- **What changed:** Next.js 16.3.2 -> 16.4.6 (critical remote-code-execution advisories) and `npm audit fix`; 0 critical left. Migration 052 removes the public read policies on employees, services and business_hours (any account could read every shop's barbers, phones and emails). The booking page and /api/book read them with the service role. Also added the missing `-- anon:` comment in 050 (grants-rule test).
+- **Remaining advisories (high, not changed):** serwist build tools, nodemailer (no email provider configured), xlsx (inventory import/export), zod 3, undici/ws (transitive); they need major upgrades.
+- **Verified:** tsc, eslint (no new warnings), unit tests (264), node tests (26), production build.
+
 ### 2026-11-30: loyal clients with a repeating visit (SPEC 4.22)
 - **What changed:** "Rendre fidèle" on a client, "Fidèles" tab (Modifier / Pause / Arrêter, "À replacer"), badge in Agenda and Aujourd'hui, "Changer cette date et les suivantes".
 - **Where:** `supabase/migrations/051_recurring_bookings.sql`, `lib/barbershop-recurring*.ts`, `components/barbershop/{recurring-sheet,make-loyal-button}.tsx`, `app/(dashboard)/crm/*`, `booking/agenda-view.tsx`, `dashboard/{barber-today,today-view}.tsx`, `lib/barbershop-fr.ts`, types.
