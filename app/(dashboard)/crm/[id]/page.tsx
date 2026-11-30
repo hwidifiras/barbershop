@@ -9,6 +9,8 @@ import { getTelegramBotInfo } from '@/lib/telegram'
 import { getAuthUser } from '@/lib/auth-user'
 import { getBusinessForOwner } from '@/lib/business'
 import { isBarbershopMode } from '@/lib/vertical'
+import { MakeLoyalButton } from '@/components/barbershop/make-loyal-button'
+import { loadRhythmOptions } from '@/lib/barbershop-recurring-data'
 import { normalizePhone } from '@/lib/phone'
 import { KridiPanel } from './kridi-panel'
 import { balanceOf } from '@/lib/kridi'
@@ -50,6 +52,7 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
   const { data: ledger } = barbershop
     ? await supabase.from('client_ledger').select('id, kind, amount, created_at').eq('business_id', business.id).eq('client_id', client.id)
     : { data: null }
+  const rhythm = barbershop ? await loadRhythmOptions(supabase, business.id, business.timezone ?? 'UTC') : null
 
   return (
     <>
@@ -67,6 +70,12 @@ export default async function ClientDetailPage(props: { params: Promise<{ id: st
             businessId={business.id} clientId={client.id} currency={business.currency} timezone={business.timezone ?? 'UTC'}
             eligible={!!client.name?.trim() && !!normalizePhone(client.phone)} entries={ledger ?? []}
           />
+          {rhythm && (
+            <div className="mt-3 max-w-sm">
+              <MakeLoyalButton business={{ id: business.id, name: business.name }} client={{ id: client.id, name: client.name, phone: client.phone }}
+                services={rhythm.services} barbers={rhythm.barbers} today={rhythm.today} />
+            </div>
+          )}
         </div>
       )}
       <ClientDetailView

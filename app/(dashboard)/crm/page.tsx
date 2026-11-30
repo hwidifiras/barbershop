@@ -11,6 +11,7 @@ import { redirect } from 'next/navigation'
 import { getAuthUser } from '@/lib/auth-user'
 import { getBusinessForOwner } from '@/lib/business'
 import { isBarbershopMode } from '@/lib/vertical'
+import { FidelesView } from './fideles-view'
 import { fr, fmt } from '@/lib/barbershop-fr'
 import { formatPhone, whatsappNumber } from '@/lib/phone'
 import { balanceOf } from '@/lib/kridi'
@@ -18,7 +19,7 @@ import { FAB_POSITION } from '@/lib/barbershop-theme'
 
 export default async function CRMPage(
   props: {
-    searchParams: Promise<{ q?: string; tag?: string; view?: string }>
+    searchParams: Promise<{ q?: string; tag?: string; view?: string; edit?: string; from?: string }>
   }
 ) {
   const searchParams = await props.searchParams;
@@ -32,6 +33,19 @@ export default async function CRMPage(
   if (!business) redirect('/onboarding')
 
   const barbershop = isBarbershopMode(business)
+
+  // Barbershop: loyal clients with a repeating visit (SPEC 4.22).
+  if (barbershop && searchParams.view === 'fideles') {
+    return (
+      <>
+        <Header title={t('title')} />
+        <main className="p-4 pb-28 md:p-6 max-w-lg space-y-3">
+          <KridiTabs active="fideles" />
+          <FidelesView business={{ id: business.id, name: business.name, timezone: business.timezone }} editId={searchParams.edit} editFrom={searchParams.from} />
+        </main>
+      </>
+    )
+  }
 
   // Barbershop: who owes what (kridi). One small read of the ledger, grouped per client.
   const owed = new Map<string, { amount: number; since: string }>()
@@ -268,12 +282,13 @@ export default async function CRMPage(
   )
 }
 
-function KridiTabs({ active }: { active: 'all' | 'kridi' }) {
+function KridiTabs({ active }: { active: 'all' | 'kridi' | 'fideles' }) {
   const cls = (on: boolean) => `min-h-[44px] rounded-lg text-sm font-semibold flex items-center justify-center ${on ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`
   return (
-    <div className="grid grid-cols-2 rounded-xl bg-gray-100 p-1">
+    <div className="grid grid-cols-3 rounded-xl bg-gray-100 p-1">
       <Link href="/crm" className={cls(active === 'all')}>{fr.kridi.all}</Link>
       <Link href="/crm?view=kridi" className={cls(active === 'kridi')}>{fr.kridi.list}</Link>
+      <Link href="/crm?view=fideles" className={cls(active === 'fideles')}>{fr.recurring.tab}</Link>
     </div>
   )
 }
