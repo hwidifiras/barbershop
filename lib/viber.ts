@@ -45,7 +45,7 @@ export async function sendViberMessage(
       body: JSON.stringify({
         receiver: userId,
         min_api_version: 1,
-        sender: { name: 'Pronto' },
+        sender: { name: 'H J’aime' },
         type: 'text',
         text,
       }),

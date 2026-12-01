@@ -37,7 +37,7 @@ function layout(businessName: string, body: string, locale = 'en'): string {
           <tr>
             <td style="background:#f9fafb;padding:16px 32px;border-top:1px solid #e5e7eb;">
               <p style="margin:0;font-size:12px;color:#9ca3af;">
-                ${locale === 'fr' ? 'Propulsé par' : 'Powered by'} <a href="${APP_URL}" style="color:#2563eb;text-decoration:none;">Pronto</a>
+                ${locale === 'fr' ? 'Propulsé par' : 'Powered by'} <a href="${APP_URL}" style="color:#2563eb;text-decoration:none;">H J’aime</a>
               </p>
             </td>
           </tr>

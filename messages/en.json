@@ -1,10 +1,10 @@
 {
   "meta": {
-    "title": "Pronto — Business Management for Service SMBs",
+    "title": "H J’aime — Business Management for Service SMBs",
     "description": "Self-hosted POS, CRM, Inventory & Omnichannel Notifications. Your data, your server. Zero commission. One command install."
   },
   "brand": {
-    "name": "Pronto",
+    "name": "H J’aime",
     "tagline": "Business management · Zero commission"
   },
   "nav": {
@@ -33,7 +33,7 @@
     "pricingSubheading": "Or self-host for free —",
     "pricingSubheadingLink": "clone on GitHub",
     "mostPopular": "Most popular",
-    "footer": "Pronto © 2026 · MIT License",
+    "footer": "H J’aime © 2026 · We Discipline",
     "plans": {
       "free": {
         "name": "Free",
@@ -122,7 +122,7 @@
     }
   },
   "onboarding": {
-    "logo": "Pronto",
+    "logo": "H J’aime",
     "intro": "Let's set up your business in 3 steps",
     "steps": {
       "businessType": "Business type",
@@ -147,7 +147,7 @@
       "bizNamePlaceholder": "Maya's Salon",
       "businessTypeLabel": "Type of business",
       "continue": "Continue",
-      "slugLabel": "Your Pronto URL",
+      "slugLabel": "Your H J’aime URL",
       "slugHint": "Lowercase letters, numbers, and hyphens · 3–30 characters",
       "slugChecking": "Checking…",
       "slugAvailable": "Available ✓",
@@ -167,7 +167,7 @@
       "continue": "Continue"
     },
     "checklist": {
-      "title": "Get started with Pronto",
+      "title": "Get started with H J’aime",
       "progress": "{done} of {total} complete",
       "step1": "Business profile created",
       "step2": "Add your first service",
@@ -334,7 +334,7 @@
     "moreActions": "More actions",
     "import": {
       "title": "Import Products",
-      "uploadHint": "Already have a supplier price list in Excel or CSV? Upload it directly — Pronto will detect the columns automatically.",
+      "uploadHint": "Already have a supplier price list in Excel or CSV? Upload it directly — H J’aime will detect the columns automatically.",
       "dropzone": "Drop file here or click to browse",
       "dropzoneFormats": ".xlsx  ·  .xls  ·  .csv",
       "orSeparator": "or",
@@ -523,7 +523,7 @@
       "currentPlan": "Current plan",
       "successMessage": "Subscription activated! Thank you for upgrading.",
       "errorMessage": "Something went wrong. Please try again or contact support.",
-      "selfHostedDescription": "You are running the self-hosted version of Pronto. All features are available without a subscription.",
+      "selfHostedDescription": "You are running the self-hosted version of H J’aime. All features are available without a subscription.",
       "selfHostedHeading": "Self-hosted — All features unlocked",
       "selfHostedFeaturesDescription": "All Pro and Agency features are available to you at no charge.",
       "selfHostedManageHint": "Manage your instance via Docker Compose."
@@ -952,7 +952,7 @@
   },
   "feedback": {
     "heading": "Share your feedback",
-    "subheading": "Help us improve Pronto",
+    "subheading": "Help us improve H J’aime",
     "placeholder": "What's on your mind?",
     "placeholderGood": "What do you like most?",
     "placeholderBad": "What's not working for you?",
@@ -960,7 +960,7 @@
     "submit": "Submit",
     "sending": "Sending…",
     "thanks": "Thank you for your feedback!",
-    "thanksSub": "It helps us make Pronto better.",
+    "thanksSub": "It helps us make H J’aime better.",
     "close": "Close"
   },
   "clientDetail": {
