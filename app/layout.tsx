@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages } from 'next-intl/server'
 import enMessages from '../messages/en.json'
 import './globals.css'
+import { BRAND, DESCRIPTION, MAKER, SITE_URL, TAGLINE } from '@/lib/brand'
 
 // English fallback used only when the request-scoped next-intl config is
 // unavailable (see RootLayout below).
@@ -11,17 +12,12 @@ const FALLBACK_MESSAGES = enMessages as Awaited<ReturnType<typeof getMessages>>
 
 
 export const metadata: Metadata = {
-  title: "H J'aime — Agenda, caisse et clients pour barbiers",
-  description:
-    'Self-hosted POS, CRM, Inventory & Omnichannel Notifications. Your data, your server. Zero commission. One command install.',
-  keywords: [
-    'open source POS',
-    'self-hosted CRM',
-    'appointment booking',
-    'Telegram notifications',
-    'salon management software',
-    'small business management',
-  ],
+  metadataBase: new URL(SITE_URL),
+  title: `${BRAND} — ${TAGLINE}`,
+  description: DESCRIPTION,
+  applicationName: BRAND,
+  keywords: ['H J’aime', 'We Discipline', 'barbier', 'salon de coiffure', 'réservation en ligne', 'agenda barbier'],
+  authors: [{ name: MAKER, url: SITE_URL }],
   // PWA
   manifest: '/site.webmanifest',
   appleWebApp: {
@@ -41,16 +37,23 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   openGraph: {
-    images: [{ url: 'https://trypronto.app/og-image.png', width: 1200, height: 630 }],
+    type: 'website',
+    siteName: `${BRAND} by ${MAKER}`,
+    title: `${BRAND} — ${TAGLINE}`,
+    description: DESCRIPTION,
+    locale: 'fr_FR',
+    images: [{ url: '/og-hjaime.png', width: 1200, height: 630, alt: `${BRAND} by ${MAKER}` }],
   },
   twitter: {
     card: 'summary_large_image',
-    images: ['https://trypronto.app/og-image.png'],
+    title: `${BRAND} — ${TAGLINE}`,
+    description: DESCRIPTION,
+    images: ['/og-hjaime.png'],
   },
 }
 
 export const viewport: Viewport = {
-  themeColor: '#2563eb',
+  themeColor: '#0e0e0f',
   width: 'device-width',
   initialScale: 1,
   minimumScale: 1,

@@ -20,16 +20,16 @@ export function resolveBotLocale(lang: string | null | undefined): BotLocale {
 
 export const botStrings: Record<BotLocale, { startBare: string; ownerLinkExpired: string }> = {
   en: {
-    startBare: 'Hi! This bot sends booking notifications from {business}. To get reminders, use the link from your booking confirmation. Business owner? Connect this chat in Pronto: {settingsPath}.',
-    ownerLinkExpired: 'This link has expired or was already used. Get a new one in Pronto: {settingsPath}.',
+    startBare: 'Hi! This bot sends booking notifications from {business}. To get reminders, use the link from your booking confirmation. Business owner? Connect this chat in H J’aime: {settingsPath}.',
+    ownerLinkExpired: 'This link has expired or was already used. Get a new one in H J’aime: {settingsPath}.',
   },
   es: {
-    startBare: '¡Hola! Este bot envía notificaciones de citas de {business}. Para recibir recordatorios, usa el enlace de tu confirmación de cita. ¿Eres el dueño? Conecta este chat en Pronto: {settingsPath}.',
-    ownerLinkExpired: 'Este enlace caducó o ya se usó. Obtén uno nuevo en Pronto: {settingsPath}.',
+    startBare: '¡Hola! Este bot envía notificaciones de citas de {business}. Para recibir recordatorios, usa el enlace de tu confirmación de cita. ¿Eres el dueño? Conecta este chat en H J’aime: {settingsPath}.',
+    ownerLinkExpired: 'Este enlace caducó o ya se usó. Obtén uno nuevo en H J’aime: {settingsPath}.',
   },
   pt: {
-    startBare: 'Olá! Este bot envia notificações de agendamentos de {business}. Para receber lembretes, use o link da confirmação do seu agendamento. É o dono do negócio? Conecte este chat no Pronto: {settingsPath}.',
-    ownerLinkExpired: 'Este link expirou ou já foi usado. Gere um novo no Pronto: {settingsPath}.',
+    startBare: 'Olá! Este bot envia notificações de agendamentos de {business}. Para receber lembretes, use o link da confirmação do seu agendamento. É o dono do negócio? Conecte este chat no H J’aime: {settingsPath}.',
+    ownerLinkExpired: 'Este link expirou ou já foi usado. Gere um novo no H J’aime: {settingsPath}.',
   },
 }
 

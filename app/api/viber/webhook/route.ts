@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
       [
         `👋 Hi ${senderName}!`,
         ``,
-        `You are now connected to ${biz.name} on Pronto.`,
+        `You are now connected to ${biz.name} on H J’aime.`,
         ``,
         `You'll receive notifications here:`,
         `• 📅 New bookings`,
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
           biz.viber_bot_token,
           senderId,
           [
-            `Pronto Bot — available commands:`,
+            `H J’aime Bot — available commands:`,
             ``,
             `/today — today's appointments (owner only)`,
             `/link {phone} — link your Viber to your client profile`,

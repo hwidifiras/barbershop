@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
       const ownerConnected = [
         `👋 Hi ${firstName}!`,
         ``,
-        `You are now connected to <b>${biz.name}</b> on Pronto.`,
+        `You are now connected to <b>${biz.name}</b> on H J’aime.`,
         ``,
         `You'll receive notifications here:`,
         `• 📅 New bookings`,
@@ -272,7 +272,7 @@ export async function POST(req: NextRequest) {
         biz.telegram_bot_token,
         chatId,
         [
-          `<b>Pronto Bot — available commands:</b>`,
+          `<b>H J’aime Bot — available commands:</b>`,
           ``,
           `/today — today's appointments (owner only)`,
           `/link {phone} — link your Telegram to your client profile`,

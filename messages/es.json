@@ -1,10 +1,10 @@
 {
   "meta": {
-    "title": "Pronto — Gestión empresarial para negocios de servicios",
+    "title": "H J’aime — Gestión empresarial para negocios de servicios",
     "description": "POS, CRM, Inventario y Notificaciones omnicanal. Tus datos, tu servidor. Sin comisiones. Instalación en un comando."
   },
   "brand": {
-    "name": "Pronto",
+    "name": "H J’aime",
     "tagline": "Gestión empresarial · Sin comisiones"
   },
   "nav": {
@@ -33,7 +33,7 @@
     "pricingSubheading": "O autoalójalo gratis —",
     "pricingSubheadingLink": "clona en GitHub",
     "mostPopular": "Más popular",
-    "footer": "Pronto © 2026 · Licencia MIT",
+    "footer": "H J’aime © 2026 · We Discipline",
     "plans": {
       "free": {
         "name": "Gratis",
@@ -122,7 +122,7 @@
     }
   },
   "onboarding": {
-    "logo": "Pronto",
+    "logo": "H J’aime",
     "intro": "Configura tu negocio en 3 pasos",
     "steps": {
       "businessType": "Tipo de negocio",
@@ -147,7 +147,7 @@
       "bizNamePlaceholder": "Salón de Maya",
       "businessTypeLabel": "Tipo de negocio",
       "continue": "Continuar",
-      "slugLabel": "Tu URL en Pronto",
+      "slugLabel": "Tu URL en H J’aime",
       "slugHint": "Letras minúsculas, números y guiones · 3–30 caracteres",
       "slugChecking": "Verificando…",
       "slugAvailable": "Disponible ✓",
@@ -167,7 +167,7 @@
       "continue": "Continuar"
     },
     "checklist": {
-      "title": "Comenzar con Pronto",
+      "title": "Comenzar con H J’aime",
       "progress": "{done} de {total} completado",
       "step1": "Perfil del negocio creado",
       "step2": "Agrega tu primer servicio",
@@ -334,7 +334,7 @@
     "moreActions": "Más acciones",
     "import": {
       "title": "Importar productos",
-      "uploadHint": "¿Tienes una lista de precios de proveedor en Excel o CSV? Súbela directamente — Pronto detectará las columnas automáticamente.",
+      "uploadHint": "¿Tienes una lista de precios de proveedor en Excel o CSV? Súbela directamente — H J’aime detectará las columnas automáticamente.",
       "dropzone": "Arrastra el archivo aquí o haz clic para buscar",
       "dropzoneFormats": ".xlsx  ·  .xls  ·  .csv",
       "orSeparator": "o",
@@ -523,7 +523,7 @@
       "currentPlan": "Plan actual",
       "successMessage": "¡Suscripción activada! Gracias por mejorar tu plan.",
       "errorMessage": "Algo salió mal. Por favor intenta de nuevo o contacta soporte.",
-      "selfHostedDescription": "Estás utilizando la versión autoalojada de Pronto. Todas las funciones están disponibles sin suscripción.",
+      "selfHostedDescription": "Estás utilizando la versión autoalojada de H J’aime. Todas las funciones están disponibles sin suscripción.",
       "selfHostedHeading": "Autoalojado — Todas las funciones desbloqueadas",
       "selfHostedFeaturesDescription": "Todas las funciones de Pro y Agency están disponibles sin coste.",
       "selfHostedManageHint": "Administra tu instancia mediante Docker Compose."
@@ -952,7 +952,7 @@
   },
   "feedback": {
     "heading": "Comparte tu opinión",
-    "subheading": "Ayúdanos a mejorar Pronto",
+    "subheading": "Ayúdanos a mejorar H J’aime",
     "placeholder": "¿Qué piensas?",
     "placeholderGood": "¿Qué es lo que más te gusta?",
     "placeholderBad": "¿Qué no está funcionando?",
@@ -960,7 +960,7 @@
     "submit": "Enviar",
     "sending": "Enviando…",
     "thanks": "¡Gracias por tu opinión!",
-    "thanksSub": "Nos ayuda a mejorar Pronto.",
+    "thanksSub": "Nos ayuda a mejorar H J’aime.",
     "close": "Cerrar"
   },
   "clientDetail": {

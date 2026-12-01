@@ -19,6 +19,10 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-12-01: public brand is H J'aime by We Discipline
+- New French home page, conditions and privacy pages; link preview image, titles, descriptions, sitemap and every visible "Pronto" replaced. Old /es, /fr and /refund pages redirect. `lib/brand.ts` holds the identity. LICENSE keeps the original notice (MIT).
+- No migration.
+
 ### 2026-12-01: barber logins (SPEC 4.24)
 - Owner creates, limits, suspends and deletes barber logins; barbers use /moi with only their own visits.
 - **Data/migrations:** 054 (`my_business_ids` owner only; `employees.access_login`, `access_rights`).

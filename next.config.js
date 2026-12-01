@@ -60,10 +60,19 @@ const nextConfig = {
     ],
   },
   async redirects() {
+    // Old marketing pages of the original project: send them to the home page.
+    const removed = [
+      { source: '/es/:path*', destination: '/', permanent: true },
+      { source: '/fr/:path*', destination: '/', permanent: true },
+      { source: '/es', destination: '/', permanent: true },
+      { source: '/fr', destination: '/', permanent: true },
+      { source: '/refund', destination: '/terms', permanent: true },
+    ]
     const domain = process.env.APP_DOMAIN
-    if (!domain) return []
+    if (!domain) return removed
     // Redirect www → non-www (301 permanent) to fix Soft 404 in Google Search Console
     return [
+      ...removed,
       {
         source: '/:path*',
         has: [{ type: 'host', value: `www.${domain}` }],
