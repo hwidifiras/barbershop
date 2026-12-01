@@ -140,6 +140,38 @@ export const fr = {
     checkFailed: 'Impossible de vérifier. Réessayez.',
     clientLoyal: 'Ses visites fixes à venir seront aussi retirées de l’agenda.',
   },
+  // Barber logins (SPEC 4.24).
+  access: {
+    title: 'Accès des barbiers',
+    hint: 'Chaque barbier se connecte avec son identifiant sur son téléphone et ne voit que ses rendez-vous.',
+    give: 'Donner un accès',
+    login: 'Identifiant (ex. yassine)',
+    password: 'Mot de passe (8 caractères minimum)',
+    create: 'Créer l’accès',
+    created: 'Accès créé. Donnez-lui : {url} · identifiant « {login} » et le mot de passe choisi.',
+    connected: 'Identifiant : {login}',
+    suspendedBadge: 'Suspendu',
+    rights: {
+      manage_bookings: 'Gérer ses rendez-vous (créer, reporter, annuler)',
+      see_takings: 'Voir ses recettes (les siennes seulement)',
+      own_absences: 'Déclarer ses absences',
+      kridi: 'Kridi (faire crédit et encaisser)',
+    },
+    suspend: 'Suspendre l’accès',
+    resume: 'Réactiver',
+    newPassword: 'Nouveau mot de passe',
+    reset: 'Changer le mot de passe',
+    resetDone: 'Mot de passe changé.',
+    remove: 'Supprimer l’accès',
+    removeConfirm: 'Supprimer l’accès de {name} ? Il ne pourra plus se connecter. Ses rendez-vous et ventes sont conservés.',
+    errors: {
+      not_allowed: 'Action non autorisée.',
+      bad_login: 'Identifiant : 3 à 30 lettres ou chiffres, sans espace.',
+      login_taken: 'Cet identifiant est déjà utilisé. Choisissez-en un autre.',
+      weak_password: 'Le mot de passe doit faire au moins 8 caractères.',
+      failed: 'Impossible pour le moment. Réessayez.',
+    },
+  },
   // Loyal clients: a visit that repeats (SPEC 4.22).
   recurring: {
     tab: 'Fidèles',
