@@ -4,6 +4,7 @@
 // barber, a free time (same slot rules as the public page), and the client by phone number: an existing
 // number brings back the existing client (docs/barbershop-mode/SPEC.md 4.5). Reuses the existing tables.
 
+import { shortName } from '@/lib/barbershop-name'
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -233,7 +234,7 @@ export function NewAppointmentSheet({ business, ymd, today, barbers, services, h
                 <div className="mt-4 text-xs font-medium text-gray-500">{C.barber}</div>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {barbers.map((b) => (
-                    <button key={b.id} type="button" aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)} className={chip(barberId === b.id)}>{b.name}</button>
+                    <button key={b.id} type="button" aria-pressed={barberId === b.id} onClick={() => setBarberId(b.id)} className={chip(barberId === b.id)}>{shortName(b.name)}</button>
                   ))}
                 </div>
               </>

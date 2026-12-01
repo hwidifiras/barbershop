@@ -93,7 +93,8 @@ export default async function TransactionHistoryPage(
               to={searchParams.to ?? ''}
               method={searchParams.method ?? ''}
               client={searchParams.client ?? ''}
-              methods={methods}
+              // Barbershops are cash only: no payment-method filter.
+              methods={barbershop ? [] : methods}
             />
           )
           if (!barbershop) return filters
@@ -152,7 +153,7 @@ export default async function TransactionHistoryPage(
                   <th className="text-left px-4 py-3 font-medium">{t('table.client')}</th>
                   <th className="text-left px-4 py-3 font-medium hidden md:table-cell">{t('table.employee')}</th>
                   <th className="text-left px-4 py-3 font-medium hidden lg:table-cell">{t('table.items')}</th>
-                  <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">{t('table.method')}</th>
+                  {!barbershop && <th className="text-left px-4 py-3 font-medium hidden sm:table-cell">{t('table.method')}</th>}
                   <th className="text-right px-4 py-3 font-medium">{t('table.amount')}</th>
                   <th className="text-right px-4 py-3 font-medium hidden md:table-cell">{t('table.date')}</th>
                 </tr>
@@ -181,9 +182,9 @@ export default async function TransactionHistoryPage(
                           ? <span className="text-gray-900">{firstName}{extraCount > 0 && <span className="text-gray-400 ml-1">{t('moreItems', { count: extraCount })}</span>}</span>
                           : <span className="text-gray-400">—</span>}
                       </td>
-                      <td className="px-4 py-3 hidden sm:table-cell">
+                      {!barbershop && <td className="px-4 py-3 hidden sm:table-cell">
                         <span className="capitalize text-gray-600">{tx.payment_method}</span>
-                      </td>
+                      </td>}
                       <td className="px-4 py-3 text-right font-semibold text-gray-900">
                         {formatCurrency(tx.amount, business.currency, locale)}
                       </td>

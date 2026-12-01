@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import DOMPurify from 'isomorphic-dompurify'
 import { PRODUCT_VERTICAL } from '@/lib/vertical'
+import { isSpamName } from '@/lib/signup-guard'
 import { BARBERSHOP_LOCALE, barbershopHourRows, barbershopModules, starterServiceRows, type StarterChoice } from '@/lib/barbershop-onboarding'
 
 function sanitize(s: string): string {
@@ -44,6 +45,7 @@ export async function completeOnboarding(data: {
 
   // Sanitize and validate text fields
   const bizName = data.bizName ? sanitize(data.bizName).slice(0, 100) : undefined
+  if (bizName && isSpamName(bizName)) throw new Error('Nom du salon non accepté')
   // serviceName can be empty — the user may have clicked "Skip" on the
   // first-service step. See the `if (serviceName && data.servicePrice)`
   // guard below: an empty name (or a name without a price) simply means

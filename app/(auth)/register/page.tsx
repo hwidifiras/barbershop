@@ -23,6 +23,10 @@ export default async function RegisterPage(
       )}
 
       <form action={register} className="space-y-4">
+        {/* Honeypot: hidden from people, filled by bots. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] w-px h-px overflow-hidden">
+          <label>Website<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
+        </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="business_name">
             {t('businessNameLabel')}
