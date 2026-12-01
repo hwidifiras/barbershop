@@ -14,6 +14,8 @@ import { barbershopModules } from '@/lib/barbershop-onboarding'
 import { fr, fmt } from '@/lib/barbershop-fr'
 import { BarbershopShopCard } from '@/components/settings/barbershop-shop-card'
 import { UpcomingAbsences } from '@/components/settings/upcoming-absences'
+import { BarberAccessCard } from '@/components/settings/barber-access-card'
+import { deleteBarberAccess } from './access-actions'
 import { deletionBlocker } from '@/lib/barbershop-delete-guard'
 import { shortName } from '@/lib/barbershop-name'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
@@ -50,7 +52,7 @@ interface Business {
   fixed_slots?: boolean
 }
 interface Service { id: string; name: string; description: string | null; price: number; duration_min: number; category: string | null; is_active: boolean; capacity: number; kind?: string; bookable_alone?: boolean; bookable_online?: boolean; includes?: string[]; exclusive_group?: string | null }
-interface Employee { id: string; name: string; role: string; email: string | null; phone: string | null; is_active: boolean; avatar_url?: string | null; days_off?: number[] }
+interface Employee { id: string; name: string; role: string; email: string | null; phone: string | null; is_active: boolean; avatar_url?: string | null; days_off?: number[]; user_id?: string | null; access_login?: string | null; access_rights?: unknown }
 interface DayHours { day_of_week: number; is_open: boolean; open_time: string; close_time: string; break_start?: string | null; break_end?: string | null }
 
 const DEFAULT_HOURS: DayHours[] = [0, 1, 2, 3, 4, 5, 6].map((dow) => ({
@@ -322,7 +324,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
     if (!empForm.name) return
     const empName = clean(empForm.name, 100)
     if (!empName) return
-    const sanitizedEmp = { ...empForm, name: empName }
+    // Only the form's own fields: never the login link, rights, photo or days off.
+    const sanitizedEmp = { name: empName, role: empForm.role, email: empForm.email, phone: empForm.phone }
     if (editingEmp) {
       await supabase.from('employees').update(sanitizedEmp).eq('id', editingEmp)
       setEmployees((prev) => prev.map((e) => e.id === editingEmp ? { ...e, ...sanitizedEmp } as Employee : e))
@@ -439,6 +442,11 @@ export function SettingsTabs({ business: initial, services: initServices, offers
   async function deleteEmployee(id: string) {
     const blocked = await deletionBlocker(supabase, 'employee_id', id)
     if (blocked) { setConfirmDeleteEmpId(null); window.alert(blocked); return }
+    // A barber with a login: remove the login first, so no orphan account is left.
+    if (employees.find((e) => e.id === id)?.access_login) {
+      const r = await deleteBarberAccess(id)
+      if (!r.ok) { setConfirmDeleteEmpId(null); window.alert(fr.access.errors[r.error]); return }
+    }
     await supabase.from('employees').delete().eq('id', id)
     setEmployees((prev) => prev.filter((e) => e.id !== id))
     setConfirmDeleteEmpId(null)
@@ -949,6 +957,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
       {tab === 'employees' && (
         <div className="space-y-4">
           {barbershop && shopCard('barbers')}
+          {barbershop && <BarberAccessCard barbers={employees.filter((e) => e.is_active)} />}
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             {employees.length === 0 ? (
               <div className="py-10 text-center text-gray-500 text-sm">{t('employees.empty')}</div>

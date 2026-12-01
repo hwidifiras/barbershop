@@ -19,6 +19,11 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-12-01: barber logins (SPEC 4.24)
+- Owner creates, limits, suspends and deletes barber logins; barbers use /moi with only their own visits.
+- **Data/migrations:** 054 (`my_business_ids` owner only; `employees.access_login`, `access_rights`).
+- **Verified:** tsc, eslint, unit tests (269), a database check that a non-owner login sees no rows, production build. Not checked: a real barber login on a phone.
+
 ### 2026-12-01: small audit items and sign-up protection (batch 5)
 - "Reporter" on Today's list; sales history without payment methods for barbershops (cash only); short barber names in the sheets; barbershop Agenda used on computers too.
 - Sign-up: hidden honeypot field, names containing links refused, 5 sign-ups per hour per connection; shops that never finished setup have no public booking page.

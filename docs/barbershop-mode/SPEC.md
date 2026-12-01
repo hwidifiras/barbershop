@@ -498,6 +498,21 @@ Recettes → "Annuler la vente" (with confirmation). One database function, `voi
 is kept as `refunded` (no screen counts it), its kridi credit is removed, the client's totals are recalculated and
 the visit returns to "Terminé" so it can be paid again. Refused when that kridi was partly repaid.
 
+### 4.24 Barber logins (barbershop only)
+
+Decided 2026-12-01 with the owner. Settings → Barbiers → "Accès des barbiers": the owner creates a **login name +
+password** (no e-mail; internal address `@equipe.we-discipline.com`, `app_metadata.barber_of`), resets it,
+suspends or deletes it. A barber signs in on /login and lands on **/moi**.
+
+- **No direct database access:** `my_business_ids()` returns the owner's shop only (migration 054). /moi reads and
+  writes on the server (`lib/barber-actor.ts`, `app/moi/actions.ts`), always filtered by shop and own employee id.
+- **Always:** own visits by day, Terminé, Encaisser, Absent / Rétablir, client without booking, name and phone of
+  own visits' clients, notifications for own bookings.
+- **Owner switches (off by default):** manage own bookings (new, Reporter, Annuler); see own takings; own absences;
+  kridi (leave unpaid, collect).
+- **Never:** settings, prices, other barbers, shop takings, client list, deleting clients or sales, accounts. A
+  barber account can never get a shop of its own through the app.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

@@ -8,6 +8,8 @@ export default async function OnboardingPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+  // A barber login never gets a shop of its own (SPEC 4.24).
+  if (user.app_metadata?.barber_of) redirect('/moi')
 
   let { data: business, error } = await supabase
     .from('businesses')
