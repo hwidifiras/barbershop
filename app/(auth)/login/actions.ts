@@ -2,19 +2,21 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { signInIdentifier } from '@/lib/barber-access'
 
 export async function login(formData: FormData) {
   const supabase = await createClient()
-  const email = formData.get('email') as string
+  // A barber types a login name, an owner an e-mail (SPEC 4.24).
+  const email = signInIdentifier((formData.get('email') as string) ?? '')
   const password = formData.get('password') as string
   const redirectTo = (formData.get('redirectTo') as string) || '/dashboard'
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data: signedIn, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) {
     redirect(`/login?error=${encodeURIComponent('Invalid email or password')}`)
   }
 
-  redirect(redirectTo)
+  redirect(signedIn.user?.app_metadata?.barber_of ? '/moi' : redirectTo)
 }
 
 export async function loginWithGoogle(formData: FormData) {

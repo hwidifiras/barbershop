@@ -26,6 +26,7 @@ export async function completeOnboarding(data: {
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect('/login')
+  if (user.app_metadata?.barber_of) redirect('/moi')
 
   // .order(created_at ASC).limit(1): resolve to the SAME row everything else
   // does (app/(dashboard)/layout.tsx, lib/business.ts) so onboarding_completed

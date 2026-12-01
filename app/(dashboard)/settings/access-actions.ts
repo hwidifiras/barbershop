@@ -58,6 +58,9 @@ export async function setBarberRights(employeeId: string, rights: Rights): Promi
   if (!ctx) return { ok: false, error: 'not_allowed' }
   const { error } = await ctx.admin.from('employees').update({ access_rights: parseRights(rights) })
     .eq('id', employeeId).eq('business_id', ctx.businessId)
+  if (!error && rights.suspended && ctx.barber.user_id) {
+    await ctx.admin.from('push_subscriptions').delete().eq('business_id', ctx.businessId).eq('user_id', ctx.barber.user_id)
+  }
   return error ? { ok: false, error: 'failed' } : { ok: true }
 }
 
