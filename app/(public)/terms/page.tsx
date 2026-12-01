@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { BRAND, MAKER } from '@/lib/brand'
+import { BRAND, COMPANY, CONTACT_PHONE, CONTACT_WHATSAPP, MAKER } from '@/lib/brand'
 
 export const metadata: Metadata = { title: `Conditions d’utilisation — ${BRAND}` }
 
@@ -25,6 +25,10 @@ export default function TermsPage() {
           <p>{text}</p>
         </section>
       ))}
+      <section>
+        <h2 className="text-xl font-semibold text-gray-900 mb-2">Contact</h2>
+        <p>{MAKER}, un produit de {COMPANY}. WhatsApp : <a href={CONTACT_WHATSAPP} className="underline">{CONTACT_PHONE}</a></p>
+      </section>
     </div>
   )
 }

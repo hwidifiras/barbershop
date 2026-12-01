@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { bricolage, dmSans } from '@/lib/landing-fonts'
-import { BRAND, MAKER } from '@/lib/brand'
+import { BRAND, COMPANY, MAKER } from '@/lib/brand'
 import styles from './public-layout.module.css'
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -16,7 +16,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>
         <div className={styles.footerBrand}>{BRAND}</div>
-        <div className={styles.footerCopy}>© 2026 {BRAND} by {MAKER}</div>
+        <div className={styles.footerCopy}>© 2026 {BRAND} by {MAKER} · {COMPANY}</div>
         <div className={styles.footerLinks}>
           <Link href="/">Accueil</Link>
           <Link href="/terms">Conditions</Link>

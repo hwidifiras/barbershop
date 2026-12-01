@@ -1,7 +1,7 @@
 // Public home page of H J’aime by We Discipline.
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BRAND, DESCRIPTION, MAKER, TAGLINE } from '@/lib/brand'
+import { BRAND, COMPANY, CONTACT_PHONE, CONTACT_WHATSAPP, DESCRIPTION, MAKER, TAGLINE } from '@/lib/brand'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
 
@@ -48,7 +48,8 @@ export default function HomePage() {
       </section>
 
       <footer className="max-w-4xl mx-auto px-5 py-8 border-t border-white/10 flex flex-wrap gap-4 text-sm text-[#f3efe6]/60">
-        <span>© 2026 {BRAND} by {MAKER}</span>
+        <span>© 2026 {BRAND} by {MAKER} · {MAKER} est un produit de {COMPANY}</span>
+        <a href={CONTACT_WHATSAPP} target="_blank" rel="noopener noreferrer" className="underline">WhatsApp {CONTACT_PHONE}</a>
         <Link href="/terms" className="underline">Conditions</Link>
         <Link href="/privacy" className="underline">Confidentialité</Link>
       </footer>
