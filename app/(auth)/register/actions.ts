@@ -5,6 +5,9 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { slugify } from '@/lib/utils'
 import { getOrCreateBusiness, insertOwnerAsEmployee } from '@/lib/create-business'
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
+import { rateLimit } from '@/lib/rate-limit'
+import { isSpamName } from '@/lib/signup-guard'
 
 export async function register(formData: FormData) {
   const supabase = await createClient()
@@ -14,6 +17,15 @@ export async function register(formData: FormData) {
 
   if (!businessName) {
     redirect('/register?error=Business+name+is+required')
+  }
+
+  // Bots: a hidden field people never see, names with links, and a limit per connection.
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (formData.get('website') || isSpamName(businessName)) {
+    redirect('/register?error=' + encodeURIComponent('Nom du salon non accepté.'))
+  }
+  if (!rateLimit(`register:${ip}`, { limit: 5, windowMs: 60 * 60 * 1000 })) {
+    redirect('/register?error=' + encodeURIComponent('Trop d’essais. Réessayez plus tard.'))
   }
 
   // Sign up

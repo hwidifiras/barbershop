@@ -19,6 +19,11 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## Log
 
+### 2026-12-01: small audit items and sign-up protection (batch 5)
+- "Reporter" on Today's list; sales history without payment methods for barbershops (cash only); short barber names in the sheets; barbershop Agenda used on computers too.
+- Sign-up: hidden honeypot field, names containing links refused, 5 sign-ups per hour per connection; shops that never finished setup have no public booking page.
+- No migration.
+
 ### 2026-11-30: cancel a sale, safer deletions, loyal-client finishing (batch 4)
 - **"Annuler la vente"** in Recettes (SPEC 4.23): `void_sale()` marks the sale refunded, removes its kridi, recalculates the client's totals and puts the visit back to "à encaisser"; refused if that kridi was already partly repaid. The payment screen's rollback now marks the sale refunded (it had no delete right, so the sale stayed).
 - **Deleting a barber or service** is refused while it has coming visits or loyal clients. Deleting a client also removes their coming loyal visits.
