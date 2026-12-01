@@ -66,7 +66,7 @@ export function HistoryFilters({ from, to, method, client, methods }: Props) {
         <label className="block text-xs font-medium text-gray-500 mb-1">{t('to')}</label>
         <DatePicker value={toVal} onChange={setToVal} className="w-36" />
       </div>
-      <div>
+      {methods.length > 0 && <div>
         <label className="block text-xs font-medium text-gray-500 mb-1">{t('allMethods')}</label>
         <select
           value={methodVal}
@@ -77,7 +77,7 @@ export function HistoryFilters({ from, to, method, client, methods }: Props) {
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>
-      </div>
+      </div>}
       <button
         onClick={apply}
         className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"

@@ -593,6 +593,7 @@ export function TodayView({
                         {a.status !== 'paid' && a.status !== 'cancelled' && a.status !== 'no_show' && (
                           <button type="button" onClick={() => closeVisit(a, 'charge')} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{T.charge}</button>
                         )}
+                        {canAct && <button type="button" onClick={() => setPostponeId(a.id)} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{fr.agenda.postpone.button}</button>}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'no_show')} className="min-h-[44px] px-4 rounded-lg text-sm text-gray-600">{T.noShow}</button>}
                         {canAct && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'cancelled')} className="min-h-[44px] px-4 rounded-lg text-sm text-red-600">{T.cancel}</button>}
                         {(a.status === 'no_show' || a.status === 'cancelled') && <button type="button" disabled={busy === a.id} onClick={() => void setStatus(a.id, 'confirmed')} className="min-h-[44px] px-4 rounded-lg border border-gray-300 text-sm font-semibold text-gray-800">{T.restore}</button>}
@@ -729,7 +730,7 @@ export function TodayView({
                       {[{ id: '', name: T.firstFree }, ...barbers].map((b) => (
                         <button key={b.id || 'any'} type="button" aria-pressed={wiBarber === b.id} onClick={() => setWiBarber(b.id)}
                           className={`min-h-[44px] rounded-full border px-4 text-sm font-medium ${wiBarber === b.id ? 'bg-[#0e0e0f] text-white border-[#0e0e0f]' : 'bg-white text-gray-700 border-gray-300'}`}>
-                          {b.name}
+                          {b.id ? shortName(b.name) : b.name}
                         </button>
                       ))}
                     </div>
@@ -756,7 +757,7 @@ export function TodayView({
 
                 <div className="mt-2 rounded-xl bg-gray-50 border border-gray-200 p-3 text-sm text-gray-800" aria-live="polite">
                   {!wiService ? T.chooseService
-                    : estimate ? (estimate.barber && barbers.length > 1 ? fmt(T.estimateWith, { time: formatMinutes(estimate.start), barber: barberName(estimate.barber) ?? '' }) : fmt(T.estimate, { time: formatMinutes(estimate.start) }))
+                    : estimate ? (estimate.barber && barbers.length > 1 ? fmt(T.estimateWith, { time: formatMinutes(estimate.start), barber: shortName(barberName(estimate.barber) ?? '') }) : fmt(T.estimate, { time: formatMinutes(estimate.start) }))
                       : T.noSlot}
                 </div>
                 {wiError && <p role="alert" className="mt-2 text-sm text-red-600">{wiError}</p>}

@@ -71,15 +71,10 @@ export default async function BookingPage(props: { searchParams: Promise<{ d?: s
     </>
   )
 
-  // Barbershop mode (docs/barbershop-mode/SPEC.md 4.3): day agenda on phones, the existing week
-  // calendar from md and up. Every other business type keeps the calendar exactly as it was.
+  // Barbershop mode (docs/barbershop-mode/SPEC.md 4.3): the same day/week agenda on phones and computers
+  // (the old calendar had no absences or loyal clients). Every other business type keeps the calendar exactly as it was.
   if (isBarbershopMode(business)) {
-    return (
-      <>
-        <div className="md:hidden"><BarberAgenda business={business} dayParam={d} viewParam={v} clientParam={client} /></div>
-        <div className="hidden md:block">{calendar}</div>
-      </>
-    )
+    return <BarberAgenda business={business} dayParam={d} viewParam={v} clientParam={client} />
   }
   return calendar
 }

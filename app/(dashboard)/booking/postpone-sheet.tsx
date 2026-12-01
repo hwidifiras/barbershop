@@ -4,6 +4,7 @@
 // same or another barber). The appointment keeps its client, services, price and length; only the start,
 // end and barber change. The database's slot check still prevents double booking.
 
+import { shortName } from '@/lib/barbershop-name'
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -155,7 +156,7 @@ export function PostponeSheet({ appt, ymdNow, timezone, hours, barbers, onClose,
             <div className="mt-4 text-xs font-medium text-gray-500">{P.barber}</div>
             <div className="mt-1 flex flex-wrap gap-2">
               {barbers.map((b) => (
-                <button key={b.id} type="button" aria-pressed={barberId === b.id} onClick={() => { setBarberId(b.id); setTime('') }} className={chip(barberId === b.id)}>{b.name}</button>
+                <button key={b.id} type="button" aria-pressed={barberId === b.id} onClick={() => { setBarberId(b.id); setTime('') }} className={chip(barberId === b.id)}>{shortName(b.name)}</button>
               ))}
             </div>
           </>
