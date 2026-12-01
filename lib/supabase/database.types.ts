@@ -174,6 +174,8 @@ export type Database = {
           avatar_url: string | null
           is_active: boolean
           days_off: number[]
+          access_login: string | null
+          access_rights: Json
           created_at: string
         }
         Insert: {
@@ -187,6 +189,8 @@ export type Database = {
           avatar_url?: string | null
           is_active?: boolean
           days_off?: number[]
+          access_login?: string | null
+          access_rights?: Json
           created_at?: string
         }
         Update: {
@@ -200,6 +204,8 @@ export type Database = {
           avatar_url?: string | null
           is_active?: boolean
           days_off?: number[]
+          access_login?: string | null
+          access_rights?: Json
           created_at?: string
         }
         Relationships: [
