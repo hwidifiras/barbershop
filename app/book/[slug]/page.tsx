@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import { createServiceClient } from '@/lib/supabase/service'
+import { defaultBarberId } from '@/lib/barbershop-default-barber'
 import { notFound } from 'next/navigation'
 import { PublicBookingForm } from './booking-form'
 import { getTelegramBotInfo } from '@/lib/telegram'
@@ -82,7 +83,7 @@ export default async function PublicBookingPage(props: {
   // Public data — brand_color included for warm/premium design
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate, fixed_slots, booking_opens_on, onboarding_completed')
+    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate, fixed_slots, booking_opens_on, booking_default_barber, onboarding_completed')
     .eq('slug', params.slug)
     .maybeSingle()
 
@@ -129,7 +130,7 @@ export default async function PublicBookingPage(props: {
         .order('name'),
       supabase
         .from('employees')
-        .select('id, name, avatar_url')
+        .select('id, name, avatar_url, created_at')
         .eq('business_id', business.id)
         .eq('is_active', true)
         .order('name'),
@@ -166,10 +167,15 @@ export default async function PublicBookingPage(props: {
         }}
         services={(bServices ?? []).map((sv) => ({ ...sv, kind: sv.kind === 'supplement' ? 'supplement' : 'main', includes: sv.includes ?? [] }))}
         offers={(bOffers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
-        barbers={bBarbers ?? []}
+        barbers={(() => {
+          // SPEC 4.27: the pre-selected barber comes first.
+          const first = defaultBarberId(business.booking_default_barber, bBarbers ?? [])
+          return [...(bBarbers ?? [])].sort((a, b) => Number(b.id === first) - Number(a.id === first))
+        })()}
         workingHours={bHours ?? []}
         accent={accent}
         initialBarberId={query.b ?? null}
+        defaultBarberId={defaultBarberId(business.booking_default_barber, bBarbers ?? [])}
         initialServiceId={query.s ?? null}
         floor={floor}
         slotDelays={delays}

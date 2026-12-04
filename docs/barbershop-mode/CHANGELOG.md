@@ -4,6 +4,10 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — Owner pre-selected on the booking page (SPEC 4.27)
+
+- The booking page selects the shop's first barber (the owner) by default, listed first; Settings lets the shop pick another barber or "Premier disponible". Migration 057.
+
 ## 2026-12-05 — One visit a week; online move requests approved by the shop (SPEC 4.26)
 
 - A known client with a coming visit within 7 days (before or after) can only ask to move it; the new time is held until the owner (or the barber, with the right) accepts or refuses. No answer: the shop's automatic choice (default accept after 2 h, in Settings).
