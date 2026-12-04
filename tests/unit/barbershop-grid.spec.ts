@@ -57,8 +57,12 @@ describe('overflow: coupe complet + soin = 75 min', () => {
     expect(checkGridStart(day, [visit('11:00', '11:45')], m('10:00'), 120)).toEqual({ ok: false, reason: 'taken' })
     expect(checkGridStart(day, [], m('10:00'), 120)).toMatchObject({ ok: true, overflows: false, blocksUntil: m('12:00') })
   })
-  it('cannot run past closing', () => {
-    expect(checkGridStart(day, [], m('18:00'), 75)).toEqual({ ok: false, reason: 'outside_hours' })
+  it('last hour: an overflowing combo may end up to 30 min after closing', () => {
+    expect(checkGridStart(day, [], m('18:00'), 75)).toMatchObject({ ok: true, overflows: true, blocksUntil: m('19:00') })
+    expect(gridSlots(day, [], 75).at(-1)).toBe('18:00')
+  })
+  it('a longer visit still cannot run past closing', () => {
+    expect(checkGridStart(day, [], m('18:00'), 120)).toEqual({ ok: false, reason: 'outside_hours' })
   })
 })
 
