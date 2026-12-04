@@ -9,13 +9,13 @@ import { useRouter } from 'next/navigation'
 import QRCode from 'qrcode'
 import { Check, Copy, Download, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { fr } from '@/lib/barbershop-fr'
+import { fr, fmt } from '@/lib/barbershop-fr'
 
 const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -63,6 +63,8 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
   const [fixedSlots, setFixedSlots] = useState(business.fixed_slots ?? false)
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
+  const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
+  const [moveMinutes, setMoveMinutes] = useState(business.move_auto_minutes ?? 120)
   const [mode, setMode] = useState(modeOn)
   const [barbers, setBarbers] = useState(initialBarbers)
   const [busy, setBusy] = useState<string | null>(null)
@@ -76,7 +78,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -257,6 +259,27 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
               <button type="button" disabled={busy === 'opens'} className="min-h-[44px] px-3 text-sm text-gray-600 underline"
                 onClick={async () => { if (await save({ booking_opens_on: null }, 'opens')) setOpensOn('') }}>{S.opensOnClear}</button>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* SPEC 4.26: one visit a week; a move asked online without an answer gets this choice after this delay. */}
+      {online && (
+        <div className="pt-4 mt-4 border-t border-gray-100">
+          <div className="text-sm font-medium text-gray-900">{S.moveAuto}</div>
+          <p className="text-xs text-gray-500 mt-0.5">{S.moveAutoHint}</p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <select value={moveAction} disabled={busy === 'move'} aria-label={S.moveAuto}
+              onChange={async (e) => { const v = e.target.value; if (await save({ move_auto_action: v }, 'move')) setMoveAction(v) }}
+              className="min-h-[44px] border border-gray-300 rounded-lg px-3 text-base bg-white">
+              <option value="accept">{S.moveAutoAccept}</option>
+              <option value="refuse">{S.moveAutoRefuse}</option>
+            </select>
+            <select value={moveMinutes} disabled={busy === 'move'} aria-label={S.moveAutoDelay}
+              onChange={async (e) => { const v = Number(e.target.value); if (await save({ move_auto_minutes: v }, 'move')) setMoveMinutes(v) }}
+              className="min-h-[44px] border border-gray-300 rounded-lg px-3 text-base bg-white">
+              {[30, 60, 120, 240, 720].map((m) => <option key={m} value={m}>{fmt(S.moveAutoAfter, { d: m < 60 ? `${m} min` : `${m / 60} h` })}</option>)}
+            </select>
           </div>
         </div>
       )}

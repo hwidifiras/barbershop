@@ -19,6 +19,8 @@ export interface FoundAppointment {
   startsAt: string; barber: string | null; delay?: { minutes: number; arriveAt: string } | null
   /** SPEC 4.17: today's line in front of this client (counts only). */
   queue?: { done: number; current: 'you' | 'other' | null; ahead: number } | null
+  /** SPEC 4.26: this time was asked as a move (waiting / accepted / refused). */
+  move?: 'requested' | 'accepted' | 'refused' | null
 }
 type Result = { key: string; appts: FoundAppointment[] | null; error: 'failed' | 'too_many' | null }
 
@@ -67,9 +69,14 @@ function List({ appts, timezone }: { appts: FoundAppointment[]; timezone: string
   return (
     <ul className={styles.apptList}>
       {appts.map((a) => (
-        <li key={a.startsAt}>
+        <li key={`${a.startsAt}-${a.move ?? ''}`}>
           <span className={styles.num}>{whenText(a.startsAt, timezone)}</span>
           {a.barber && <span className={styles.apptBarber}> {fmt(L.withBarber, { name: a.barber })}</span>}
+          {a.move && (
+            <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2, color: a.move === 'refused' ? '#b42318' : a.move === 'accepted' ? '#067647' : '#b54708' }}>
+              {a.move === 'requested' ? L.moveStateRequested : a.move === 'accepted' ? L.moveStateAccepted : L.moveStateRefused}
+            </div>
+          )}
           {a.delay && (
             <div className={styles.apptDelay} role="status">
               <Clock size={16} aria-hidden />

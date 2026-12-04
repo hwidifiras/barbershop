@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   const listedAfter = showDelay ? now - 3 * 60 * 60 * 1000 : now
   const { data: appts } = await supabase
     .from('appointments')
-    .select('id, starts_at, employee_id, employees(name)')
+    .select('id, starts_at, employee_id, move_state, employees(name)')
     .eq('business_id', businessId)
     .in('client_id', ids)
     .in('status', ['pending', 'confirmed'])
@@ -88,10 +88,23 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const appointments = (appts ?? []).map((a) => {
+  // SPEC 4.26: a move refused (or not answered in time) is still shown while its time is to come.
+  const { data: refused } = await supabase
+    .from('appointments')
+    .select('id, starts_at, employee_id, move_state, employees(name)')
+    .eq('business_id', businessId)
+    .in('client_id', ids)
+    .in('move_state', ['refused', 'auto_refused', 'expired'])
+    .gt('starts_at', new Date(now).toISOString())
+    .lt('starts_at', new Date(now + 7 * DAY_MS).toISOString())
+    .limit(2)
+
+  const moveOf = (s: string | null): 'requested' | 'accepted' | 'refused' | null =>
+    s === 'requested' ? 'requested' : s === 'accepted' || s === 'auto_accepted' ? 'accepted' : s ? 'refused' : null
+  const appointments = [...(appts ?? []), ...(refused ?? [])].map((a) => {
     const emp = a.employees as { name: string } | { name: string }[] | null
     const barber = Array.isArray(emp) ? emp[0]?.name : emp?.name
-    return { startsAt: a.starts_at as string, barber: barber ?? null, delay: delays.get(a.id) ?? null, queue: queues.get(a.id) ?? null }
-  })
+    return { startsAt: a.starts_at as string, barber: barber ?? null, delay: delays.get(a.id) ?? null, queue: queues.get(a.id) ?? null, move: moveOf(a.move_state) }
+  }).sort((x, y) => x.startsAt.localeCompare(y.startsAt))
   return NextResponse.json({ appointments }, { headers: { 'Cache-Control': 'no-store' } })
 }

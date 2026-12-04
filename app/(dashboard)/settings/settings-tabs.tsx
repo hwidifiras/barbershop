@@ -51,6 +51,8 @@ interface Business {
   show_public_queue?: boolean
   fixed_slots?: boolean
   booking_opens_on?: string | null
+  move_auto_action?: string
+  move_auto_minutes?: number
 }
 interface Service { id: string; name: string; description: string | null; price: number; duration_min: number; category: string | null; is_active: boolean; capacity: number; kind?: string; bookable_alone?: boolean; bookable_online?: boolean; includes?: string[]; exclusive_group?: string | null }
 interface Employee { id: string; name: string; role: string; email: string | null; phone: string | null; is_active: boolean; avatar_url?: string | null; days_off?: number[]; user_id?: string | null; access_login?: string | null; access_rights?: unknown }
@@ -460,7 +462,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
       <BarbershopShopCard
         key={`${section}-${active.map((e) => e.id).join()}`}
         section={section}
-        business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false, fixed_slots: initial.fixed_slots ?? false, booking_opens_on: initial.booking_opens_on ?? null }}
+        business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false, fixed_slots: initial.fixed_slots ?? false, booking_opens_on: initial.booking_opens_on ?? null, move_auto_action: initial.move_auto_action ?? 'accept', move_auto_minutes: initial.move_auto_minutes ?? 120 }}
         barbers={active.map((e) => ({ id: e.id, name: e.name, avatar_url: e.avatar_url ?? null, days_off: e.days_off ?? [] }))}
         modeOn={barbershop}
         onAvatarChange={(id, url) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, avatar_url: url } : e)))}

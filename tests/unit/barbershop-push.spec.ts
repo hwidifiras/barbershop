@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isIOSDevice, newBookingPayload, pushDayLabel, pushSupport, urlBase64ToUint8Array } from '@/lib/barbershop-push'
+import { isIOSDevice, moveRequestPayload, newBookingPayload, pushDayLabel, pushSupport, urlBase64ToUint8Array } from '@/lib/barbershop-push'
 
 const TZ = 'Africa/Tunis' // UTC+1, no daylight saving
 const now = new Date('2026-11-27T15:00:00Z') // Friday 16:00 in Tunis
@@ -65,5 +65,17 @@ describe('isIOSDevice', () => {
 describe('urlBase64ToUint8Array', () => {
   it('decodes base64url without padding', () => {
     expect(Array.from(urlBase64ToUint8Array('AQID_-8'))).toEqual([1, 2, 3, 255, 239])
+  })
+})
+
+describe('moveRequestPayload', () => {
+  it('names both times and opens the requests', () => {
+    const p = moveRequestPayload({ newAppointmentId: 'n1', clientName: 'Ali', oldStart: new Date('2026-12-10T13:00:00Z'), newStart: new Date('2026-12-12T10:00:00Z'), timezone: 'Africa/Tunis', now: new Date('2026-12-07T09:00:00Z') })
+    expect(p.title).toBe('Demande de déplacement')
+    expect(p.body).toContain('Ali')
+    expect(p.body).toContain('14:00 → ')
+    expect(p.body).toContain('11:00')
+    expect(p.url).toBe('/dashboard#deplacements')
+    expect(p.tag).toBe('move-n1')
   })
 })

@@ -2,6 +2,9 @@
 // shop's local day and hands it to the interactive TodayView. The standard dashboard is not touched.
 
 import { createClient } from '@/lib/supabase/server'
+import { loadMoveRequests } from '@/lib/barbershop-move'
+import { MoveRequests } from '@/components/barbershop/move-requests'
+import { decideMoveAsOwner } from './move-actions'
 import { addDaysYmd, dayRangeIso, localYmd } from '@/lib/barbershop-today'
 import { createServiceClient } from '@/lib/supabase/service'
 import { REMINDER_TYPE, remindable, reminderRef, type ReminderAppt } from '@/lib/barbershop-reminders'
@@ -30,7 +33,8 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const inventoryOn = (business.enabled_modules ?? []).includes('inventory')
 
   const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes, offRes, unpaidRes] = await Promise.all([
-    supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
+    // SPEC 4.26: a time held for a move request is not a visit yet (it is shown in the requests card).
+    supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).or('move_state.is.null,move_state.neq.requested').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', business.id),
@@ -59,7 +63,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const { data: tomorrowRows } = await supabase
     .from('appointments')
     .select('id, starts_at, status, employee_id, items_summary, clients(name, phone), services(name)')
-    .eq('business_id', business.id).gte('starts_at', next.from).lt('starts_at', next.to)
+    .eq('business_id', business.id).or('move_state.is.null,move_state.neq.requested').gte('starts_at', next.from).lt('starts_at', next.to)
   const reminders = remindable((tomorrowRows ?? []) as unknown as ReminderAppt[])
   const refs = new Map(reminders.map((a) => [reminderRef(a.id, a.starts_at), a.id]))
   // notification_log is readable by the server only; limited to this shop and these bookings.
@@ -84,7 +88,17 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const bookedDays = new Set((bookedRows ?? []).map((a) => `${a.client_id}|${localYmd(new Date(a.starts_at), tz)}`))
   const toReplace = skips.filter((k) => !bookedDays.has(`${k.r.client_id}|${k.date}`)).length
 
+  // SPEC 4.26: move requests waiting for the owner's answer, above the day.
+  const moves = await loadMoveRequests(business.id)
+  const autoAction = (business as { move_auto_action?: string }).move_auto_action === 'refuse' ? 'refuse' : 'accept'
+
   return (
+    <>
+    {moves.length > 0 && (
+      <div className="px-4 pt-4 max-w-3xl mx-auto">
+        <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} />
+      </div>
+    )}
     <TodayView
       business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}
       ymd={ymd}
@@ -105,5 +119,6 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       toReplace={toReplace}
       unpaid={(unpaidRes.data ?? []) as unknown as TodayAppointment[]}
     />
+    </>
   )
 }

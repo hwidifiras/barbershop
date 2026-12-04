@@ -89,3 +89,23 @@ export function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
   return out
 }
+
+/** SPEC 4.26: "Demande de déplacement" — Ahmed / jeudi 10 déc. 14:00 → samedi 12 déc. 11:00 · Accepter ou refuser. */
+export function moveRequestPayload(b: {
+  newAppointmentId: string
+  clientName: string | null
+  oldStart: Date
+  newStart: Date
+  timezone: string
+  now?: Date
+}): PushPayload {
+  const now = b.now ?? new Date()
+  const time = (d: Date) => new Intl.DateTimeFormat('fr-FR', { timeZone: b.timezone, hour: '2-digit', minute: '2-digit', hour12: false }).format(d)
+  const label = (d: Date) => `${pushDayLabel(d, now, b.timezone)} ${time(d)}`
+  return {
+    title: 'Demande de déplacement',
+    body: `${b.clientName?.trim() || 'Un client'}\n${label(b.oldStart)} → ${label(b.newStart)} · Accepter ou refuser`,
+    url: '/dashboard#deplacements',
+    tag: `move-${b.newAppointmentId}`,
+  }
+}

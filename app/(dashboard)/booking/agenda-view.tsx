@@ -31,6 +31,8 @@ export interface AgendaAppointment {
   id: string; starts_at: string; ends_at: string; status: string; price: number | null
   items_summary: string | null; notes: string | null; source: string | null
   recurring_id?: string | null; occurrence_date?: string | null
+  /** SPEC 4.26: 'requested' = a time held for a client's move request, not a booking yet. */
+  move_state?: string | null
   employee_id: string | null; service_id: string | null; client_id: string | null
   clients: { id: string; name: string; phone: string | null } | null
   services: { id: string; name: string } | null
@@ -395,7 +397,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
                       <div className="text-[11px] text-gray-400 tabular-nums">{timeOf(a.ends_at)}</div>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.recurring_id && <span className="ml-2 text-xs font-semibold text-gray-500">🔁 {fr.recurring.badge}</span>}{a.client_id && owed[a.client_id] > 0 && <span className="ml-2 text-xs font-bold text-orange-600">{fmt(fr.kridi.owes, { amount: money(owed[a.client_id]) })}</span>}</div>
+                      <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.move_state === 'requested' && <span className="ml-2 text-xs font-bold text-amber-700">⇄ {fr.moves.badge}</span>}{a.recurring_id && <span className="ml-2 text-xs font-semibold text-gray-500">🔁 {fr.recurring.badge}</span>}{a.client_id && owed[a.client_id] > 0 && <span className="ml-2 text-xs font-bold text-orange-600">{fmt(fr.kridi.owes, { amount: money(owed[a.client_id]) })}</span>}</div>
                       <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
                     </div>
                     <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
@@ -490,6 +492,9 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
               </div>
             )}
 
+            {opened.move_state === 'requested' ? (
+              <a href="/dashboard#deplacements" className="block rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-semibold text-amber-900">{fr.moves.heldNotice}</a>
+            ) : (
             <div className="space-y-2">
               {['pending', 'confirmed'].includes(opened.status) && (
                 <button type="button" disabled={busy} onClick={() => closeVisit(opened, 'finish')}
@@ -523,6 +528,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
       )}

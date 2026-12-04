@@ -54,6 +54,8 @@ export type Database = {
           show_public_queue: boolean
           fixed_slots: boolean
           booking_opens_on: string | null
+          move_auto_action: string
+          move_auto_minutes: number
           notification_language: string | null
           enabled_modules: string[] | null
           created_at: string
@@ -103,6 +105,8 @@ export type Database = {
           show_public_queue?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
+          move_auto_action?: string
+          move_auto_minutes?: number
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -152,6 +156,8 @@ export type Database = {
           show_public_queue?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
+          move_auto_action?: string
+          move_auto_minutes?: number
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -363,6 +369,9 @@ export type Database = {
           items_summary: string | null
           closed_at: string | null
           blocks_until: string | null
+          move_of: string | null
+          move_state: string | null
+          move_due_at: string | null
           recurring_id: string | null
           occurrence_date: string | null
           created_at: string
@@ -384,6 +393,9 @@ export type Database = {
           items_summary?: string | null
           closed_at?: string | null
           blocks_until?: string | null
+          move_of?: string | null
+          move_state?: string | null
+          move_due_at?: string | null
           recurring_id?: string | null
           occurrence_date?: string | null
           created_at?: string
@@ -405,6 +417,9 @@ export type Database = {
           items_summary?: string | null
           closed_at?: string | null
           blocks_until?: string | null
+          move_of?: string | null
+          move_state?: string | null
+          move_due_at?: string | null
           recurring_id?: string | null
           occurrence_date?: string | null
           created_at?: string
@@ -1000,6 +1015,10 @@ export type Database = {
       }
       void_sale: {
         Args: { p_transaction_id: string }
+        Returns: string
+      }
+      decide_move: {
+        Args: { p_new_id: string; p_accept: boolean; p_state: string }
         Returns: string
       }
       generate_recurring_bookings: {
