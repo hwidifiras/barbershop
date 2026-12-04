@@ -15,7 +15,7 @@ import { isBarbershopMode } from '@/lib/vertical'
 import { normalizePhone } from '@/lib/phone'
 import { resolveBooking, type ResolvedBooking } from '@/lib/barbershop-cart'
 import { computeEffectiveHours, checkSlotWithinHours, dayOfWeekFromDateString } from '@/lib/booking-availability'
-import { checkGridStart, SLOT_MIN } from '@/lib/barbershop-grid'
+import { checkGridStart, OVERFLOW_MAX_MIN, SLOT_MIN } from '@/lib/barbershop-grid'
 import { minutesInTimezone } from '@/lib/barbershop-slots'
 
 function sanitize(s: string): string {
@@ -178,7 +178,10 @@ export async function POST(req: NextRequest) {
   const effectiveHours = computeEffectiveHours(businessHours ?? [])
   const dow = dayOfWeekFromDateString(date)
   const dayHours = effectiveHours.find((h) => h.day_of_week === dow)
-  const slotCheck = checkSlotWithinHours(dayHours, time, totalDuration)
+  // Fixed slots (SPEC 4.21): an overflowing visit (coupe + soin) only needs its own hour inside opening hours,
+  // so the last hour stays bookable; the grid check below decides the rest.
+  const gridOverflow = isBarbershopMode(biz) && !!biz?.fixed_slots && totalDuration > SLOT_MIN && totalDuration <= SLOT_MIN + OVERFLOW_MAX_MIN
+  const slotCheck = checkSlotWithinHours(dayHours, time, gridOverflow ? SLOT_MIN : totalDuration)
 
   if (!slotCheck.ok) {
     // Logged so a refused booking can be explained (e.g. hours changed while the page was open).

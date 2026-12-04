@@ -7,6 +7,7 @@
 // - Overflow: a visit longer than the slot by at most 30 min (coupe complet + soin = 75) keeps ONE slot;
 //   the next client waits (the delay estimate tells them). It only blocks its own slot (`blocks_until`).
 //   Never two overflows in a row. Longer visits need the whole time free (several slots).
+//   The last hour works the same: an overflowing visit there may end after closing (by at most 30 min).
 // - The barber's own bookings stay free (any time); they are read here with their real times.
 
 export const SLOT_MIN = 60
@@ -45,7 +46,7 @@ export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, du
   const overflows = !express && duration > slot && duration <= slot + OVERFLOW_MAX_MIN
   // What this visit holds: its own slot when it overflows, else its real length.
   const holdEnd = overflows ? start + slot : start + duration
-  if (start + duration > day.close) return { ok: false, reason: 'outside_hours' }
+  if (holdEnd > day.close) return { ok: false, reason: 'outside_hours' }
   if (day.breakStart != null && day.breakEnd != null && overlaps(start, holdEnd, { start: day.breakStart, end: day.breakEnd })) {
     return { ok: false, reason: 'break' }
   }
