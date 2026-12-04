@@ -31,7 +31,7 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
   const [visitsRes, servicesRes] = await Promise.all([
     db.from('appointments')
       .select('id, starts_at, ends_at, status, price, items_summary, client_id, clients(name, phone), services(name)')
-      .eq('business_id', business.id).eq('employee_id', employeeId).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
+      .eq('business_id', business.id).eq('employee_id', employeeId).or('move_state.is.null,move_state.neq.requested').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     db.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
   ])
 

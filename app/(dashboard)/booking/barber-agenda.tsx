@@ -12,7 +12,7 @@ interface BusinessRow {
 }
 
 const SELECT =
-  'id, starts_at, ends_at, status, price, items_summary, notes, source, recurring_id, occurrence_date, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
+  'id, starts_at, ends_at, status, price, items_summary, notes, source, recurring_id, occurrence_date, move_state, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
 
 export async function BarberAgenda({ business, dayParam, viewParam, clientParam }: { business: BusinessRow; dayParam?: string; viewParam?: string; clientParam?: string }) {
   const supabase = await createClient()

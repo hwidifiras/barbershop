@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isBarbershopMode } from '@/lib/vertical'
 import { sendPushToBusiness, pushConfigured } from '@/lib/push'
+import { settleDueMoves } from '@/lib/barbershop-move'
 import { NUDGE_GAP_MIN, NUDGE_MAX_AGE_MIN, NEXT_CLIENT_WITHIN_MIN, nudgePayload, pickNudge, type NudgeAppt } from '@/lib/barbershop-nudge'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +21,15 @@ async function run(req: NextRequest) {
   if (!process.env.NUDGE_CRON_SECRET || secret !== process.env.NUDGE_CRON_SECRET) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
-  if (!pushConfigured()) return NextResponse.json({ sent: 0, reason: 'push_not_configured' })
+  // SPEC 4.26: move requests without an answer get the shop's automatic choice (runs even without push).
+  const moves = await settleDueMoves(async (businessId, employeeId, t) => {
+    if (!pushConfigured()) return
+    const url = '/booking'
+    await sendPushToBusiness(businessId, { title: t.title, body: t.body, tag: t.tag, url }, { employeeId })
+  }).catch((e) => { console.error('[nudge] settle moves:', e instanceof Error ? e.message : e); return 0 })
+  if (moves) console.log('[nudge] moves settled:', moves)
+
+  if (!pushConfigured()) return NextResponse.json({ sent: 0, moves, reason: 'push_not_configured' })
 
   const db = createServiceClient()
   const now = Date.now()

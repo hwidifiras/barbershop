@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — One visit a week; online move requests approved by the shop (SPEC 4.26)
+
+- A known client with a coming visit within 7 days (before or after) can only ask to move it; the new time is held until the owner (or the barber, with the right) accepts or refuses. No answer: the shop's automatic choice (default accept after 2 h, in Settings).
+- Same main service within 7 days of a done visit is refused online (call the salon); another service is fine.
+- "Mon rendez-vous" shows the request state. Migration 056 (`move_of`, `move_state`, `move_due_at`, `move_auto_action`, `move_auto_minutes`, `decide_move()`).
+
 ## 2026-12-05 — Fixed slots: last hour bookable for coupe + soin (SPEC 4.21)
 
 - The last hour (e.g. 19:00 when closing at 20:00) is offered for an overflowing combo (up to 30 min past closing), like every other hour. Longer visits still must end by closing.

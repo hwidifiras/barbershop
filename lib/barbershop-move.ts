@@ -54,3 +54,34 @@ export async function barberMaySettle(businessId: string, employeeId: string, ne
   const list = await loadMoveRequests(businessId, employeeId)
   return list.some((r) => r.id === newId)
 }
+
+/**
+ * Settle the requests whose time is up with each shop's automatic choice (called every 5 min by the cron).
+ * A request whose new time has already passed is 'expired' (the old visit stays). The barbers are told.
+ */
+export async function settleDueMoves(notify: (businessId: string, employeeId: string | null, text: { title: string; body: string; tag: string }) => Promise<void>): Promise<number> {
+  const db = createServiceClient()
+  const now = new Date()
+  const { data: due } = await db.from('appointments')
+    .select('id, business_id, employee_id, starts_at, clients(name), businesses(move_auto_action, timezone)')
+    .eq('move_state', 'requested').eq('status', 'pending')
+    .lte('move_due_at', now.toISOString()).limit(50)
+  let n = 0
+  for (const r of due ?? []) {
+    const biz = (Array.isArray(r.businesses) ? r.businesses[0] : r.businesses) as { move_auto_action: string; timezone: string | null } | null
+    const expired = new Date(r.starts_at) < now
+    const accept = !expired && biz?.move_auto_action !== 'refuse'
+    const state = expired ? 'expired' : accept ? 'auto_accepted' : 'auto_refused'
+    const { data } = await db.rpc('decide_move', { p_new_id: r.id, p_accept: accept, p_state: state })
+    if (data !== 'ok') continue
+    n++
+    const client = (Array.isArray(r.clients) ? r.clients[0] : r.clients) as { name: string } | null
+    const when = new Intl.DateTimeFormat('fr-FR', { timeZone: biz?.timezone ?? 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(r.starts_at))
+    await notify(r.business_id, r.employee_id, {
+      title: accept ? 'Déplacement accepté automatiquement' : 'Déplacement refusé automatiquement',
+      body: `${client?.name?.trim() || 'Un client'} · ${when}`,
+      tag: `move-${r.id}`,
+    })
+  }
+  return n
+}

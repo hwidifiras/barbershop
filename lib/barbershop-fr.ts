@@ -244,6 +244,8 @@ export const fr = {
   // Loyal clients: a visit that repeats (SPEC 4.22).
   moves: {
     title: 'Demandes de déplacement ({n})',
+    badge: 'Demande',
+    heldNotice: "Horaire demandé par le client pour déplacer son rendez-vous. Acceptez ou refusez dans Aujourd'hui →",
     client: 'Client',
     to: 'vers',
     accept: 'Accepter',
@@ -605,6 +607,12 @@ export const fr = {
     opensOn: 'Réservations en ligne à partir du',
     opensOnHint: "Pour annoncer l'ouverture : avant cette date, la page de réservation l'affiche et ne propose que les jours à partir de cette date. Laissez vide pour réserver dès maintenant. Vos réservations dans l'Agenda ne sont pas concernées.",
     opensOnClear: 'Effacer',
+    moveAuto: 'Demandes de déplacement sans réponse',
+    moveAutoHint: "Une seule visite par semaine en ligne : un client qui a déjà un rendez-vous dans les 7 jours peut seulement demander à le déplacer. Vous acceptez ou refusez (Aujourd'hui). Sans réponse, ce choix s'applique.",
+    moveAutoAccept: 'Accepter',
+    moveAutoRefuse: 'Refuser',
+    moveAutoDelay: 'Délai',
+    moveAutoAfter: 'après {d}',
     fixedSlots: 'Créneaux fixes toutes les heures',
     fixedSlotsHint: "En ligne, les clients réservent à l'heure pile (10:00, 11:00…) : chaque heure garde la place d'une coupe complète. Une barbe ou un brushing seul (15 min) se réserve à x:45. Une coupe + soin peut déborder sur l'heure suivante (le client suivant voit le retard). Vos propres réservations restent libres.",
     publicQueue: 'Afficher « En ce moment au salon » sur la page de réservation',

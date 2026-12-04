@@ -33,7 +33,8 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const inventoryOn = (business.enabled_modules ?? []).includes('inventory')
 
   const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes, offRes, unpaidRes] = await Promise.all([
-    supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
+    // SPEC 4.26: a time held for a move request is not a visit yet (it is shown in the requests card).
+    supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).or('move_state.is.null,move_state.neq.requested').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', business.id),
@@ -62,7 +63,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const { data: tomorrowRows } = await supabase
     .from('appointments')
     .select('id, starts_at, status, employee_id, items_summary, clients(name, phone), services(name)')
-    .eq('business_id', business.id).gte('starts_at', next.from).lt('starts_at', next.to)
+    .eq('business_id', business.id).or('move_state.is.null,move_state.neq.requested').gte('starts_at', next.from).lt('starts_at', next.to)
   const reminders = remindable((tomorrowRows ?? []) as unknown as ReminderAppt[])
   const refs = new Map(reminders.map((a) => [reminderRef(a.id, a.starts_at), a.id]))
   // notification_log is readable by the server only; limited to this shop and these bookings.
