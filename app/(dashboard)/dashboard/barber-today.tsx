@@ -2,6 +2,9 @@
 // shop's local day and hands it to the interactive TodayView. The standard dashboard is not touched.
 
 import { createClient } from '@/lib/supabase/server'
+import { loadMoveRequests } from '@/lib/barbershop-move'
+import { MoveRequests } from '@/components/barbershop/move-requests'
+import { decideMoveAsOwner } from './move-actions'
 import { addDaysYmd, dayRangeIso, localYmd } from '@/lib/barbershop-today'
 import { createServiceClient } from '@/lib/supabase/service'
 import { REMINDER_TYPE, remindable, reminderRef, type ReminderAppt } from '@/lib/barbershop-reminders'
@@ -84,7 +87,17 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const bookedDays = new Set((bookedRows ?? []).map((a) => `${a.client_id}|${localYmd(new Date(a.starts_at), tz)}`))
   const toReplace = skips.filter((k) => !bookedDays.has(`${k.r.client_id}|${k.date}`)).length
 
+  // SPEC 4.26: move requests waiting for the owner's answer, above the day.
+  const moves = await loadMoveRequests(business.id)
+  const autoAction = (business as { move_auto_action?: string }).move_auto_action === 'refuse' ? 'refuse' : 'accept'
+
   return (
+    <>
+    {moves.length > 0 && (
+      <div className="px-4 pt-4 max-w-3xl mx-auto">
+        <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} />
+      </div>
+    )}
     <TodayView
       business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}
       ymd={ymd}
@@ -105,5 +118,6 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       toReplace={toReplace}
       unpaid={(unpaidRes.data ?? []) as unknown as TodayAppointment[]}
     />
+    </>
   )
 }

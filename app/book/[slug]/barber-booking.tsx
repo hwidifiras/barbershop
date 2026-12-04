@@ -270,7 +270,12 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
 
   useEffect(() => { window.scrollTo({ top: 0 }) }, [step])
 
-  async function submit() {
+  // SPEC 4.26: a coming visit within 7 days → the client may only ask to move it.
+  const [moveAsk, setMoveAsk] = useState<{ id: string; startsAt: string; barber: string | null } | null>(null)
+  const [moveRequested, setMoveRequested] = useState<string | null>(null) // old visit's start, once asked
+  const visitLabel = (iso: string) => new Intl.DateTimeFormat('fr-FR', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+
+  async function submit(moveOf: string | null = null) {
     if (!service || !date || !time) return
     const name = contact.name.trim()
     const phone = contact.phone.trim()
@@ -308,13 +313,20 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         body: JSON.stringify({
           businessId: business.id, serviceId: service.id, employeeId,
           extraServiceIds: extras, offerId: offer?.id ?? null,
-          date, time, name, phone, email: null,
+          date, time, name, phone, email: null, moveOf,
         }),
       })
       if (res.status === 409) {
         const body = await res.json().catch(() => null)
         setSaving(false)
         if (body?.error === 'no_staff_available') { setError(L.errorNoStaff); return }
+        const shopCall = business.phone ? fmt(L.weekCall, { phone: business.phone }) : ''
+        if (body?.error === 'existing_appointment' && body.existing) { setMoveAsk(body.existing); return }
+        if (body?.error === 'move_pending') { setError(`${L.weekPending} ${shopCall}`.trim()); return }
+        if (body?.error === 'move_too_late') { setError(`${L.weekTooLate} ${shopCall}`.trim()); return }
+        if (body?.error === 'same_service_recently') {
+          setError(`${fmt(L.weekSameService, { date: visitLabel(body.existing?.startsAt ?? '') })} ${shopCall}`.trim()); return
+        }
         setError(L.errorSlotTaken); setStep('time'); setTime('')
         void pickDate(date)
         return
@@ -353,6 +365,9 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
       if (res.status === 403) { setSaving(false); setError(L.errorClosedOnline); return }
       if (!res.ok) throw new Error(String(res.status))
       try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })) } catch { /* ignore */ }
+      const ok = await res.json().catch(() => null)
+      setMoveRequested(ok?.moveRequested && moveAsk ? moveAsk.startsAt : null)
+      setMoveAsk(null)
       setSaving(false); setStep('done')
     } catch {
       setSaving(false); setError(L.errorGeneric)
@@ -362,6 +377,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   function reset() {
     ++req.current
     setService(null); setExtras([]); setOffer(null); setStep('pick'); setDate(''); setTime(''); setSlots([]); setNext(null)
+    setMoveAsk(null); setMoveRequested(null)
   }
 
   // ── derived view data ─────────────────────────────────────────────────────
@@ -689,15 +705,15 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         {step === 'done' && service && (
           <div className={styles.done}>
             <div className={styles.check}><Check size={36} strokeWidth={3} /></div>
-            <h2 className={`${styles.h2} ${styles.display}`} style={{ marginTop: 0 }}>{L.doneTitle}</h2>
-            <p className={styles.muted}>{L.doneSubtitle}</p>
+            <h2 className={`${styles.h2} ${styles.display}`} style={{ marginTop: 0 }}>{moveRequested ? L.moveDoneTitle : L.doneTitle}</h2>
+            <p className={styles.muted}>{moveRequested ? fmt(L.moveDoneSubtitle, { date: visitLabel(moveRequested) }) : L.doneSubtitle}</p>
             <div style={{ textAlign: 'left' }}>{summaryRows}</div>
             <p className={styles.muted}>{L.payAtShop}</p>
             <div className={styles.actions}>
-              <a className={styles.btn} target="_blank" rel="noopener noreferrer"
+              {!moveRequested && <a className={styles.btn} target="_blank" rel="noopener noreferrer"
                 href={buildGCalUrl({ businessName: business.name, serviceName: selection.summary, employeeName: barber?.name, date, time, durationMin: selection.totalDuration, timezone: business.timezone, address: business.address })}>
                 <CalendarPlus size={18} /> {L.addToCalendar}
-              </a>
+              </a>}
               {business.address && (
                 <a className={`${styles.btn} ${styles.btnGhost}`} target="_blank" rel="noopener noreferrer"
                   href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(business.address)}`}>
@@ -718,6 +734,26 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
           </div>
         )}
       </main>
+
+      {/* SPEC 4.26: one visit a week — the only choice is to ask the salon to move the coming visit. */}
+      {moveAsk && (
+        <div role="dialog" aria-modal="true" aria-labelledby="bb-move-title"
+          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+          <div style={{ background: '#fff', color: '#111', width: '100%', maxWidth: 480, borderRadius: '16px 16px 0 0', padding: '20px 16px calc(20px + env(safe-area-inset-bottom))' }}>
+            <h2 id="bb-move-title" className={styles.display} style={{ fontSize: 20, margin: '0 0 8px' }}>{L.moveTitle}</h2>
+            <p style={{ margin: '0 0 6px', lineHeight: 1.45 }}>
+              {fmt(L.moveExisting, { date: visitLabel(moveAsk.startsAt) })}{moveAsk.barber ? ` ${fmt(L.moveWith, { barber: moveAsk.barber })}` : ''}.
+            </p>
+            <p style={{ margin: '0 0 16px', lineHeight: 1.45, color: '#555', fontSize: 14 }}>{L.moveRule}</p>
+            <div className={styles.actions}>
+              <button className={styles.btn} disabled={saving} onClick={() => void submit(moveAsk.id)}>
+                {saving ? <Loader2 size={18} className="animate-spin" /> : null} {fmt(L.moveAskButton, { date: date && time ? `${frDate(date, { weekday: 'long', day: 'numeric', month: 'long' })} ${time}` : '' })}
+              </button>
+              <button className={`${styles.btn} ${styles.btnGhost}`} disabled={saving} onClick={() => { setMoveAsk(null); reset() }}>{L.moveKeep}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className={styles.footer}>{L.poweredBy} H J&apos;aime</footer>
     </div>

@@ -15,6 +15,7 @@ import { checkSlotWithinHours, computeEffectiveHours, dayOfWeekFromDateString } 
 import { minutesInTimezone } from '@/lib/barbershop-slots'
 import { dayRangeIso, localYmd, nextFreeStart, zonedDateTime } from '@/lib/barbershop-today'
 import { absenceBusy, absenceRange, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
+import { barberMaySettle } from '@/lib/barbershop-move'
 
 export type ActionResult = { ok: true } | { ok: false; error: 'not_allowed' | 'taken' | 'closed' | 'no_slot' | 'invalid' | 'already' | 'failed' }
 
@@ -242,4 +243,15 @@ export async function deleteOwnAbsence(id: string): Promise<ActionResult> {
   const { error } = await createServiceClient().from('time_off').delete()
     .eq('id', id).eq('business_id', a.business.id).eq('employee_id', a.employeeId)
   return error ? no('failed') : done()
+}
+
+/** SPEC 4.26: a barber with "manage bookings" settles a move request about one of his own visits. */
+export async function decideMoveAsBarber(id: string, accept: boolean): Promise<ActionResult> {
+  const a = await actor()
+  if (!a || !a.rights.manage_bookings || !uuid.safeParse(id).success) return no('not_allowed')
+  if (!(await barberMaySettle(a.business.id, a.employeeId, id))) return no('not_allowed')
+  const { data, error } = await createServiceClient().rpc('decide_move', { p_new_id: id, p_accept: accept, p_state: accept ? 'accepted' : 'refused' })
+  if (error) return no('failed')
+  if (data === 'already') return no('already')
+  return data === 'ok' ? done() : no('failed')
 }

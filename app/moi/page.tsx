@@ -1,6 +1,9 @@
 // The barber's own screen (docs/barbershop-mode/SPEC.md 4.24): his visits, and what the owner allowed.
 // Data is read on the server with the service client, always filtered by his shop and his employee id.
 import { redirect } from 'next/navigation'
+import { loadMoveRequests } from '@/lib/barbershop-move'
+import { MoveRequests } from '@/components/barbershop/move-requests'
+import { decideMoveAsBarber } from './actions'
 import { getBarberActor } from '@/lib/barber-actor'
 import { createServiceClient } from '@/lib/supabase/service'
 import { accentFor } from '@/lib/barbershop-theme'
@@ -62,7 +65,17 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
         .gt('ends_at', new Date().toISOString()).order('starts_at')).data ?? []
     : []
 
+  // SPEC 4.26: move requests about his own visits, when the owner lets him manage bookings.
+  const moves = rights.manage_bookings ? await loadMoveRequests(business.id, employeeId) : []
+  const { data: shopMove } = await db.from('businesses').select('move_auto_action').eq('id', business.id).maybeSingle()
+
   return (
+    <>
+    {moves.length > 0 && (
+      <div className="px-4 pt-4 max-w-lg mx-auto">
+        <MoveRequests rows={moves} timezone={tz} autoAction={shopMove?.move_auto_action === 'refuse' ? 'refuse' : 'accept'} decide={decideMoveAsBarber} />
+      </div>
+    )}
     <BarberHome
       business={{ name: business.name, currency: business.currency, timezone: tz }}
       barberName={actor.name} rights={rights} accent={accentFor(business.brand_color)}
@@ -71,5 +84,6 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
       services={(servicesRes.data ?? []).map((s) => ({ ...s, price: Number(s.price), includes: s.includes ?? [] }))}
       owed={owed} takings={takings} absences={absences}
     />
+    </>
   )
 }
