@@ -15,7 +15,7 @@ const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -62,6 +62,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [showDelay, setShowDelay] = useState(business.show_delay_estimate ?? false)
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
   const [fixedSlots, setFixedSlots] = useState(business.fixed_slots ?? false)
+  const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [mode, setMode] = useState(modeOn)
   const [barbers, setBarbers] = useState(initialBarbers)
   const [busy, setBusy] = useState<string | null>(null)
@@ -75,7 +76,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -242,6 +243,23 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
           if (await save({ online_booking_enabled: v }, 'online')) setOnline(v)
         }} />
       </div>
+
+      {/* SPEC 4.25: online booking opens on a date (launch announcement). Empty = open now. */}
+      {online && (
+        <div className="pt-4 mt-4 border-t border-gray-100">
+          <div className="text-sm font-medium text-gray-900">{S.opensOn}</div>
+          <p className="text-xs text-gray-500 mt-0.5">{S.opensOnHint}</p>
+          <div className="mt-2 flex items-center gap-2">
+            <input type="date" value={opensOn} disabled={busy === 'opens'} aria-label={S.opensOn}
+              onChange={async (e) => { const v = e.target.value; if (await save({ booking_opens_on: v || null }, 'opens')) setOpensOn(v) }}
+              className="min-h-[44px] border border-gray-300 rounded-lg px-3 text-base bg-white" />
+            {opensOn && (
+              <button type="button" disabled={busy === 'opens'} className="min-h-[44px] px-3 text-sm text-gray-600 underline"
+                onClick={async () => { if (await save({ booking_opens_on: null }, 'opens')) setOpensOn('') }}>{S.opensOnClear}</button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* SPEC 4.16: clients see the estimated delay of their appointment today. Off by default. */}
       <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">

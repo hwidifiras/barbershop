@@ -50,6 +50,8 @@ interface Props {
   slotDelays?: { ymd: string; byBarber: Record<string, Checkpoint[] | null> } | null
   /** SPEC 4.21: online times on the hourly grid (+ x:45 for 15-min visits, soin overflow). */
   fixedSlots?: boolean
+  /** SPEC 4.25: online booking opens on this date (YYYY-MM-DD); earlier days are not offered. */
+  opensOn?: string | null
 }
 
 type Step = 'pick' | 'extras' | 'time' | 'contact' | 'done'
@@ -78,13 +80,15 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null, fixedSlots = false }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null, fixedSlots = false, opensOn = null }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const tz = business.timezone ?? 'UTC'
   const hours = computeEffectiveHours(workingHours)
   const today = todayIn(tz)
-  const dates = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(today, i))
+  const notOpenYet = !!opensOn && opensOn > today
+  const firstDay = notOpenYet ? (opensOn as string) : today
+  const dates = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(firstDay, i))
   const isOpenOn = (ymd: string) => hours.find((h) => h.day_of_week === dowOf(ymd))?.is_open ?? false
   const money = (n: number) => formatCurrency(n, business.currency, 'fr-FR')
 
@@ -449,6 +453,11 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         {/* ── Screen 1: barber + offers + service ────────────────────── */}
         {step === 'pick' && (
           <>
+            {notOpenYet && (
+              <div role="status" style={{ border: `2px solid ${accent}`, borderRadius: 12, padding: '12px 14px', marginBottom: 16, fontWeight: 600, lineHeight: 1.4 }}>
+                {fmt(L.opensOn, { date: frDate(firstDay, { weekday: 'long', day: 'numeric', month: 'long' }) })}
+              </div>
+            )}
             {floor && <ShopFloor barbers={floor.barbers} updatedAt={floor.updatedAt} />}
             {barbers.length > 1 && (
               <>

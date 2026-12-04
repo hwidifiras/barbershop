@@ -623,3 +623,11 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 | 2026-11-23 | **Phase 2 shell:** French is forced for the whole dashboard in barbershop mode (the shell switches the dashboard language once and the switcher is hidden). **En cours** is derived from time because no in-progress status exists. | 4.1, 4.2 |
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
+
+### 4.25 Online booking opening date
+
+Settings → "Réservations en ligne à partir du" (date, empty by default, shown only while online booking is on).
+While the date is in the future, the public booking page shows "Réservations en ligne à partir du lundi 7 décembre.
+Vous pouvez déjà choisir votre créneau." and its 14 days start on that date, so clients can book ahead for the
+opening. `/api/book` refuses earlier dates (`booking_not_open_yet`). The owner's Agenda is not affected. Once the
+date has passed the setting does nothing. Column `businesses.booking_opens_on` (migration 055).

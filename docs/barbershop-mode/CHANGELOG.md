@@ -4,6 +4,10 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-04 — Online booking opening date (SPEC 4.25)
+
+- Settings: "Réservations en ligne à partir du" date. Before it, the booking page announces the opening and only offers days from that date; the server refuses earlier dates. Migration 055 adds `businesses.booking_opens_on`.
+
 ## Entry template
 
 ```
