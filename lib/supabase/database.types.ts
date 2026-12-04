@@ -53,6 +53,7 @@ export type Database = {
           show_delay_estimate: boolean
           show_public_queue: boolean
           fixed_slots: boolean
+          booking_opens_on: string | null
           notification_language: string | null
           enabled_modules: string[] | null
           created_at: string
@@ -101,6 +102,7 @@ export type Database = {
           show_delay_estimate?: boolean
           show_public_queue?: boolean
           fixed_slots?: boolean
+          booking_opens_on?: string | null
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string
@@ -149,6 +151,7 @@ export type Database = {
           show_delay_estimate?: boolean
           show_public_queue?: boolean
           fixed_slots?: boolean
+          booking_opens_on?: string | null
           notification_language?: string | null
           enabled_modules?: string[] | null
           created_at?: string

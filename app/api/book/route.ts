@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle(),
     supabase
       .from('businesses')
-      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots')
+      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots, booking_opens_on')
       .eq('id', businessId)
       .maybeSingle(),
   ])
@@ -113,6 +113,14 @@ export async function POST(req: NextRequest) {
   if (isBarbershopMode(biz) && biz?.online_booking_enabled === false) {
     return NextResponse.json(
       { error: 'online_booking_disabled', message: 'Online booking is turned off for this business.' },
+      { status: 403 }
+    )
+  }
+
+  // SPEC 4.25: online booking opens on a date set by the shop; earlier dates are refused here too.
+  if (isBarbershopMode(biz) && biz?.booking_opens_on && date < biz.booking_opens_on) {
+    return NextResponse.json(
+      { error: 'booking_not_open_yet', message: `Online booking opens on ${biz.booking_opens_on}.` },
       { status: 403 }
     )
   }
