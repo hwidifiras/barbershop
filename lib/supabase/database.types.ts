@@ -54,6 +54,7 @@ export type Database = {
           show_public_queue: boolean
           fixed_slots: boolean
           booking_opens_on: string | null
+          booking_default_barber: string | null
           move_auto_action: string
           move_auto_minutes: number
           notification_language: string | null
@@ -105,6 +106,7 @@ export type Database = {
           show_public_queue?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
+          booking_default_barber?: string | null
           move_auto_action?: string
           move_auto_minutes?: number
           notification_language?: string | null
@@ -156,6 +158,7 @@ export type Database = {
           show_public_queue?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
+          booking_default_barber?: string | null
           move_auto_action?: string
           move_auto_minutes?: number
           notification_language?: string | null

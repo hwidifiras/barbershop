@@ -43,6 +43,8 @@ interface Props {
   workingHours: DayHours[]
   accent: string
   initialBarberId?: string | null
+  /** SPEC 4.27: pre-selected barber ('' = Premier disponible); a link with ?b= wins. */
+  defaultBarberId?: string
   initialServiceId?: string | null
   /** SPEC 4.17: public "En ce moment au salon" (null when the shop switch is off). */
   floor?: { barbers: FloorBarber[]; updatedAt: string } | null
@@ -80,7 +82,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, initialServiceId, floor, slotDelays = null, fixedSlots = false, opensOn = null }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, opensOn = null }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const tz = business.timezone ?? 'UTC'
@@ -95,7 +97,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   const allBarberIds = barbers.map((b) => b.id)
   const svcMap = new Map(services.map((s) => [s.id, s]))
 
-  const validBarber = barbers.some((b) => b.id === initialBarberId) ? (initialBarberId as string) : ''
+  const validBarber = barbers.some((b) => b.id === initialBarberId) ? (initialBarberId as string)
+    : barbers.length > 1 && barbers.some((b) => b.id === defaultBarberId) ? defaultBarberId : ''
   const [barberId, setBarberId] = useState<string>(validBarber)
   const [service, setService] = useState<Service | null>(null)
   const [extras, setExtras] = useState<string[]>([])

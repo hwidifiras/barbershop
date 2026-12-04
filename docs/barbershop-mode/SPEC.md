@@ -655,3 +655,10 @@ Without an answer, Settings → "Demandes de déplacement sans réponse" applies
 later than the earlier of the two visits). The 5-minute cron (`barber-nudge`) applies it and tells the barbers. A
 request whose new time already passed is "expired" (old visit stays). The client sees the state with
 "Mon rendez-vous": en attente / accepté / refusé (his initial visit stays). Migration 056.
+
+### 4.27 Barber pre-selected on the booking page
+
+With 2+ barbers, the booking page opens with one barber already selected instead of "Premier disponible":
+by default the shop's first barber (created at sign-up: the owner), shown first in the list. Settings →
+"Barbier sélectionné sur la page de réservation": Le patron (default) / a barber / Premier disponible. A link with
+`?b=` (a barber's own link) still wins. Column `businesses.booking_default_barber` (migration 057).

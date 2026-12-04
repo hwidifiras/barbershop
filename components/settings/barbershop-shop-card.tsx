@@ -15,7 +15,7 @@ const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -65,6 +65,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
   const [moveMinutes, setMoveMinutes] = useState(business.move_auto_minutes ?? 120)
+  const [defaultBarber, setDefaultBarber] = useState(business.booking_default_barber ?? '')
   const [mode, setMode] = useState(modeOn)
   const [barbers, setBarbers] = useState(initialBarbers)
   const [busy, setBusy] = useState<string | null>(null)
@@ -78,7 +79,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -260,6 +261,21 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
                 onClick={async () => { if (await save({ booking_opens_on: null }, 'opens')) setOpensOn('') }}>{S.opensOnClear}</button>
             )}
           </div>
+        </div>
+      )}
+
+      {/* SPEC 4.27: barber pre-selected on the booking page (default: the first barber, the owner). */}
+      {online && barbers.length > 1 && (
+        <div className="pt-4 mt-4 border-t border-gray-100">
+          <div className="text-sm font-medium text-gray-900">{S.defaultBarber}</div>
+          <p className="text-xs text-gray-500 mt-0.5">{S.defaultBarberHint}</p>
+          <select value={defaultBarber} disabled={busy === 'defbarber'} aria-label={S.defaultBarber}
+            onChange={async (e) => { const v = e.target.value; if (await save({ booking_default_barber: v || null }, 'defbarber')) setDefaultBarber(v) }}
+            className="mt-2 w-full min-h-[44px] border border-gray-300 rounded-lg px-3 text-base bg-white">
+            <option value="">{S.defaultBarberOwner}</option>
+            {barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            <option value="any">{S.defaultBarberAny}</option>
+          </select>
         </div>
       )}
 
