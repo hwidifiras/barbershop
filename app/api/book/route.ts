@@ -6,7 +6,8 @@
 
 import { NextRequest, NextResponse, after } from 'next/server'
 import { sendPushToBusiness } from '@/lib/push'
-import { newBookingPayload } from '@/lib/barbershop-push'
+import { moveRequestPayload, newBookingPayload } from '@/lib/barbershop-push'
+import { moveDueAt, moveTooLate, weekRule, WEEK_MS } from '@/lib/barbershop-week-rule'
 import { z } from 'zod'
 import DOMPurify from 'isomorphic-dompurify'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -54,6 +55,8 @@ const BookingSchema = z.object({
   name:       z.string().min(1).max(100),
   phone:      z.string().max(30).optional().nullable(),
   email:      z.string().email().optional().nullable().or(z.literal('')),
+  // SPEC 4.26: the client chose "ask to move" for this coming visit of his (barbershop mode only).
+  moveOf:     z.string().uuid().nullable().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -79,7 +82,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const { businessId, serviceId, employeeId, date, time, phone, email } = parsed.data
+  const { businessId, serviceId, employeeId, date, time, phone, email, moveOf } = parsed.data
   const name = sanitize(parsed.data.name)
 
   if (!phone && !email) {
@@ -102,7 +105,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle(),
     supabase
       .from('businesses')
-      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots, booking_opens_on')
+      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots, booking_opens_on, phone, move_auto_minutes')
       .eq('id', businessId)
       .maybeSingle(),
   ])
@@ -315,6 +318,41 @@ export async function POST(req: NextRequest) {
   const startsAt = parseDateTimeInTz(date, time, timezone)
   const endsAt   = new Date(startsAt.getTime() + totalDuration * 60_000)
 
+  // SPEC 4.26: one visit a week. A known client with a coming visit within 7 days may only ask to move it;
+  // the same service again within 7 days of a done visit is refused (call the salon).
+  let move: { oldId: string; oldStart: Date; oldEmployeeId: string | null; dueAt: Date } | null = null
+  if (barbershop && clientId) {
+    const { data: prior } = await supabase
+      .from('appointments')
+      .select('id, starts_at, status, service_id, move_state, employee_id, employees(name)')
+      .eq('business_id', businessId).eq('client_id', clientId)
+      .neq('status', 'cancelled')
+      .gt('starts_at', new Date(startsAt.getTime() - WEEK_MS).toISOString())
+      .lt('starts_at', new Date(startsAt.getTime() + WEEK_MS).toISOString())
+    const now = new Date()
+    const rule = weekRule(prior ?? [], startsAt, serviceId, now)
+    const shopPhone = (biz as { phone?: string | null } | null)?.phone ?? null
+    if (rule.kind === 'move_pending') {
+      return NextResponse.json({ error: 'move_pending', existing: { startsAt: rule.visit.starts_at }, shopPhone }, { status: 409 })
+    }
+    if (rule.kind === 'same_service') {
+      return NextResponse.json({ error: 'same_service_recently', existing: { startsAt: rule.visit.starts_at }, shopPhone }, { status: 409 })
+    }
+    if (rule.kind === 'move') {
+      const row = (prior ?? []).find((p) => p.id === rule.visit.id)
+      const barberName = (row?.employees as unknown as { name: string } | null)?.name ?? null
+      if (moveOf !== rule.visit.id) {
+        return NextResponse.json({ error: 'existing_appointment', existing: { id: rule.visit.id, startsAt: rule.visit.starts_at, barber: barberName } }, { status: 409 })
+      }
+      const oldStart = new Date(rule.visit.starts_at)
+      if (moveTooLate(now, oldStart, startsAt)) {
+        return NextResponse.json({ error: 'move_too_late', shopPhone }, { status: 409 })
+      }
+      const autoMinutes = (biz as { move_auto_minutes?: number } | null)?.move_auto_minutes ?? 120
+      move = { oldId: rule.visit.id, oldStart, oldEmployeeId: row?.employee_id ?? null, dueAt: moveDueAt(now, autoMinutes, oldStart, startsAt) }
+    }
+  }
+
   const { data: appt, error: apptErr } = await supabase
     .from('appointments')
     .insert({
@@ -326,8 +364,9 @@ export async function POST(req: NextRequest) {
       starts_at:   startsAt.toISOString(),
       ends_at:     endsAt.toISOString(),
       price:       totalPrice,
-      status:      'confirmed',
+      status:      move ? 'pending' : 'confirmed',
       source:      'online',
+      ...(move ? { move_of: move.oldId, move_state: 'requested', move_due_at: move.dueAt.toISOString() } : {}),
       ...(resolved?.ok ? { offer_id: resolved.offerId, items_summary: resolved.summary } : {}),
     })
     .select('id')
@@ -376,8 +415,8 @@ export async function POST(req: NextRequest) {
     if (itemsErr) console.error('[api/book] appointment_items insert error:', itemsErr.message)
   }
 
-  // Trigger notifications (fire-and-forget — non-blocking)
-  fetch(`${process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'}/api/email/confirm`, {
+  // Trigger notifications (fire-and-forget — non-blocking). A move request is not a confirmed booking yet.
+  if (!move) fetch(`${process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'}/api/email/confirm`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -401,6 +440,15 @@ export async function POST(req: NextRequest) {
       const { data: booked } = await supabase
         .from('appointments').select('employee_id, employees(name)').eq('id', appt.id).maybeSingle()
       const barber = (booked?.employees as unknown as { name: string } | null)?.name ?? null
+      if (move) {
+        // SPEC 4.26: the barbers of both visits (and the owner) are asked to accept or refuse.
+        const payload = moveRequestPayload({ newAppointmentId: appt.id, clientName: name, oldStart: move.oldStart, newStart: startsAt, timezone })
+        await sendPushToBusiness(businessId, payload, { employeeId: booked?.employee_id ?? null })
+        if (move.oldEmployeeId && move.oldEmployeeId !== booked?.employee_id) {
+          await sendPushToBusiness(businessId, payload, { employeeId: move.oldEmployeeId })
+        }
+        return
+      }
       await sendPushToBusiness(businessId, newBookingPayload({
         appointmentId: appt.id,
         clientName: name,
@@ -412,5 +460,5 @@ export async function POST(req: NextRequest) {
     })
   }
 
-  return NextResponse.json({ appointmentId: appt.id, clientId, hasTelegram, hasViber })
+  return NextResponse.json({ appointmentId: appt.id, clientId, hasTelegram, hasViber, moveRequested: !!move })
 }
