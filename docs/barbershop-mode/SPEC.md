@@ -424,7 +424,8 @@ Decided 2026-11-29 with the owner (recommendations accepted: ask from 15 min, wa
 
 - **Late close question:** Terminé or Encaisser tapped **15+ min after the planned end** (Today, Agenda, or the
   "Ce client a terminé ?" notification, which now opens Today on that visit) first asks "Malik a fini à quelle
-  heure ?": "À l'heure prévue (01:30)", "Il y a 10 min (01:42)" (only if after the planned end), "Maintenant".
+  heure ?": "À l'heure prévue (01:30)", "Autre heure…" (only if after the planned end: a time box pre-filled
+  with 10 min ago, any time up to now; changed 2026-12-05 from a fixed "Il y a 10 min"), "Maintenant".
   The answer is written to `appointments.closed_at` (Terminé: with the status; Encaisser: before the payment
   screen, kept by the database when the payment closes the visit). A barber who taps in time never sees it.
 - **New bookings today:** with the delay switch on, the booking page marks today's free slots that would start
