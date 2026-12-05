@@ -28,13 +28,13 @@ export interface PushResult { sent: number; failed: number; removed: number }
 
 /**
  * Send to every saved device of a shop. `employeeId` limits barber devices (phase 5) to their own
- * bookings; devices with no barber (the owner) always receive. Dead subscriptions (404/410: the person
+ * bookings; devices with no barber (the owner) always receive. `ownerOnly` skips every barber device. Dead subscriptions (404/410: the person
  * uninstalled the app or turned notifications off) are deleted. Never throws.
  */
 export async function sendPushToBusiness(
   businessId: string,
   payload: PushPayload,
-  opts: { employeeId?: string | null; endpoint?: string } = {},
+  opts: { employeeId?: string | null; endpoint?: string; ownerOnly?: boolean } = {},
 ): Promise<PushResult> {
   const result: PushResult = { sent: 0, failed: 0, removed: 0 }
   if (!pushConfigured()) return result
@@ -46,7 +46,8 @@ export async function sendPushToBusiness(
     console.error('[push] load subscriptions:', error.message)
     return result
   }
-  const targets = (subs ?? []).filter((s) => !s.employee_id || !opts.employeeId || s.employee_id === opts.employeeId)
+  const targets = (subs ?? []).filter((s) =>
+    opts.ownerOnly ? !s.employee_id : !s.employee_id || !opts.employeeId || s.employee_id === opts.employeeId)
   const body = JSON.stringify(payload)
 
   await Promise.all(targets.map(async (s) => {

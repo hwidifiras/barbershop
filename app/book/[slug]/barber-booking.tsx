@@ -364,7 +364,15 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         }
         throw new Error('400')
       }
-      if (res.status === 429) { setSaving(false); setError(L.errorRateLimit); return }
+      if (res.status === 429) {
+        setSaving(false)
+        const body = await res.json().catch(() => null)
+        if (body?.error === 'too_many_bookings') {
+          const shopCall = business.phone ? fmt(L.weekCall, { phone: business.phone }) : ''
+          setError(`${L.errorTooMany} ${shopCall}`.trim()); return
+        }
+        setError(L.errorRateLimit); return
+      }
       if (res.status === 403) { setSaving(false); setError(L.errorClosedOnline); return }
       if (!res.ok) throw new Error(String(res.status))
       try { localStorage.setItem(CONTACT_KEY, JSON.stringify({ name, phone })) } catch { /* ignore */ }

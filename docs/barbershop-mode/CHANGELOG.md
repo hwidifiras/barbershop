@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — Fake-booking flood guard (SPEC 4.28)
+
+- `/api/book` refuses a new number once the shop got 15 new clients in an hour or 60 in a day, and a known number after 2 online bookings in a day; counted in the database (the old per-connection limit was per server instance on Vercel). One "Réservations inhabituelles" notification per hour to the owner's phone only (`sendPushToBusiness` option `ownerOnly`).
+- Files: `lib/barbershop-flood.ts` (+ `tests/unit/barbershop-flood.spec.ts`), `app/api/book/route.ts`, `app/book/[slug]/barber-booking.tsx`, `lib/push.ts`, `lib/barbershop-push.ts`, `lib/barbershop-fr.ts`. No migration.
+- Verified: tsc, unit tests (296, 6 new), node tests, check:i18n, eslint (no new warning).
+
 ## 2026-12-05 — Pilot rules written down (docs only)
 
 - New `CLAUDE.md` at the root: hard rules for every AI session now that a real shop is live (no production writes, owner's OK before any merge, migrations first and additive, previews share the production database, no secrets), architecture, database rules, definition of done.

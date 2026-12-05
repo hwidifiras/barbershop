@@ -553,6 +553,19 @@ by default the shop's first barber (created at sign-up: the owner), shown first 
 "Barbier sélectionné sur la page de réservation": Le patron (default) / a barber / Premier disponible. A link with
 `?b=` (a barber's own link) still wins. Column `businesses.booking_default_barber` (migration 057).
 
+### 4.28 Fake-booking flood guard
+
+The public booking page cannot be used to fill a shop's agenda with invented numbers (`lib/barbershop-flood.ts`,
+enforced in `/api/book`, counted in the database so every server instance agrees):
+- **A new number**: refused once the shop received **15 new clients in the last hour** or **60 in 24 h** (barbers'
+  walk-ins count too). The page says "Trop de réservations en ligne en ce moment. Réessayez plus tard." with the
+  shop's phone. The owner's phone gets **one** "Réservations inhabituelles" notification per hour (barbers' phones don't).
+- **A known number**: at most **2 online bookings in 24 h** (move requests included); the one-visit-a-week rule
+  (4.26) already stops most repeats. Known clients are never stopped by the shop limits.
+- The in-memory limit per connection (20 tries / 10 min) stays as a first layer. Barbers' own bookings are never limited.
+- Product decision (2026-12-05): "Mon rendez-vous" keeps showing time and barber to anyone who types the number
+  (never a name); the owner accepts this trade-off.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

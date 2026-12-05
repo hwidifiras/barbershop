@@ -45,6 +45,16 @@ export function newBookingPayload(b: {
   }
 }
 
+/** SPEC 4.28: many new online bookings in a short time; the next new numbers are refused for a while. */
+export function floodAlertPayload(): PushPayload {
+  return {
+    title: 'Réservations inhabituelles',
+    body: "Beaucoup de nouveaux clients en ligne en peu de temps : les suivants sont bloqués pour l'instant. Vérifiez l'agenda.",
+    url: '/booking',
+    tag: 'flood-alert',
+  }
+}
+
 export const TEST_PAYLOAD: PushPayload = {
   title: 'Notifications activées',
   body: 'Vous serez prévenu ici à chaque nouvelle réservation en ligne.',

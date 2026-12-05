@@ -6,7 +6,8 @@
 
 import { NextRequest, NextResponse, after } from 'next/server'
 import { sendPushToBusiness } from '@/lib/push'
-import { moveRequestPayload, newBookingPayload } from '@/lib/barbershop-push'
+import { floodAlertPayload, moveRequestPayload, newBookingPayload } from '@/lib/barbershop-push'
+import { floodAlertRef, floodCheck, type FloodCounts } from '@/lib/barbershop-flood'
 import { moveDueAt, moveTooLate, weekRule, WEEK_MS } from '@/lib/barbershop-week-rule'
 import { z } from 'zod'
 import DOMPurify from 'isomorphic-dompurify'
@@ -43,6 +44,30 @@ function parseDateTimeInTz(date: string, time: string, timezone: string): Date {
   return new Date(Date.UTC(year, month - 1, day, hour, minute) - offsetMs)
 }
 
+const HOUR_MS = 60 * 60 * 1000
+
+/** SPEC 4.28: counts for the flood guard, read from the database so every server instance sees the same. */
+async function floodCounts(db: ReturnType<typeof createServiceClient>, businessId: string, clientId: string | null): Promise<FloodCounts> {
+  const now = Date.now()
+  if (clientId) {
+    const { count } = await db.from('appointments').select('id', { count: 'exact', head: true })
+      .eq('business_id', businessId).eq('client_id', clientId).eq('source', 'online')
+      .gt('created_at', new Date(now - 24 * HOUR_MS).toISOString())
+    return { isNewClient: false, newClientsLastHour: 0, newClientsLastDay: 0, phoneBookingsLastDay: count ?? 0 }
+  }
+  const since = (ms: number) => db.from('clients').select('id', { count: 'exact', head: true })
+    .eq('business_id', businessId).gt('created_at', new Date(now - ms).toISOString())
+  const [{ count: hour }, { count: day }] = await Promise.all([since(HOUR_MS), since(24 * HOUR_MS)])
+  return { isNewClient: true, newClientsLastHour: hour ?? 0, newClientsLastDay: day ?? 0, phoneBookingsLastDay: 0 }
+}
+
+/** One phone alert to the owner per shop per hour (claimed in notification_log, unique ref_id/type/channel). */
+async function alertFlood(db: ReturnType<typeof createServiceClient>, businessId: string): Promise<void> {
+  const { error } = await db.from('notification_log').insert({ business_id: businessId, ref_id: floodAlertRef(businessId, new Date()), type: 'flood_alert', channel: 'push' })
+  if (error) return
+  await sendPushToBusiness(businessId, floodAlertPayload(), { ownerOnly: true })
+}
+
 const BookingSchema = z.object({
   businessId: z.string().uuid(),
   serviceId:  z.string().uuid(),
@@ -60,7 +85,7 @@ const BookingSchema = z.object({
 })
 
 export async function POST(req: NextRequest) {
-  // Rate limit: 5 booking attempts per IP per 10 minutes
+  // First layer: 20 attempts per IP per 10 minutes (in memory, per server instance; see the flood guard below)
   const ip = getIp(req)
   if (!rateLimit(ip, { limit: 20, windowMs: 10 * 60 * 1000 })) {
     return NextResponse.json({ error: 'rate_limited' }, { status: 429 })
@@ -279,6 +304,20 @@ export async function POST(req: NextRequest) {
         .eq('email', email)
         .maybeSingle()
       existing = data
+    }
+
+    // SPEC 4.28: flood guard. A known number is limited per day; new numbers are limited per shop, so a
+    // script inventing numbers cannot fill the agenda. Checked before anything is saved.
+    if (barbershop) {
+      const flood = floodCheck(await floodCounts(supabase, businessId, existing?.id ?? null))
+      if (!flood.ok) {
+        console.warn('[api/book] flood guard', JSON.stringify({ businessId, reason: flood.reason }))
+        if (flood.reason !== 'phone_day') after(() => alertFlood(supabase, businessId))
+        return NextResponse.json(
+          { error: 'too_many_bookings', reason: flood.reason, shopPhone: (biz as { phone?: string | null } | null)?.phone ?? null },
+          { status: 429 }
+        )
+      }
     }
 
     if (existing) {

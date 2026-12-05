@@ -63,6 +63,7 @@ export const fr = {
     errorDayClosed: 'Le salon est fermé ce jour-là. Choisissez un autre jour.',
     errorNoStaff: "Aucun barbier n'est disponible pour le moment. Contactez le salon directement.",
     errorRateLimit: 'Trop de tentatives. Réessayez dans quelques minutes.',
+    errorTooMany: 'Trop de réservations en ligne en ce moment. Réessayez plus tard.',
     errorClosedOnline: 'La réservation en ligne est désactivée. Contactez le salon directement.',
     errorGeneric: "Une erreur s'est produite. Réessayez.",
     errorOfferInvalidDate: "Cette offre n'est pas valable à cette date. Choisissez un autre jour.",
