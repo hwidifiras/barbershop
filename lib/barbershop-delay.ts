@@ -174,13 +174,32 @@ export function needsEndTimeQuestion(a: { status: string; ends_at: string }, now
   return OPEN.has(a.status) && nowMs - Date.parse(a.ends_at) >= ASK_END_AFTER_MIN * MIN
 }
 
-export type EndChoice = 'onTime' | 'ago10' | 'now'
+export type EndChoice = 'onTime' | 'custom' | 'now'
 
-/** The answers offered: on time (planned end), 10 min ago (only if after the planned end), now. */
+/** The answers offered: on time (planned end), another time the barber types (only if after the planned end), now. */
 export function endTimeChoices(endsAt: string, nowMs: number): { key: EndChoice; atMs: number }[] {
   const end = Date.parse(endsAt)
   const out: { key: EndChoice; atMs: number }[] = [{ key: 'onTime', atMs: end }]
-  if (nowMs - 10 * MIN > end) out.push({ key: 'ago10', atMs: nowMs - 10 * MIN })
+  // atMs of 'custom' = the time pre-filled in the box (10 min ago).
+  if (nowMs - 10 * MIN > end) out.push({ key: 'custom', atMs: nowMs - 10 * MIN })
   out.push({ key: 'now', atMs: nowMs })
   return out
+}
+
+/**
+ * "Autre heure": the HH:MM the barber typed (shop time, today) as a timestamp. null if it is later than now
+ * (a finish cannot be in the future). Counted back from now so it needs no time-zone table.
+ */
+export function customEndMs(nowMs: number, hhmm: string, timezone: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim())
+  if (!m) return null
+  const picked = Number(m[1]) * 60 + Number(m[2])
+  if (Number(m[1]) > 23 || Number(m[2]) > 59) return null
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hour12: false })
+    .formatToParts(new Date(nowMs))
+  const h = Number(parts.find((p) => p.type === 'hour')?.value) % 24
+  const mi = Number(parts.find((p) => p.type === 'minute')?.value)
+  const diff = picked - (h * 60 + mi)
+  if (diff > 0) return null
+  return Math.floor(nowMs / MIN) * MIN + diff * MIN
 }

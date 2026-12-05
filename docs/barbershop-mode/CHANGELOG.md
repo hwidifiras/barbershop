@@ -4,6 +4,10 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — "Autre heure" in the late-close question (SPEC 4.19)
+
+- "Malik a fini à quelle heure ?" now offers "Autre heure…" (a time box pre-filled with 10 min ago, any time up to now) instead of the fixed "Il y a 10 min". `customEndMs()` in lib/barbershop-delay.ts (unit-tested), components/barbershop/end-time-sheet.tsx. No migration.
+
 ## 2026-12-05 — Owner pre-selected on the booking page (SPEC 4.27)
 
 - The booking page selects the shop's first barber (the owner) by default, listed first; Settings lets the shop pick another barber or "Premier disponible". Migration 057.

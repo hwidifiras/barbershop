@@ -487,7 +487,10 @@ export const fr = {
     title: '{name} a fini à quelle heure ?',
     hint: "Pour que le retard affiché aux clients suivants soit juste.",
     onTime: "À l'heure prévue ({time})",
-    ago10: 'Il y a 10 min ({time})',
+    custom: 'Autre heure…',
+    customLabel: 'Heure de fin',
+    customOk: 'Valider {time}',
+    customFuture: "Cette heure n'est pas encore passée.",
     now: 'Maintenant ({time})',
   },
   today: {

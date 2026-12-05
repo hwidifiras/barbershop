@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bookingCheckpoints, delayNotice, endTimeChoices, estimateDelays, needsEndTimeQuestion, queueFor, queueNow, slotDelayMin, type DelayAppt } from '@/lib/barbershop-delay'
+import { bookingCheckpoints, customEndMs, delayNotice, endTimeChoices, estimateDelays, needsEndTimeQuestion, queueFor, queueNow, slotDelayMin, type DelayAppt } from '@/lib/barbershop-delay'
 
 // All times UTC; only differences matter.
 const t = (hhmm: string) => `2026-11-28T${hhmm}:00Z`
@@ -156,9 +156,19 @@ describe('late close question (SPEC 4.19)', () => {
     expect(needsEndTimeQuestion(malik, at('01:45'))).toBe(true)
     expect(needsEndTimeQuestion({ ...malik, status: 'paid' }, at('02:30'))).toBe(false)
   })
-  it('choices: on time, 10 min ago (when after the end), now', () => {
-    expect(endTimeChoices(malik.ends_at, at('01:50')).map((c) => c.key)).toEqual(['onTime', 'ago10', 'now'])
+  it('choices: on time, another time (when after the end), now', () => {
+    expect(endTimeChoices(malik.ends_at, at('01:50')).map((c) => c.key)).toEqual(['onTime', 'custom', 'now'])
+    expect(endTimeChoices(malik.ends_at, at('01:50'))[1].atMs).toBe(at('01:40'))
     expect(endTimeChoices(malik.ends_at, at('01:50'))[0].atMs).toBe(at('01:30'))
     expect(endTimeChoices(malik.ends_at, at('01:38')).map((c) => c.key)).toEqual(['onTime', 'now'])
+  })
+  it('another time: typed HH:MM in the shop time zone, never in the future', () => {
+    const now = Date.parse('2026-12-05T15:52:30Z') // 16:52 in Tunis
+    expect(customEndMs(now, '16:40', 'Africa/Tunis')).toBe(Date.parse('2026-12-05T15:40:00Z'))
+    expect(customEndMs(now, '16:52', 'Africa/Tunis')).toBe(Date.parse('2026-12-05T15:52:00Z'))
+    expect(customEndMs(now, '16:53', 'Africa/Tunis')).toBeNull()
+    expect(customEndMs(now, '9:05', 'Africa/Tunis')).toBe(Date.parse('2026-12-05T08:05:00Z'))
+    expect(customEndMs(now, '25:00', 'Africa/Tunis')).toBeNull()
+    expect(customEndMs(now, 'abc', 'Africa/Tunis')).toBeNull()
   })
 })
