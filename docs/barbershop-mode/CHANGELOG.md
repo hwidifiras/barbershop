@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — Online bookings only in the offered days (audit fix 3, SPEC 4.29)
+
+- `/api/book` refuses a time already passed (5 min grace) or a day beyond the page's 14 days (+1 day slack); before, a request sent without the page could book yesterday or 2030. The page shows "Cet horaire n'est plus disponible…" and reloads the times.
+- Files: `lib/barbershop-booking-window.ts` (+ `tests/unit/barbershop-booking-window.spec.ts`), `app/api/book/route.ts`, `app/book/[slug]/barber-booking.tsx` (uses the shared 14 days), `lib/barbershop-fr.ts`. No migration. Checked first: no such booking exists in the data.
+- Verified: tsc, unit tests (302, 6 new), node tests, check:i18n, eslint (no new warning).
+
 ## 2026-12-05 — One completed sale per visit (audit fix 2, migration 058)
 
 - The database refuses a second completed sale for the same visit (double tap on weak 4G, browser back button, owner and barber at once): unique index `transactions_one_completed_per_appointment`. A cancelled sale ("Annuler la vente", kridi rollback) does not count. Walk-in sales without a visit are not affected.

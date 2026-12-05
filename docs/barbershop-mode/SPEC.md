@@ -566,6 +566,14 @@ enforced in `/api/book`, counted in the database so every server instance agrees
 - Product decision (2026-12-05): "Mon rendez-vous" keeps showing time and barber to anyone who types the number
   (never a name); the owner accepts this trade-off.
 
+### 4.29 Booking window enforced by the server
+
+The booking page offers 14 days from today (or from the opening date, 4.25). `/api/book` now enforces the same
+window (`lib/barbershop-booking-window.ts`, shared with the page): a time more than 5 minutes in the past or a day
+beyond the window (+1 day of slack for a page opened before midnight) is refused with `outside_booking_window`. The
+page says "Cet horaire n'est plus disponible. Choisissez une autre heure." and reloads the times. Barbers' own
+bookings (Agenda, Aujourd'hui) are not limited.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

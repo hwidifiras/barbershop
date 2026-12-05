@@ -8,6 +8,8 @@ import { NextRequest, NextResponse, after } from 'next/server'
 import { sendPushToBusiness } from '@/lib/push'
 import { floodAlertPayload, moveRequestPayload, newBookingPayload } from '@/lib/barbershop-push'
 import { floodAlertRef, floodCheck, type FloodCounts } from '@/lib/barbershop-flood'
+import { checkBookingWindow } from '@/lib/barbershop-booking-window'
+import { localYmd } from '@/lib/barbershop-today'
 import { moveDueAt, moveTooLate, weekRule, WEEK_MS } from '@/lib/barbershop-week-rule'
 import { z } from 'zod'
 import DOMPurify from 'isomorphic-dompurify'
@@ -191,6 +193,17 @@ export async function POST(req: NextRequest) {
   const totalPrice    = resolved?.ok ? resolved.totalPrice : service.price
 
   const timezone = biz?.timezone ?? 'UTC'
+
+  // Audit fix 3 (SPEC 4.29): only the days the page offers (today .. +14 days) and never a time already passed,
+  // even for a request sent without the page. Barbershop mode only.
+  if (isBarbershopMode(biz)) {
+    const now = new Date()
+    const win = checkBookingWindow({ date, startsAt: parseDateTimeInTz(date, time, timezone), today: localYmd(now, timezone), opensOn: biz?.booking_opens_on ?? null, now })
+    if (!win.ok) {
+      console.warn('[api/book] outside booking window', JSON.stringify({ businessId, date, time, reason: win.reason }))
+      return NextResponse.json({ error: 'outside_booking_window', reason: win.reason }, { status: 422 })
+    }
+  }
 
   // Server-side availability check — the client (booking-form.tsx) already
   // restricts the slot picker to open hours / outside break, but that's UI

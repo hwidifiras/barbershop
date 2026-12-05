@@ -20,6 +20,7 @@ import {
   type CartOffer, type CartService,
 } from '@/lib/barbershop-cart'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { bookingWindow, DAYS_AHEAD } from '@/lib/barbershop-booking-window'
 import { bricolage, dmSans } from '@/lib/landing-fonts'
 import styles from './barber-booking.module.css'
 import { ExistingAppointmentHint, ExistingAppointmentLookup } from './my-appointments'
@@ -58,7 +59,6 @@ interface Props {
 
 type Step = 'pick' | 'extras' | 'time' | 'contact' | 'done'
 type PerBarber = Record<string, string[]>
-const DAYS_AHEAD = 14
 const CONTACT_KEY = 'barbershop_contact_v1'
 const L = fr.booking
 
@@ -89,7 +89,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   const hours = computeEffectiveHours(workingHours)
   const today = todayIn(tz)
   const notOpenYet = !!opensOn && opensOn > today
-  const firstDay = notOpenYet ? (opensOn as string) : today
+  const firstDay = bookingWindow(today, opensOn).first
   const dates = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(firstDay, i))
   const isOpenOn = (ymd: string) => hours.find((h) => h.day_of_week === dowOf(ymd))?.is_open ?? false
   const money = (n: number) => formatCurrency(n, business.currency, 'fr-FR')
@@ -338,6 +338,12 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         const body = await res.json().catch(() => null)
         setSaving(false)
         const code = body?.error as string | undefined
+        // SPEC 4.29: the chosen time has passed (page left open) or is beyond the offered days: pick again.
+        if (code === 'outside_booking_window') {
+          setError(L.errorTimePassed); setStep('time'); setTime('')
+          void pickDate(body?.reason === 'past' ? date : today)
+          return
+        }
         setError(
           code === 'offer_not_valid_on_date' ? L.errorOfferInvalidDate
             : code === 'offer_unavailable' || code === 'offer_barber_not_allowed' ? L.errorOfferUnavailable
