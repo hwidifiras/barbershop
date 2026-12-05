@@ -101,6 +101,8 @@ export async function chargeVisit(id: string, received: string): Promise<ActionR
     business_id: a.business.id, appointment_id: v.id, client_id: v.client_id, employee_id: a.employeeId,
     amount: split.received, payment_method: 'cash', status: 'completed', items,
   }).select('id').single()
+  // Migration 058: the database refuses a second completed sale for this visit (double tap, owner at the same time).
+  if (error?.code === '23505') return no('already')
   if (error || !tx) return no('failed')
   if (split.kridi > 0 && client) {
     const { error: kErr } = await db.from('client_ledger').insert({

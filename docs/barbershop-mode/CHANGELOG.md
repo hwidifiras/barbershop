@@ -4,6 +4,13 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — One completed sale per visit (audit fix 2, migration 058)
+
+- The database refuses a second completed sale for the same visit (double tap on weak 4G, browser back button, owner and barber at once): unique index `transactions_one_completed_per_appointment`. A cancelled sale ("Annuler la vente", kridi rollback) does not count. Walk-in sales without a visit are not affected.
+- Encaisser now says "Ce rendez-vous est déjà encaissé." (owner) / "Déjà encaissé." (barber) instead of failing silently; any other failure on the owner's cash screen shows "Impossible d'enregistrer la vente…" (it showed nothing before).
+- Files: `supabase/migrations/058_one_sale_per_visit.sql`, `app/(dashboard)/pos/pos-terminal.tsx`, `app/moi/actions.ts`, `lib/barbershop-fr.ts`. Checked first: no visit has two completed sales.
+- Verified: tsc, unit tests, node tests, eslint (no new warning).
+
 ## 2026-12-05 — Fake-booking flood guard (SPEC 4.28)
 
 - `/api/book` refuses a new number once the shop got 15 new clients in an hour or 60 in a day, and a known number after 2 online bookings in a day; counted in the database (the old per-connection limit was per server instance on Vercel). One "Réservations inhabituelles" notification per hour to the owner's phone only (`sendPushToBusiness` option `ownerOnly`).

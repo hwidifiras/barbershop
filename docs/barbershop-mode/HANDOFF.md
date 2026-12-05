@@ -13,7 +13,7 @@ Read [`/CLAUDE.md`](../../CLAUDE.md) (the rules) first, then this file, then [`S
   `dub1`. Supabase project `barber-managment` (`eextoprujackxitzdhpg`, eu-west-1, Postgres 17).
   Both on **free plans**; the owner upgrades at the first payment (Vercel Pro first: Hobby forbids
   commercial use and can be disabled without notice).
-- **Migrations applied:** up to `057_default_barber.sql`. `main` is at the SPEC 4.19 "Autre heure" commit.
+- **Migrations applied:** up to `058_one_sale_per_visit.sql`. `main` is at the SPEC 4.19 "Autre heure" commit.
 - **Backups:** Supabase Free has none. A daily copy runs on the owner's PC (`~/barbershop-backups/`,
   03:30 + hourly catch-up, last 30 kept), first verified copy 2026-12-05. Not yet copied off the PC.
 
@@ -40,9 +40,11 @@ barber logins (`/moi`) · Settings reorganised for barbershops · sign-up spam p
 
 1. ✅ Backups working on the owner's PC.
 2. ✅ `CLAUDE.md` + this handoff refreshed.
-3. Security review: the 23 server files using the service key (RLS bypass) must each filter by a
-   server-resolved shop; `/moi` barber screens; `/api/book`; Preview environment shares the production
-   database and service key (needs a separate free Supabase project for previews).
+3. Security review done 2026-12-05 (shop isolation, barber screens, cron and legacy endpoints are sound).
+   Fixes one by one, by severity: ✅ flood guard (SPEC 4.28) · ✅ one sale per visit (058) · online bookings
+   in the past / too far ahead · barber in a booking must belong to the shop and be active · separate
+   Supabase project for previews (they share production data today) · browser security headers · no SVG
+   logos · password rules. Kept by decision: "Mon rendez-vous" shows time + barber for a number.
 4. Real-use test plan for section 3.
 5. Performance: real page timings; 17 unindexed foreign keys and one RLS policy re-evaluating `auth.uid()`
    per row (Supabase advisor). Fine at today's volume (14 MB).

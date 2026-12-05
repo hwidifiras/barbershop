@@ -480,6 +480,7 @@ export const fr = {
     filters: 'Filtres',
     skip: 'Passer',
     alreadyPaid: 'Ce rendez-vous est déjà encaissé.',
+    errorSale: 'Impossible d’enregistrer la vente. Vérifiez la connexion et réessayez.',
     cancelledAppt: 'Ce rendez-vous est annulé ou absent : rien à encaisser.',
     deleteBlocked: 'Ce client doit {amount}. Encaissez ou effacez la dette avant de le supprimer.',
   },

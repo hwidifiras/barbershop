@@ -355,6 +355,9 @@ export function POSTerminal({ businessId, barbershop = false, currency, services
       setShowBookingBanner(false)
     } catch (err) {
       console.error(err)
+      // Migration 058: a second completed sale for the same visit is refused by the database.
+      const code = (err as { code?: string } | null)?.code
+      if (barbershop) setKridiError(code === '23505' ? fr.caisse.alreadyPaid : fr.caisse.errorSale)
     } finally {
       setLoading(false)
     }
