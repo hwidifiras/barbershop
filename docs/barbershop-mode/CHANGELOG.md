@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — Pilot rules written down (docs only)
+
+- New `CLAUDE.md` at the root: hard rules for every AI session now that a real shop is live (no production writes, owner's OK before any merge, migrations first and additive, previews share the production database, no secrets), architecture, database rules, definition of done.
+- `HANDOFF.md` rewritten for the current state (pilot, hosting, untested features, audit plan, known issues); `STATUS.md` gains 4.23-4.27 and phase 5 marked done; `SPEC.md` sections 4.25-4.27 moved next to 4.24 (text unchanged). No code, no migration.
+
 ## 2026-12-05 — "Autre heure" in the late-close question (SPEC 4.19)
 
 - "Malik a fini à quelle heure ?" now offers "Autre heure…" (a time box pre-filled with 10 min ago, any time up to now) instead of the fixed "Il y a 10 min". `customEndMs()` in lib/barbershop-delay.ts (unit-tested), components/barbershop/end-time-sheet.tsx. No migration.

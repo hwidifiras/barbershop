@@ -514,6 +514,45 @@ suspends or deletes it. A barber signs in on /login and lands on **/moi**.
 - **Never:** settings, prices, other barbers, shop takings, client list, deleting clients or sales, accounts. A
   barber account can never get a shop of its own through the app.
 
+### 4.25 Online booking opening date
+
+Settings → "Réservations en ligne à partir du" (date, empty by default, shown only while online booking is on).
+While the date is in the future, the public booking page shows "Réservations en ligne à partir du lundi 7 décembre.
+Vous pouvez déjà choisir votre créneau." and its 14 days start on that date, so clients can book ahead for the
+opening. `/api/book` refuses earlier dates (`booking_not_open_yet`). The owner's Agenda is not affected. Once the
+date has passed the setting does nothing. Column `businesses.booking_opens_on` (migration 055).
+
+### 4.26 One visit a week; moves asked online, approved by the shop
+
+Online bookings only (the Agenda is never checked). For a known phone number, looking at that client's visits
+within 7 days of the new time, before or after (`lib/barbershop-week-rule.ts`, enforced in `/api/book`):
+- **A coming visit**: no second booking. A window says "Vous avez déjà un rendez-vous : jeudi 10 décembre 14:00
+  avec Anoir" and offers only **Demander à le déplacer au …** or **Garder mon rendez-vous**. Refused online within
+  30 min of either visit (call the salon).
+- **A done visit** (or one whose time passed) **with the same main service**: refused ("Vous avez déjà fait cette
+  prestation le … Appelez le salon"). Another service (a brushing after a coupe) is fine.
+- **A request already waiting**: refused until the shop answers.
+
+A request books the new time at once as a held visit (`status 'pending'`, `move_of` = old visit,
+`move_state 'requested'`), so nobody else takes it; the old visit stays. The barbers of both visits and the owner
+get a "Demande de déplacement" notification. The owner answers in the "Demandes de déplacement" card on
+Aujourd'hui; a barber with the "manage bookings" right answers on his own page, for his own visits.
+**Accepter** cancels the old visit and confirms the new one; **Refuser** frees the held time. `decide_move()` does it
+all or nothing (service role only). In the Agenda a held time shows "⇄ Demande" with no actions; it is left out
+of Aujourd'hui's list, reminders and the barber's day until accepted.
+
+Without an answer, Settings → "Demandes de déplacement sans réponse" applies (default **Accepter après 2 h**; never
+later than the earlier of the two visits). The 5-minute cron (`barber-nudge`) applies it and tells the barbers. A
+request whose new time already passed is "expired" (old visit stays). The client sees the state with
+"Mon rendez-vous": en attente / accepté / refusé (his initial visit stays). Migration 056.
+
+### 4.27 Barber pre-selected on the booking page
+
+With 2+ barbers, the booking page opens with one barber already selected instead of "Premier disponible":
+by default the shop's first barber (created at sign-up: the owner), shown first in the list. Settings →
+"Barbier sélectionné sur la page de réservation": Le patron (default) / a barber / Premier disponible. A link with
+`?b=` (a barber's own link) still wins. Column `businesses.booking_default_barber` (migration 057).
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.
@@ -624,42 +663,3 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 | 2026-11-23 | **Phase 2 shell:** French is forced for the whole dashboard in barbershop mode (the shell switches the dashboard language once and the switcher is hidden). **En cours** is derived from time because no in-progress status exists. | 4.1, 4.2 |
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
-
-### 4.25 Online booking opening date
-
-Settings → "Réservations en ligne à partir du" (date, empty by default, shown only while online booking is on).
-While the date is in the future, the public booking page shows "Réservations en ligne à partir du lundi 7 décembre.
-Vous pouvez déjà choisir votre créneau." and its 14 days start on that date, so clients can book ahead for the
-opening. `/api/book` refuses earlier dates (`booking_not_open_yet`). The owner's Agenda is not affected. Once the
-date has passed the setting does nothing. Column `businesses.booking_opens_on` (migration 055).
-
-### 4.26 One visit a week; moves asked online, approved by the shop
-
-Online bookings only (the Agenda is never checked). For a known phone number, looking at that client's visits
-within 7 days of the new time, before or after (`lib/barbershop-week-rule.ts`, enforced in `/api/book`):
-- **A coming visit**: no second booking. A window says "Vous avez déjà un rendez-vous : jeudi 10 décembre 14:00
-  avec Anoir" and offers only **Demander à le déplacer au …** or **Garder mon rendez-vous**. Refused online within
-  30 min of either visit (call the salon).
-- **A done visit** (or one whose time passed) **with the same main service**: refused ("Vous avez déjà fait cette
-  prestation le … Appelez le salon"). Another service (a brushing after a coupe) is fine.
-- **A request already waiting**: refused until the shop answers.
-
-A request books the new time at once as a held visit (`status 'pending'`, `move_of` = old visit,
-`move_state 'requested'`), so nobody else takes it; the old visit stays. The barbers of both visits and the owner
-get a "Demande de déplacement" notification. The owner answers in the "Demandes de déplacement" card on
-Aujourd'hui; a barber with the "manage bookings" right answers on his own page, for his own visits.
-**Accepter** cancels the old visit and confirms the new one; **Refuser** frees the held time. `decide_move()` does it
-all or nothing (service role only). In the Agenda a held time shows "⇄ Demande" with no actions; it is left out
-of Aujourd'hui's list, reminders and the barber's day until accepted.
-
-Without an answer, Settings → "Demandes de déplacement sans réponse" applies (default **Accepter après 2 h**; never
-later than the earlier of the two visits). The 5-minute cron (`barber-nudge`) applies it and tells the barbers. A
-request whose new time already passed is "expired" (old visit stays). The client sees the state with
-"Mon rendez-vous": en attente / accepté / refusé (his initial visit stays). Migration 056.
-
-### 4.27 Barber pre-selected on the booking page
-
-With 2+ barbers, the booking page opens with one barber already selected instead of "Premier disponible":
-by default the shop's first barber (created at sign-up: the owner), shown first in the list. Settings →
-"Barbier sélectionné sur la page de réservation": Le patron (default) / a barber / Premier disponible. A link with
-`?b=` (a barber's own link) still wins. Column `businesses.booking_default_barber` (migration 057).

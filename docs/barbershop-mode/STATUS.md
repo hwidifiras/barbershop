@@ -1,6 +1,8 @@
 # Barbershop mode: status at a glance
 
-Latest handoff: [`HANDOFF.md`](./HANDOFF.md) (2026-11-27) · Full plan: [`SPEC.md`](./SPEC.md) · Every change: [`CHANGELOG.md`](./CHANGELOG.md)
+Rules: [`/CLAUDE.md`](../../CLAUDE.md) · Latest handoff: [`HANDOFF.md`](./HANDOFF.md) (2026-12-05) · Full plan: [`SPEC.md`](./SPEC.md) · Every change: [`CHANGELOG.md`](./CHANGELOG.md)
+
+**In production since 2026-11-30 with the pilot shop Nouri milano.** Audit in progress (HANDOFF §4).
 
 | Phase | What | State |
 |---|---|---|
@@ -18,6 +20,12 @@ Latest handoff: [`HANDOFF.md`](./HANDOFF.md) (2026-11-27) · Full plan: [`SPEC.m
 | 3g | Agenda: "Reporter" (postpone an appointment) from the phone | Done, live, tested on a phone (no migration) |
 | 4 | Settings reorganisation, onboarding presets, Products off by default | Done, live |
 | 4+ | Phone polish (#29-#31), one-tap WhatsApp reminders (#32), sign-in fixes (#27, #28) | Done, live, not yet checked on a phone |
+| 4.27 | Owner pre-selected on the booking page; Settings choice of default barber | Live (migration 057) |
+| 4.26 | One visit a week online; move requests approved by the shop (auto-answer after 2 h) | Live (migration 056); not yet used for real |
+| 4.25 | Online booking opening date | Live (migration 055) |
+| 4.24 | Barber logins (`/moi`), owner-controlled rights | Live (migration 054); not yet used by a real barber |
+| 4.23 | "Annuler la vente" (cancel a wrong sale) | Live (migration 053); not yet used for real |
+| Brand | Public identity "H J'aime by We Discipline" (Cloud SoluSoft) | Live |
 | 4.22 | Loyal clients: repeating visits, "Fidèles" tab, "À replacer" (migration 051) | Live (migration 051 applied) |
 | 4.21 | Fixed hourly slots online: grid, x:45 express for 15-min visits, coupe + soin overflow (max 30, never twice in a row); switch, off by default | Live (PR #49, migration 050) |
 | 4.20 | Absences / closures (Agenda), regular day off per barber (Settings), affected clients with WhatsApp + Reporter | Live (PR #44, migration 048) |
@@ -27,7 +35,7 @@ Latest handoff: [`HANDOFF.md`](./HANDOFF.md) (2026-11-27) · Full plan: [`SPEC.m
 | 4.16 | Estimated delay shown to clients (switch, off by default); WhatsApp warning built, off until after the pilot | Live (PR #38, migration 045) |
 | 4.15 | "Recettes" tab replaces Caisse (takings by day/week/month, per barber, kridi owed) | Live (PR #37) |
 | 4.14 | "Nouveau RDV" browser notifications (iPhone home-screen app + Android) | Live (PR #34, migration 044 applied); to check on a real iPhone |
-| 5 | Team access: barber logins and own schedule | Not started |
+| 5 | Team access: barber logins and own schedule | Done, live (SPEC 4.24) |
 | 6 | Arabic / RTL, then extras | Not started |
 
 ## How to try what is live
