@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — Online booking checks the chosen barber (audit fix 4)
+
+- `/api/book` refuses a barber who is not an active barber of the shop (`barber_unavailable`, 409). Before, a request sent without the page could book a deactivated barber or another shop's barber. The page says "Ce barbier n'est plus disponible en ligne. Choisissez un autre barbier." and reloads the barbers.
+- Files: `app/api/book/route.ts`, `app/book/[slug]/barber-booking.tsx`, `lib/barbershop-fr.ts`. Applies to every business type (the legacy page only offers active barbers too). No migration. Checked first: no booking has a barber from another shop.
+- Verified: tsc, unit tests (302), node tests, check:i18n, eslint (no new warning).
+
 ## 2026-12-05 — Online bookings only in the offered days (audit fix 3, SPEC 4.29)
 
 - `/api/book` refuses a time already passed (5 min grace) or a day beyond the page's 14 days (+1 day slack); before, a request sent without the page could book yesterday or 2030. The page shows "Cet horaire n'est plus disponible…" and reloads the times.

@@ -574,6 +574,9 @@ beyond the window (+1 day of slack for a page opened before midnight) is refused
 page says "Cet horaire n'est plus disponible. Choisissez une autre heure." and reloads the times. Barbers' own
 bookings (Agenda, Aujourd'hui) are not limited.
 
+The chosen barber must also be an active barber of the shop (audit fix 4); otherwise `barber_unavailable` and the
+page reloads the barbers.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

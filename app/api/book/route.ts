@@ -189,6 +189,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'service_not_found' }, { status: 404 })
   }
 
+  // Audit fix 4: a chosen barber must be an active barber of this shop (the page only offers those). Without this
+  // check a crafted request could book a deactivated barber or one from another shop.
+  if (employeeId) {
+    const { data: barber } = await supabase.from('employees').select('id')
+      .eq('id', employeeId).eq('business_id', businessId).eq('is_active', true).maybeSingle()
+    if (!barber) {
+      console.warn('[api/book] barber not bookable', JSON.stringify({ businessId, employeeId }))
+      return NextResponse.json({ error: 'barber_unavailable' }, { status: 409 })
+    }
+  }
+
   const totalDuration = resolved?.ok ? resolved.totalDuration : service.duration_min
   const totalPrice    = resolved?.ok ? resolved.totalPrice : service.price
 
