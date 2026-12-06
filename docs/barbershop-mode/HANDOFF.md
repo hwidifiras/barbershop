@@ -16,8 +16,11 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 4 | `feat/shop-rhythm` | Rhythm presets A + B + C (SPEC 4.30) | **059 before merging** |
 | 5 | `docs/release-queue` | This index, release queue, changelog archive | — |
 
-Steps: owner runs 059 (then 060) in production → squash-merge 1-5 into `main` one by one (CHANGELOG entries all
-sit at the top: keep every entry when resolving) → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
+**`release/tonight` merges 1-5 together**: its preview is the reference of what production will be (the owner
+tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
+`release/tonight` again.
+
+Steps: owner runs 059 (then 060) in production → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
 Salon shows "1 heure" for him. Rollback: Vercel Instant Rollback. More fixes may join the queue before tonight.
 
 **Decisions of 2026-12-06:** clients never see how many visits are done (2 ✓ whatever the number) · the client is
