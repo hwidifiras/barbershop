@@ -4,10 +4,10 @@
 
 import { Check, Scissors, User } from 'lucide-react'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { DONE_SHOWN } from '@/lib/barbershop-delay'
 import styles from './barber-booking.module.css'
 
 const L = fr.booking
-const MAX_DONE = 3
 const MAX_WAITING = 5
 
 type Kind = 'done' | 'current' | 'waiting' | 'you' | 'youNow'
@@ -32,12 +32,12 @@ function More({ n }: { n: number }) {
 export function QueueStrip({ done, current, waiting, you, label }: {
   done: number; current: 'you' | 'other' | boolean | null; waiting: number; you?: boolean; label: string
 }) {
-  const shownDone = Math.min(done, MAX_DONE)
+  // The server already sends 0 or DONE_SHOWN (never the real number); capped again here to be safe.
+  const shownDone = Math.min(done, DONE_SHOWN)
   const shownWaiting = Math.min(waiting, MAX_WAITING)
   const someoneElse = current === true || current === 'other'
   return (
     <div className={styles.qStrip} role="img" aria-label={label}>
-      {done > MAX_DONE && <More n={done - MAX_DONE} />}
       {Array.from({ length: shownDone }, (_, i) => <Marker key={`d${i}`} kind="done" />)}
       {someoneElse && <Marker kind="current" />}
       {Array.from({ length: shownWaiting }, (_, i) => <Marker key={`w${i}`} kind="waiting" />)}
@@ -93,7 +93,6 @@ export function ShopFloor({ barbers, updatedAt }: { barbers: FloorBarber[]; upda
         const status = q.current ? L.floorBusy : L.floorFree
         const parts = [
           q.waiting > 0 ? (q.waiting === 1 ? L.floorWaitingOne : fmt(L.floorWaitingMany, { n: q.waiting })) : null,
-          q.done > 0 ? fmt(L.floorDone, { n: q.done }) : null,
         ].filter(Boolean)
         return (
           <div key={b.id} className={styles.floorRow}>
