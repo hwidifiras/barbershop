@@ -73,7 +73,15 @@ export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
 }
 
 /**
- * The line in front of one client today (SPEC 4.17), counts only, never who: `done` visits closed today,
+ * Finished visits are never counted for the public (owner's rule, 2026-12-06): clients must not work out how
+ * much the barber made today. One or many, the page always gets the same 3 ticks; none before the first one.
+ */
+export const DONE_SHOWN = 3
+const doneShown = (closed: number) => (closed > 0 ? DONE_SHOWN : 0)
+
+/**
+ * The line in front of one client today (SPEC 4.17), counts only, never who: `done` = DONE_SHOWN once a visit
+ * was closed today (never the real number),
  * `current` whether someone is in the chair now ('you' when it is this client), `ahead` the open visits
  * still before this one. Null when the data is stale or the appointment is not open today.
  */
@@ -100,15 +108,15 @@ export function queueFor(appts: DelayAppt[], nowMs: number, apptId: string): Cli
   const idx = day.findIndex((a) => a.id === apptId)
   if (idx < 0 || !OPEN.has(day[idx].status)) return null
   const chair = inChair(day, result, nowMs)
-  const done = day.filter((a) => !OPEN.has(a.status)).length
+  const done = doneShown(day.filter((a) => !OPEN.has(a.status)).length)
   const ahead = day.slice(0, idx).filter((a) => OPEN.has(a.status) && a.id !== chair).length
   const current = chair === apptId ? 'you' : chair && day.findIndex((a) => a.id === chair) < idx ? 'other' : null
   return { done, current, ahead }
 }
 
 /**
- * One barber's shop floor right now, for the public booking page (SPEC 4.17, its own switch): visits done
- * today, whether someone is in the chair, how many booked clients are already due and waiting, and the
+ * One barber's shop floor right now, for the public booking page (SPEC 4.17, its own switch): whether visits
+ * were done today (DONE_SHOWN, never the real number), whether someone is in the chair, how many booked clients are already due and waiting, and the
  * estimated delay of the next one (0 below the threshold). Null when the data is stale.
  */
 export interface BarberQueue { done: number; current: boolean; waiting: number; delayMin: number }
@@ -123,7 +131,7 @@ export function queueNow(appts: DelayAppt[], nowMs: number): BarberQueue | null 
   const next = open[0]
   const d = next ? result.delayMin[next.id] ?? 0 : 0
   return {
-    done: day.length - day.filter((a) => OPEN.has(a.status)).length,
+    done: doneShown(day.length - day.filter((a) => OPEN.has(a.status)).length),
     current: chair !== null,
     waiting,
     delayMin: d >= SHOW_FROM_MIN ? Math.round(d / 5) * 5 : 0,
