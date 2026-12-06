@@ -135,7 +135,6 @@ export const fr = {
     floorBusy: 'En coupe',
     floorWaitingOne: '1 en attente',
     floorWaitingMany: '{n} en attente',
-    floorDone: '{n} terminé(s)',
     floorDelay: 'Retard ~{n} min',
     floorUpdated: 'Mis à jour à {time}',
   },
