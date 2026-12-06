@@ -43,7 +43,7 @@ barber logins (`/moi`) · Settings reorganised for barbershops · sign-up spam p
 3. Security review done 2026-12-05 (shop isolation, barber screens, cron and legacy endpoints are sound).
    Fixes one by one, by severity: ✅ flood guard (SPEC 4.28) · ✅ one sale per visit (058) · ✅ booking window
    (SPEC 4.29) · ✅ booking barber checked · separate
-   Supabase project for previews (they share production data today) · browser security headers · no SVG
+   Supabase project for previews (they share production data today) · ✅ browser security headers · no SVG
    logos · password rules. Kept by decision: "Mon rendez-vous" shows time + barber for a number.
 4. Real-use test plan for section 3.
 5. Performance: real page timings; 17 unindexed foreign keys and one RLS policy re-evaluating `auth.uid()`

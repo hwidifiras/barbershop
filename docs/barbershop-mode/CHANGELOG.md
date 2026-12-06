@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-05 — Browser protections (audit fix 6)
+
+- Every page now sends `X-Frame-Options: SAMEORIGIN` (no other site can show ours inside a frame), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Permissions-Policy` blocking camera, microphone and location (no screen uses them; copy-to-clipboard and phone notifications are not affected).
+- File: `next.config.js` (also corrects an outdated comment about CLAUDE.md). No migration.
+
 ## 2026-12-05 — Online booking checks the chosen barber (audit fix 4)
 
 - `/api/book` refuses a barber who is not an active barber of the shop (`barber_unavailable`, 409). Before, a request sent without the page could book a deactivated barber or another shop's barber. The page says "Ce barbier n'est plus disponible en ligne. Choisissez un autre barbier." and reloads the barbers.

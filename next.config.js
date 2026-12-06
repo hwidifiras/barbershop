@@ -47,7 +47,7 @@ if (appHost && !allowedOrigins.includes(appHost)) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone', // required for Docker multi-stage build
-  agentRules: false, // repo has no CLAUDE.md convention; don't let Next scaffold one
+  agentRules: false, // the repo keeps its own CLAUDE.md; don't let Next scaffold or overwrite one
   experimental: {
     serverActions: {
       allowedOrigins,
@@ -58,6 +58,22 @@ const nextConfig = {
       { protocol: 'https', hostname: '*.supabase.co' },
       { protocol: 'https', hostname: '*.r2.cloudflarestorage.com' },
     ],
+  },
+  // Audit fix 6: basic browser protections on every page. No other site may show ours inside a frame
+  // (clickjacking), browsers must not guess file types, links leak only our domain, and pages cannot ask
+  // for the camera, microphone or location (no screen uses them).
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+    ]
   },
   async redirects() {
     // Old marketing pages of the original project: send them to the home page.
