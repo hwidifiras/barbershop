@@ -1,7 +1,28 @@
-# Barbershop mode: handoff (2026-12-05)
+# Barbershop mode: handoff (2026-12-06)
 
-Read [`/CLAUDE.md`](../../CLAUDE.md) (the rules) first, then this file, then [`STATUS.md`](./STATUS.md),
-[`SPEC.md`](./SPEC.md) and [`CHANGELOG.md`](./CHANGELOG.md).
+Read [`/CLAUDE.md`](../../CLAUDE.md) (the rules) first, then this file. [`README.md`](./README.md) indexes every
+topic (SPEC section + code); read only what the task needs.
+
+## 0. Release queue (publish together, late at night, owner's decision 2026-12-06)
+
+Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
+(test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
+
+| # | Branch | What | Migration |
+|---|---|---|---|
+| 1 | `fix/queue-hide-done-count` | Finished visits never counted: always 2 ✓ (SPEC 4.17) | — |
+| 2 | `fix/move-tell-client` | WhatsApp / SMS buttons after a move answer (SPEC 4.26) | — |
+| 3 | `fix/migration-service-role-grants` | Grants the migrations were missing (no-op in production) | 060 |
+| 4 | `feat/shop-rhythm` | Rhythm presets A + B + C (SPEC 4.30) | **059 before merging** |
+
+Steps: owner runs 059 (then 060) in production → squash-merge 1-4 into `main` one by one (CHANGELOG entries all
+sit at the top: keep every entry when resolving) → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
+Salon shows "1 heure" for him. Rollback: Vercel Instant Rollback. More fixes may join the queue before tonight.
+
+**Decisions of 2026-12-06:** clients never see how many visits are done (2 ✓ whatever the number) · the client is
+told about a move answer by the barber's tap (WhatsApp, or SMS for numbers without WhatsApp), no paid service ·
+one rhythm per shop, per-barber rhythm stored but hidden (step D later) · 1 heure preselected at first setup ·
+Claude runs SQL in `barber-test` itself; production SQL stays the owner's.
 
 ## 1. Where we are
 
@@ -32,7 +53,7 @@ barber logins (`/moi`) · Settings reorganised for barbershops · sign-up spam p
 | Move requests / one visit a week | 4.26 | A loyal client booking online meets the "already have an appointment" window; auto-accept after 2 h by the cron |
 | Barber logins | 4.24 | A real barber on his own phone; he must see only his shop and his rights |
 | Cancel a sale | 4.23 | First real use on a wrong sale |
-| Fixed hourly slots | 4.21 | Switch still off for Nouri milano |
+| Fixed hourly slots | 4.21 | On for Nouri milano (shows as "1 heure" once 4.30 is live) |
 | iPhone notifications | 4.14 | Only the home-screen app receives them |
 | Delay estimate / queue | 4.16-4.17 | Only as good as the barbers' taps |
 
