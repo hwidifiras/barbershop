@@ -74,9 +74,9 @@ export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
 
 /**
  * Finished visits are never counted for the public (owner's rule, 2026-12-06): clients must not work out how
- * much the barber made today. One or many, the page always gets the same 3 ticks; none before the first one.
+ * much the barber made today. One or many, the page always gets the same 2 ticks; none before the first one.
  */
-export const DONE_SHOWN = 3
+export const DONE_SHOWN = 2
 const doneShown = (closed: number) => (closed > 0 ? DONE_SHOWN : 0)
 
 /**

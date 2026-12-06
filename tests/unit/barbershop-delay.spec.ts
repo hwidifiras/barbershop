@@ -59,7 +59,7 @@ describe('estimateDelays', () => {
 describe('queueFor (client line, SPEC 4.17)', () => {
   it('Ahmed paid, Sami in the chair: Karim sees the done ticks, someone in the chair, nobody else ahead', () => {
     const q = queueFor(day(appt('ahmed', '14:00', '14:30', 'paid', '14:50')), at('14:55'), 'karim')
-    expect(q).toEqual({ done: 3, current: 'other', ahead: 0 })
+    expect(q).toEqual({ done: 2, current: 'other', ahead: 0 })
   })
   it('before anyone started: everyone booked earlier is ahead', () => {
     const q = queueFor(day(appt('ahmed', '14:00', '14:30')), at('13:30'), 'karim')
@@ -71,7 +71,7 @@ describe('queueFor (client line, SPEC 4.17)', () => {
       appt('sami', '14:30', '15:00', 'paid', '15:00'),
       appt('karim', '15:00', '15:30'),
     ], at('15:02'), 'karim')
-    expect(q).toEqual({ done: 3, current: 'you', ahead: 0 })
+    expect(q).toEqual({ done: 2, current: 'you', ahead: 0 })
   })
   it('absent clients are not counted', () => {
     const q = queueFor([
@@ -79,7 +79,7 @@ describe('queueFor (client line, SPEC 4.17)', () => {
       appt('sami', '14:30', '15:00', 'no_show', '14:40'),
       appt('karim', '15:00', '15:30'),
     ], at('14:45'), 'karim')
-    expect(q).toEqual({ done: 3, current: null, ahead: 0 })
+    expect(q).toEqual({ done: 2, current: null, ahead: 0 })
   })
   it('stale data or a closed appointment: nothing', () => {
     expect(queueFor(day(appt('ahmed', '14:00', '14:30')), at('15:45'), 'karim')).toBeNull()
@@ -88,7 +88,7 @@ describe('queueFor (client line, SPEC 4.17)', () => {
 })
 
 describe('finished visits are never counted for the public (owner rule)', () => {
-  it('1, 2 or 5 visits done: always the same 3 ticks; none before the first', () => {
+  it('1, 2 or 5 visits done: always the same 2 ticks; none before the first', () => {
     const paid = (n: number) => Array.from({ length: n }, (_, i) =>
       appt(`p${i}`, `1${i}:00`, `1${i}:30`, 'paid', `1${i}:30`))
     for (const n of [1, 2, 5]) {
@@ -103,11 +103,11 @@ describe('finished visits are never counted for the public (owner rule)', () => 
 describe('queueNow (public shop floor, SPEC 4.17)', () => {
   it('Sami in the chair, Karim due and waiting, 20 min late', () => {
     const q = queueNow(day(appt('ahmed', '14:00', '14:30', 'paid', '14:50')), at('15:05'))
-    expect(q).toEqual({ done: 3, current: true, waiting: 1, delayMin: 20 })
+    expect(q).toEqual({ done: 2, current: true, waiting: 1, delayMin: 20 })
   })
   it('a later booking is not "waiting" yet', () => {
     const q = queueNow(day(appt('ahmed', '14:00', '14:30', 'paid', '14:28')), at('14:31'))
-    expect(q).toEqual({ done: 3, current: true, waiting: 0, delayMin: 0 })
+    expect(q).toEqual({ done: 2, current: true, waiting: 0, delayMin: 0 })
   })
   it('empty day: free, nothing waiting', () => {
     expect(queueNow([], at('10:00'))).toEqual({ done: 0, current: false, waiting: 0, delayMin: 0 })

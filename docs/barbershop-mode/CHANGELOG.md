@@ -6,7 +6,7 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## 2026-12-06 — Queue view never shows how many visits are done
 
-- Owner's rule: clients must not count the barber's finished visits (it reveals his takings). The client's "File d'attente aujourd'hui" and the public "En ce moment au salon" now always show 3 ✓ once at least one visit is done (none before), and the "n terminé(s)" text is gone. The server sends only 0 or 3 (`DONE_SHOWN`), so the real number is not in the page data either. Was live for Nouri milano's clients through the phone lookup (delay estimate on).
+- Owner's rule: clients must not count the barber's finished visits (it reveals his takings). The client's "File d'attente aujourd'hui" and the public "En ce moment au salon" now always show 2 ✓ once at least one visit is done (none before; owner changed 3 to 2 the same day), and the "n terminé(s)" text is gone. The server sends only 0 or 2 (`DONE_SHOWN`), so the real number is not in the page data either. Was live for Nouri milano's clients through the phone lookup (delay estimate on).
 - Files: `lib/barbershop-delay.ts`, `app/book/[slug]/queue-strip.tsx`, `lib/barbershop-fr.ts`, `tests/unit/barbershop-delay.spec.ts` (1 new test), `SPEC.md` 4.17. No migration. Non-barbershop types unaffected.
 
 ## 2026-12-06 — Separate test database for previews (audit fix 5)
