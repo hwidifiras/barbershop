@@ -15,18 +15,22 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 3 | `fix/migration-service-role-grants` | Grants the migrations were missing (no-op in production) | 060 |
 | 4 | `feat/shop-rhythm` | Rhythm presets A + B + C (SPEC 4.30) | **059 before merging** |
 | 5 | `docs/release-queue` | This index, release queue, changelog archive | — |
+| 6 | `feat/time-tabs` | Times as Matin / Après-midi / Soir tabs, option off by default (SPEC 4.31); public queue hint fixed | **061 before merging** |
+| 7 | `feat/auto-reminders` | Automatic WhatsApp reminders, ready but off for every shop (SPEC 4.32) | **062 before merging** |
 
-**`release/tonight` merges 1-5 together**: its preview is the reference of what production will be (the owner
+**`release/tonight` merges 1-7 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
 `release/tonight` again.
 
-Steps: owner runs 059 (then 060) in production → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
+Steps: owner runs 059, 060, 061, 062 in production (all additive; the code reads 059/061/062, so they must be live first) → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
 Salon shows "1 heure" for him. Rollback: Vercel Instant Rollback. More fixes may join the queue before tonight.
 
 **Decisions of 2026-12-06:** clients never see how many visits are done (2 ✓ whatever the number) · the client is
 told about a move answer by the barber's tap (WhatsApp, or SMS for numbers without WhatsApp), no paid service ·
 one rhythm per shop, per-barber rhythm stored but hidden (step D later) · 1 heure preselected at first setup ·
-Claude runs SQL in `barber-test` itself; production SQL stays the owner's.
+Claude runs SQL in `barber-test` itself; production SQL stays the owner's · time tabs only as a Settings
+option, off by default · automatic WhatsApp reminders built but switched on only for a salon that asks and has
+its own WhatsApp Business number (cost and setup in SPEC 4.32); SMS reminders not offered (too expensive).
 
 ## 1. Where we are
 
