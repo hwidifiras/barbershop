@@ -612,6 +612,9 @@ online times and late days. A shop picks a **rhythm** instead, and durations fol
   rasage 15; 30 / 20 min: one slot, coupe + barbe two). Nouri milano's services (15 / 45 / 30 / 15 / 45) all fit 1 heure.
 - Changing rhythm only affects new online bookings; existing appointments never move; the barber's own bookings
   stay free.
+- A booking page left open while the owner changes the rhythm shows the old times; the server refuses such a time
+  with `grid_changed` and the page reloads the shop's rules ("Le salon vient de changer ses horaires en ligne…").
+  Found in a preview test, 2026-12-06.
 
 Steps: **A** rhythm stored per shop / barber and used by the grid (done, no visible change) · **B** "Rythme du
 salon" tabs at onboarding and in Settings → Salon (done) · **C** service sizes (done) · **D** (later) per-barber rhythm

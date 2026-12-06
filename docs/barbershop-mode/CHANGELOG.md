@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Shop rhythm: page left open after a rhythm change
+
+- Found while testing the preview: a booking page opened before the owner switched the rhythm kept offering the old times; the server refused them ("off_grid") and the page offered the same times again. `/api/book` now answers `grid_changed` for an off-grid time, and the page shows "Le salon vient de changer ses horaires en ligne. Choisissez à nouveau votre heure." and reloads the shop's rules.
+- Files: `app/api/book/route.ts`, `app/book/[slug]/barber-booking.tsx`, `lib/barbershop-fr.ts`, `SPEC.md` 4.30. No migration.
+
 ## 2026-12-06 — Shop rhythm, step C: durations follow the rhythm
 
 - With a preset, a service duration is picked from buttons instead of typed: **1 heure** Court 15 / Soin 30 / Long 45, **30 min** 30 / 60 / 90, **20 min** 20 / 40 / 60. Libre keeps typing. Settings → Services refuses a duration that does not fit and marks such services "(hors rythme)"; nothing is changed by itself. First setup: choosing a rhythm sets the starter durations (1 heure: coupe 45, barbe 15). Nouri milano's services all fit 1 heure: no "hors rythme" for him.

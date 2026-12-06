@@ -279,6 +279,11 @@ export async function POST(req: NextRequest) {
     }
     if (!assignedEmployeeId) {
       console.warn('[api/book] fixed_slots refused', JSON.stringify({ businessId, date, time, totalDuration, reason: lastReason }))
+      // Off the grid = the page showed times of an older rhythm (changed in Settings while it was open, SPEC 4.30):
+      // tell it to reload the shop's rules instead of offering the same times again.
+      if (lastReason === 'off_grid') {
+        return NextResponse.json({ error: 'grid_changed', message: 'The shop changed its booking times. Please choose a time again.' }, { status: 409 })
+      }
       return NextResponse.json({ error: 'slot_taken', message: 'This time slot is not available. Please choose another time.' }, { status: 409 })
     }
   }

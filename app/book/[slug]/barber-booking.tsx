@@ -330,6 +330,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         if (body?.error === 'no_staff_available') { setError(L.errorNoStaff); return }
         // Audit fix 4: the chosen barber was removed or deactivated while the page was open.
         if (body?.error === 'barber_unavailable') { setError(L.errorBarberGone); reset(); router.refresh(); return }
+        // SPEC 4.30: the shop's rhythm changed while the page was open: reload its rules, then pick again.
+        if (body?.error === 'grid_changed') { setError(L.errorGridChanged); reset(); router.refresh(); return }
         const shopCall = business.phone ? fmt(L.weekCall, { phone: business.phone }) : ''
         if (body?.error === 'existing_appointment' && body.existing) { setMoveAsk(body.existing); return }
         if (body?.error === 'move_pending') { setError(`${L.weekPending} ${shopCall}`.trim()); return }

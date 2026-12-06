@@ -64,6 +64,7 @@ export const fr = {
     errorNoStaff: "Aucun barbier n'est disponible pour le moment. Contactez le salon directement.",
     errorRateLimit: 'Trop de tentatives. Réessayez dans quelques minutes.',
     errorBarberGone: 'Ce barbier n’est plus disponible en ligne. Choisissez un autre barbier.',
+    errorGridChanged: 'Le salon vient de changer ses horaires en ligne. Choisissez à nouveau votre heure.',
     errorTimePassed: 'Cet horaire n’est plus disponible. Choisissez une autre heure.',
     errorTooMany: 'Trop de réservations en ligne en ce moment. Réessayez plus tard.',
     errorClosedOnline: 'La réservation en ligne est désactivée. Contactez le salon directement.',
