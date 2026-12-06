@@ -50,3 +50,15 @@ export function whatsappNumber(raw: string | null | undefined): string | null {
   if (!n) return null
   return n.length === TN_LOCAL_LENGTH ? `${TN_CODE}${n}` : n
 }
+
+/**
+ * Links that open the barber's own WhatsApp or SMS app with a message already written (nothing is sent
+ * without his tap). SMS works for any number, also one without WhatsApp. `?&body=` is read by both iPhone
+ * and Android. Null when the number cannot be used.
+ */
+export function tellLinks(raw: string | null | undefined, text: string): { whatsapp: string; sms: string } | null {
+  const n = whatsappNumber(raw)
+  if (!n) return null
+  const body = encodeURIComponent(text)
+  return { whatsapp: `https://wa.me/${n}?text=${body}`, sms: `sms:+${n}?&body=${body}` }
+}

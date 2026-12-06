@@ -4,6 +4,10 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Tell the client after a move answer (WhatsApp or SMS)
+
+- Accepting or refusing a move request sent nothing to the client (he had to check "Mon rendez-vous" himself; a real client nearly missed his new time). After Accepter / Refuser, the card now shows **WhatsApp** and **SMS** buttons with the message already written; SMS covers numbers without WhatsApp. Nothing is sent without the barber's tap, no paid service. Owner's Aujourd'hui and the barber's /moi.
+- Files: `components/barbershop/move-requests.tsx`, `lib/phone.ts` (`tellLinks`), `lib/barbershop-fr.ts`, `app/moi/page.tsx`, `app/(dashboard)/dashboard/barber-today.tsx`, `tests/unit/phone.spec.ts` (2 new tests), `SPEC.md` 4.26. No migration. Non-barbershop types unaffected.
 ## 2026-12-06 — Queue view never shows how many visits are done
 
 - Owner's rule: clients must not count the barber's finished visits (it reveals his takings). The client's "File d'attente aujourd'hui" and the public "En ce moment au salon" now always show 2 ✓ once at least one visit is done (none before; owner changed 3 to 2 the same day), and the "n terminé(s)" text is gone. The server sends only 0 or 2 (`DONE_SHOWN`), so the real number is not in the page data either. Was live for Nouri milano's clients through the phone lookup (delay estimate on).

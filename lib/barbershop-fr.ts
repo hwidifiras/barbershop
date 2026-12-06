@@ -257,6 +257,15 @@ export const fr = {
     autoRefuse: 'Sans réponse : refusée automatiquement à {time}',
     already: 'Cette demande a déjà été traitée.',
     failed: "Une erreur s'est produite. Réessayez.",
+    // After Accepter / Refuser: the client gets nothing automatically, the barber taps to tell him.
+    acceptedDone: 'Déplacement accepté. Prévenez {name} :',
+    refusedDone: 'Demande refusée. Prévenez {name} :',
+    tellWhatsapp: 'WhatsApp',
+    tellSms: 'SMS',
+    tellHint: "Pas de WhatsApp sur ce numéro ? Envoyez un SMS.",
+    tellClose: 'Fermer',
+    msgAccepted: 'Bonjour {name}, c\'est confirmé : votre rendez-vous est déplacé au {when}. À bientôt !',
+    msgRefused: 'Bonjour {name}, désolé, nous ne pouvons pas déplacer votre rendez-vous. Il reste prévu le {when}. À bientôt !',
   },
   recurring: {
     tab: 'Fidèles',
