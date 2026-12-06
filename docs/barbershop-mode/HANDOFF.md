@@ -14,8 +14,9 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 2 | `fix/move-tell-client` | WhatsApp / SMS buttons after a move answer (SPEC 4.26) | — |
 | 3 | `fix/migration-service-role-grants` | Grants the migrations were missing (no-op in production) | 060 |
 | 4 | `feat/shop-rhythm` | Rhythm presets A + B + C (SPEC 4.30) | **059 before merging** |
+| 5 | `docs/release-queue` | This index, release queue, changelog archive | — |
 
-Steps: owner runs 059 (then 060) in production → squash-merge 1-4 into `main` one by one (CHANGELOG entries all
+Steps: owner runs 059 (then 060) in production → squash-merge 1-5 into `main` one by one (CHANGELOG entries all
 sit at the top: keep every entry when resolving) → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
 Salon shows "1 heure" for him. Rollback: Vercel Instant Rollback. More fixes may join the queue before tonight.
 
