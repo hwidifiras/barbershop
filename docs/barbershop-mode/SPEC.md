@@ -748,3 +748,35 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 - Off (default): unchanged, one list with Matin / Après-midi / Soir headings.
 - Display only: the server checks times exactly as before. Rules: `lib/barbershop-slots.ts` (`partsWithSlots`,
   `shownPart`), tests `tests/unit/barbershop-time-tabs.spec.ts`.
+
+### 4.32 Automatic WhatsApp reminders the evening before (option, off by default)
+
+- Owner's decision 2026-12-06: build it ready, switch it on only for a salon that asks (and pays for its own
+  WhatsApp Business number). The free one-tap reminders on Aujourd'hui (`reminders-card.tsx`) stay for everyone.
+- Switch: Réglages → Salon → **Rappels WhatsApp automatiques** (`businesses.auto_reminders`, migration 062).
+  It appears only when the shop has `meta_whatsapp_phone_number_id`, `meta_whatsapp_access_token` and
+  `wa_template_reminder` filled; otherwise one line says "service sur demande".
+- When: the 5-minute job (`/api/cron/barber-nudge`) sends, the day before, between **18:00 and 21:00** shop time,
+  one message per visit of tomorrow (pending/confirmed, not a waiting move request, usable phone).
+- Never twice: visits already reminded by hand are skipped; the mark (`notification_log`, type `reminder_auto`,
+  ref = visit id + time) is written before sending. A moved visit gets a new reminder for its new time. A failed
+  send is marked `reminder_auto_failed`, not retried, and shows as "not reminded" in Aujourd'hui so the barber
+  can send it by hand. Errors are logged without the token.
+- Message: an approved Meta template (category **utility**, language fr) with 4 variables: {{1}} name,
+  {{2}} day, {{3}} time, {{4}} shop. Suggested text: "Bonjour {{1}}, petit rappel : vous avez rendez-vous demain,
+  {{2}}, à {{3}} chez {{4}}. À bientôt !"
+- Rules: `lib/barbershop-auto-reminders.ts` (tests `barbershop-auto-reminders.spec.ts`); sending:
+  `lib/barbershop-auto-reminders-run.ts`, `sendWhatsAppBody` in `lib/whatsapp.ts`.
+- **Setting up a salon that asks** (about 1–3 days, mostly Meta's checks):
+  1. The salon gets a phone number used only for WhatsApp Business API (it can't stay in the normal WhatsApp app).
+  2. Meta Business account → WhatsApp → add the number, verify the business, add a payment card (Meta bills the
+     salon or us directly).
+  3. Create the template above (utility, French), wait for approval (minutes to a day).
+  4. Create a permanent system-user token.
+  5. The owner fills the 4 fields for that shop in Supabase (guarded SQL from Claude), then the salon turns the
+     switch on.
+- **Cost** (Meta list prices from 1 Oct 2026; Tunisia is in "Rest of Africa"): utility template ≈ **$0.004 per
+  delivered reminder** (≈ 0.013 TND). Via Twilio: + $0.005 Twilio fee per message (≈ $0.009 in all). Worst case a
+  busy shop, 40 visits a day × 30 days = 1,200 reminders a month: ≈ **$5 (≈ 15 TND) direct with Meta**, ≈ $11
+  (≈ 35 TND) via Twilio. SMS through Twilio to Tunisia is ≈ $0.28–0.54 per SMS (≈ $340–650 a month for the same
+  shop), so SMS is not offered. Re-check the prices when a salon asks; they change.

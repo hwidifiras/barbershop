@@ -7,6 +7,12 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 Older entries (up to 2026-12-01): [`changelog/until-2026-12-01.md`](./changelog/until-2026-12-01.md). When this file
 passes ~300 lines, move the oldest month to `changelog/` the same way and link it here.
 
+## 2026-12-06 — Automatic WhatsApp reminders, ready but off (SPEC 4.32)
+
+- The 5-minute job can send a WhatsApp reminder the evening before (18:00–21:00 shop time) from the salon's own WhatsApp Business number. Off for every shop: the switch only appears once a salon's WhatsApp Business account is set up. One message per visit at most; visits already reminded by hand are skipped; a failed send is left to the barber. Setup steps and costs are in SPEC 4.32.
+- **Migration 062** (`businesses.auto_reminders`, additive, default off): must run in production **before** this code (Settings page reads it).
+- Files: `lib/barbershop-auto-reminders.ts`, `lib/barbershop-auto-reminders-run.ts`, `lib/whatsapp.ts`, `app/api/cron/barber-nudge/route.ts`, `barber-today.tsx`, shop card, settings page/tabs, `lib/barbershop-fr.ts`, `database.types.ts`, test `barbershop-auto-reminders.spec.ts`.
+
 ## 2026-12-06 — Times as tabs on the booking page (option, SPEC 4.31)
 
 - New switch in Réglages → Salon, **Heures en onglets**, off by default: the client taps Matin, Après-midi or Soir and sees only those times. Off = the page is unchanged.

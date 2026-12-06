@@ -26,6 +26,7 @@ topic gets one row here, its "why" in SPEC, its history in CHANGELOG.
 | Fixed slots grid | 4.21 | `lib/barbershop-grid.ts` |
 | Shop rhythm presets, service sizes | 4.30 | `lib/barbershop-rhythm.ts`, `components/barbershop/rhythm-tabs.tsx` |
 | Times as Matin / Après-midi / Soir tabs (option) | 4.31 | `lib/barbershop-slots.ts`, `app/book/[slug]/barber-booking.tsx` |
+| Automatic WhatsApp reminders (option, setup, cost) | 4.32 | `lib/barbershop-auto-reminders.ts`, `lib/barbershop-auto-reminders-run.ts` |
 | Loyal clients (Fidèles) | 4.22 | `supabase/migrations/051_recurring_bookings.sql` |
 | Barber logins (`/moi`) | 4.24 | `lib/barber-access.ts`, `lib/barber-actor.ts` |
 | Opening date, booking window | 4.25, 4.29 | `app/api/book/route.ts` |

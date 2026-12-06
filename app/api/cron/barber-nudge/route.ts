@@ -8,6 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { isBarbershopMode } from '@/lib/vertical'
 import { sendPushToBusiness, pushConfigured } from '@/lib/push'
 import { settleDueMoves } from '@/lib/barbershop-move'
+import { sendAutoReminders } from '@/lib/barbershop-auto-reminders-run'
 import { NUDGE_GAP_MIN, NUDGE_MAX_AGE_MIN, NEXT_CLIENT_WITHIN_MIN, nudgePayload, pickNudge, type NudgeAppt } from '@/lib/barbershop-nudge'
 
 export const dynamic = 'force-dynamic'
@@ -28,6 +29,11 @@ async function run(req: NextRequest) {
     await sendPushToBusiness(businessId, { title: t.title, body: t.body, tag: t.tag, url }, { employeeId })
   }).catch((e) => { console.error('[nudge] settle moves:', e instanceof Error ? e.message : e); return 0 })
   if (moves) console.log('[nudge] moves settled:', moves)
+
+  // SPEC 4.32: automatic WhatsApp reminders the evening before (only shops that turned them on and have WhatsApp Business).
+  const reminders = await sendAutoReminders(createServiceClient())
+    .catch((e) => { console.error('[nudge] auto reminders:', e instanceof Error ? e.message : e); return { sent: 0, failed: 0 } })
+  if (reminders.sent || reminders.failed) console.log('[nudge] auto reminders:', JSON.stringify(reminders))
 
   if (!pushConfigured()) return NextResponse.json({ sent: 0, moves, reason: 'push_not_configured' })
 
