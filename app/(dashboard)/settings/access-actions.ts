@@ -6,7 +6,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { isValidLogin, loginToEmail, normalizeLogin, parseRights, type Rights } from '@/lib/barber-access'
+import { isValidLogin, loginToEmail, normalizeLogin, parseRights, passwordProblem, type Rights } from '@/lib/barber-access'
 
 export type AccessResult = { ok: true } | { ok: false; error: 'not_allowed' | 'bad_login' | 'login_taken' | 'weak_password' | 'failed' }
 
@@ -35,7 +35,7 @@ export async function createBarberAccess(employeeId: string, login: string, pass
   if (!ctx) return { ok: false, error: 'not_allowed' }
   const { admin, barber, businessId } = ctx
   if (!isValidLogin(login)) return { ok: false, error: 'bad_login' }
-  if (password.length < 8) return { ok: false, error: 'weak_password' }
+  if (passwordProblem(password, login, barber.name)) return { ok: false, error: 'weak_password' }
   if (barber.user_id && (await barberAccount(admin, barber.user_id, businessId))) return { ok: false, error: 'failed' }
 
   const { data, error } = await admin.auth.admin.createUser({
@@ -67,7 +67,7 @@ export async function setBarberRights(employeeId: string, rights: Rights): Promi
 export async function resetBarberPassword(employeeId: string, password: string): Promise<AccessResult> {
   const ctx = await ownedBarber(employeeId)
   if (!ctx?.barber.user_id) return { ok: false, error: 'not_allowed' }
-  if (password.length < 8) return { ok: false, error: 'weak_password' }
+  if (passwordProblem(password, ctx.barber.access_login ?? '', ctx.barber.name)) return { ok: false, error: 'weak_password' }
   if (!(await barberAccount(ctx.admin, ctx.barber.user_id, ctx.businessId))) return { ok: false, error: 'not_allowed' }
   const { error } = await ctx.admin.auth.admin.updateUserById(ctx.barber.user_id, { password })
   return error ? { ok: false, error: 'failed' } : { ok: true }
