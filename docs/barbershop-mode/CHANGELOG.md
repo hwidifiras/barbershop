@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Shop rhythm, step B: "Rythme du salon" tabs
+
+- Settings → Salon: the "Créneaux fixes toutes les heures" switch becomes four tabs, **1 heure / 30 min / 20 min / Libre**, each with its description and an example morning (computed by the real grid rules). Saving is immediate. First setup: the same tabs on the services step, 1 heure preselected. Nouri milano (grid on, no rhythm stored) shows "1 heure": nothing changes for him.
+- Files: `components/barbershop/rhythm-tabs.tsx` (new), `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/page.tsx` + `settings-tabs.tsx` (pass `rhythm`), `app/onboarding/BarbershopServicesStep.tsx`, `OnboardingWizard.tsx`, `actions.ts` (choice checked on the server), `lib/barbershop-rhythm.ts` (`choiceOf`, `patchFor`), `lib/barbershop-grid.ts` (`gridExample`), `lib/barbershop-fr.ts`, `tests/unit/barbershop-rhythm.spec.ts` (3 new tests), `SPEC.md` 4.30. Needs migration 059 (step A). Non-barbershop types unaffected.
+
 ## 2026-12-06 — Shop rhythm, step A (SPEC 4.30)
 
 - The fixed-slot grid (4.21) now reads a **rhythm** (slot / express / overflow minutes) instead of fixed 60 / 15 / 30: the shop's (`businesses.rhythm`) or a barber's own (`employees.rhythm`, hidden), else the old numbers. No visible change: no shop has a rhythm yet.

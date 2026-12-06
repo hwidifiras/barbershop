@@ -6,6 +6,7 @@ import { completeOnboarding } from './actions'
 import { CheckCircle2, ChevronRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
+import type { RhythmChoice } from '@/lib/barbershop-rhythm'
 import { BarbershopServicesStep, initialStarterState, toStarterChoices } from './BarbershopServicesStep'
 
 type Tab = 0 | 1 | 2
@@ -45,6 +46,8 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
   const [service, setService] = useState({ name: '', price: '', duration_min: '60' })
   const [starters, setStarters] = useState(initialStarterState)
   const [sellsProducts, setSellsProducts] = useState(false)
+  // SPEC 4.30: preselected on the rule the first shop proved (one full cut per hour).
+  const [rhythm, setRhythm] = useState<RhythmChoice>('une_heure')
   const [skipStarters, setSkipStarters] = useState(false)
   const [slug, setSlug] = useState(initialSlug)
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false)
@@ -142,7 +145,7 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
         servicePrice: Number(service.price),
         serviceDuration: showDuration ? (Number(service.duration_min) || 60) : 0,
         ...(bizType === 'barbershop'
-          ? { starterServices: skipStarters ? [] : toStarterChoices(starters), sellsProducts }
+          ? { starterServices: skipStarters ? [] : toStarterChoices(starters), sellsProducts, rhythm }
           : {}),
         ...(isSaas ? { slug } : {}),
       })
@@ -300,6 +303,8 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
               onStartersChange={setStarters}
               sellsProducts={sellsProducts}
               onSellsProductsChange={setSellsProducts}
+              rhythm={rhythm}
+              onRhythmChange={setRhythm}
               onBack={() => setStep(0)}
               onSkip={() => { setSkipStarters(true); setStep(2) }}
               onContinue={() => { setSkipStarters(false); setStep(2) }}

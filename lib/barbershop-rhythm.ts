@@ -10,7 +10,8 @@
 // not shown in the app yet, read the same way. Nothing stored = DEFAULT_RHYTHM, the rule Nouri milano
 // chose on 2026-11-30 (one full cut of 45 min + a 15-min margin per hour).
 
-export interface Rhythm {
+// A type (not an interface) so it can be saved as jsonb directly.
+export type Rhythm = {
   slot: number
   expressMax: number
   overflowMax: number
@@ -43,4 +44,28 @@ export function parseRhythm(raw: unknown): Rhythm | null {
 /** The rhythm that applies: the barber's own, else the shop's, else the default. */
 export function resolveRhythm(shopRhythm: unknown, barberRhythm?: unknown): Rhythm {
   return parseRhythm(barberRhythm) ?? parseRhythm(shopRhythm) ?? DEFAULT_RHYTHM
+}
+
+/** What the owner picks in Settings → "Rythme du salon": a preset, or `libre` (no grid at all). */
+export type RhythmChoice = RhythmPreset | 'libre'
+export const RHYTHM_CHOICES: readonly RhythmChoice[] = ['une_heure', 'uniforme_30', 'uniforme_20', 'libre']
+
+const same = (a: Rhythm, b: Rhythm) => a.slot === b.slot && a.expressMax === b.expressMax && a.overflowMax === b.overflowMax
+
+/** The choice a shop is on now; `custom` when its stored rhythm is none of the presets (set by support). */
+export function choiceOf(fixedSlots: boolean | null | undefined, shopRhythm: unknown): RhythmChoice | 'custom' {
+  if (!fixedSlots) return 'libre'
+  const r = resolveRhythm(shopRhythm)
+  const hit = (Object.keys(RHYTHM_PRESETS) as RhythmPreset[]).find((k) => same(RHYTHM_PRESETS[k], r))
+  return hit ?? 'custom'
+}
+
+/**
+ * The columns to save for a choice. `une_heure` stores NULL (= the default rule, like every shop before 4.30);
+ * `libre` only turns the grid off and keeps the stored rhythm for when the owner comes back.
+ */
+export function patchFor(choice: RhythmChoice): { fixed_slots: boolean; rhythm?: Rhythm | null } {
+  if (choice === 'libre') return { fixed_slots: false }
+  if (choice === 'une_heure') return { fixed_slots: true, rhythm: null }
+  return { fixed_slots: true, rhythm: { ...RHYTHM_PRESETS[choice] } }
 }

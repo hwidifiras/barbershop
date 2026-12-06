@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_RHYTHM, RHYTHM_PRESETS, parseRhythm, resolveRhythm } from '@/lib/barbershop-rhythm'
-import { checkGridStart, gridOverflows, gridSlots, type GridBusy } from '@/lib/barbershop-grid'
+import { DEFAULT_RHYTHM, RHYTHM_CHOICES, RHYTHM_PRESETS, choiceOf, parseRhythm, patchFor, resolveRhythm } from '@/lib/barbershop-rhythm'
+import { checkGridStart, gridExample, gridOverflows, gridSlots, type GridBusy } from '@/lib/barbershop-grid'
 
 const m = (hhmm: string) => { const [h, mm] = hhmm.split(':').map(Number); return h * 60 + mm }
 const day = { open: m('10:00'), close: m('13:00') }
@@ -46,5 +46,29 @@ describe('grid with a uniform 30-min rhythm', () => {
     const s = gridSlots(day, [visit('11:00', '11:30')], 60, { rhythm: uni30 })
     expect(s).toEqual(['10:00', '11:30', '12:00']) // 12:00-13:00 ends exactly at closing
     expect(checkGridStart(day, [], m('10:15'), 30, uni30)).toEqual({ ok: false, reason: 'off_grid' })
+  })
+})
+
+describe('Settings → Rythme du salon', () => {
+  it('reads the current choice from the two columns', () => {
+    expect(choiceOf(false, uni30)).toBe('libre')
+    expect(choiceOf(true, null)).toBe('une_heure')
+    expect(choiceOf(true, uni30)).toBe('uniforme_30')
+    expect(choiceOf(true, { slot: 20, expressMax: 0, overflowMax: 0 })).toBe('uniforme_20')
+    expect(choiceOf(true, { slot: 45, expressMax: 10, overflowMax: 15 })).toBe('custom')
+  })
+  it('saves each choice so that reading it back gives the same choice', () => {
+    for (const c of RHYTHM_CHOICES) {
+      const p = patchFor(c)
+      expect(choiceOf(p.fixed_slots, 'rhythm' in p ? p.rhythm : uni30)).toBe(c)
+    }
+    expect(patchFor('une_heure')).toEqual({ fixed_slots: true, rhythm: null })
+    expect(patchFor('libre')).toEqual({ fixed_slots: false })
+  })
+  it('example morning shown under each preset', () => {
+    expect(gridExample(DEFAULT_RHYTHM, 45)).toEqual(['10:00', '11:00', '12:00', '13:00'])
+    expect(gridExample(DEFAULT_RHYTHM, 15)).toEqual(['10:45', '11:45', '12:45', '13:45'])
+    expect(gridExample(uni30, 45)).toEqual(['10:00', '10:30', '11:00', '11:30'])
+    expect(gridExample(RHYTHM_PRESETS.uniforme_20, 15)).toEqual(['10:00', '10:20', '10:40', '11:00'])
   })
 })

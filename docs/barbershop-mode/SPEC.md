@@ -594,16 +594,22 @@ online times and late days. A shop picks a **rhythm** instead, and durations fol
   shown in the app): the booking page and `/api/book` already compute each barber's times separately, so a barber's
   own rhythm wins over the shop's, and "Premier disponible" still works. Nothing stored = 60 / 15 / 30, the rule of
   4.21, so existing shops (Nouri milano) do not change.
-- **Presets** (owner's direction, details to confirm in step B): **1 heure** (60 / 15 / 30: full cut 45 min,
-  barbe / brushing / cire 15 min at x:45, soin 30 min), **Uniforme** (every service 20 or 30 min, slots every 20 or
-  30 min, no express, a combo takes 2 slots), **Libre** (no grid: `fixed_slots` off, today's free mode).
+- **Presets:** **1 heure** (60 / 15 / 30: full cut 45 min, barbe / brushing / cire 15 min at x:45, soin 30 min),
+  **30 min** and **20 min** (a start time every 30 or 20 min for every service, no express, no overflow; a longer
+  service takes several slots), **Libre** (no grid: `fixed_slots` off, the free mode).
+- **"Rythme du salon" (step B):** four tabs (`components/barbershop/rhythm-tabs.tsx`) with the description of the
+  picked one and an example morning from 10:00 (a 45-min cut and a 15-min beard, from the real grid rules). In
+  Settings → Salon it replaces the old "Créneaux fixes" switch and saves at once (`choiceOf` / `patchFor`:
+  1 heure stores `rhythm` NULL, 30 / 20 min store the numbers, Libre only sets `fixed_slots` false). In the first
+  setup it sits on the services step, **1 heure preselected**, saved with the shop. A rhythm set by support that
+  matches no preset shows "Rythme personnalisé".
 - **Locked durations** (step C): in a preset, a service's duration is chosen from the preset's sizes (Long /
   Court / Soin) instead of typed, so online times always fit. Libre keeps free durations.
 - Changing rhythm only affects new online bookings; existing appointments never move; the barber's own bookings
   stay free.
 
 Steps: **A** rhythm stored per shop / barber and used by the grid (done, no visible change) · **B** "Rythme du
-salon" tabbed page at onboarding and in Settings → Salon · **C** service sizes · **D** (later) per-barber rhythm
+salon" tabs at onboarding and in Settings → Salon (done) · **C** service sizes · **D** (later) per-barber rhythm
 in the app.
 
 ## 5. What stays standard for everyone else

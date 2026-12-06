@@ -83,3 +83,8 @@ export function gridSlots(day: GridDay, busy: GridBusy[], duration: number, opts
   }
   return out
 }
+
+/** First online start times on an empty morning from 10:00, for the "Rythme du salon" example in Settings. */
+export function gridExample(rhythm: Rhythm, duration: number, count = 4): string[] {
+  return gridSlots({ open: 600, close: 840 }, [], duration, { rhythm }).slice(0, count)
+}
