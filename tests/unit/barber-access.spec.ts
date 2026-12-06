@@ -33,6 +33,8 @@ describe('barber passwords', () => {
     expect(passwordProblem('yessine2024', 'Yessine')).toBe('same_as_login')
     expect(passwordProblem('Yessine H', 'yes.h', 'Yessine H')).toBe('same_as_login')
     expect(passwordProblem('anoir.anoir', 'anoir.anoir')).toBe('same_as_login')
+    expect(passwordProblem('yessine2024', 'yes.h', 'Yessine H')).toBe('same_as_login')
+    expect(passwordProblem('Yessine12', 'barber1', 'Yessine')).toBe('same_as_login')
   })
   it('a reasonable password passes', () => {
     expect(passwordProblem('Tr0ubadour-sel42', 'yessine', 'Yessine H')).toBeNull()

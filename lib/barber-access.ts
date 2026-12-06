@@ -31,7 +31,7 @@ export function signInIdentifier(raw: string): string {
   return v.includes('@') ? v : loginToEmail(v)
 }
 
-// Audit fix 8 (SPEC 4.30): Supabase's leaked-password check is a paid feature, so the owner-set barber passwords are
+// Audit fix 8 (SPEC 4.24): Supabase's leaked-password check is a paid feature, so the owner-set barber passwords are
 // checked here. A barber login can charge sales and see client phones, so a guessable password is a real risk.
 const COMMON_PASSWORDS = new Set([
   'password', 'password1', 'password12', 'password123', '12345678', '123456789', '1234567890', '123123123', '11111111',
@@ -49,6 +49,9 @@ export function passwordProblem(password: string, login: string, name?: string):
   const l = normalizeLogin(login)
   const n = (name ?? '').trim().toLowerCase()
   if (COMMON_PASSWORDS.has(p) || /^(.)\1+$/.test(p) || /^\d+$/.test(p)) return 'too_common'
-  if (p === l || (n.length >= 3 && p === n) || (l.length >= 3 && p.replace(/\d+$/, '') === l)) return 'same_as_login'
+  // The login, the full name or the first name, alone or followed by digits ("yessine2024").
+  const own = [l, n, n.split(/\s+/)[0]].filter(w => w.length >= 3)
+  const base = p.replace(/\d+$/, '')
+  if (own.includes(p) || own.includes(base)) return 'same_as_login'
   return null
 }
