@@ -4,6 +4,25 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Shop rhythm: page left open after a rhythm change
+
+- Found while testing the preview: a booking page opened before the owner switched the rhythm kept offering the old times; the server refused them ("off_grid") and the page offered the same times again. `/api/book` now answers `grid_changed` for an off-grid time, and the page shows "Le salon vient de changer ses horaires en ligne. Choisissez à nouveau votre heure." and reloads the shop's rules.
+- Files: `app/api/book/route.ts`, `app/book/[slug]/barber-booking.tsx`, `lib/barbershop-fr.ts`, `SPEC.md` 4.30. No migration.
+
+## 2026-12-06 — Shop rhythm, step C: durations follow the rhythm
+
+- With a preset, a service duration is picked from buttons instead of typed: **1 heure** Court 15 / Soin 30 / Long 45, **30 min** 30 / 60 / 90, **20 min** 20 / 40 / 60. Libre keeps typing. Settings → Services refuses a duration that does not fit and marks such services "(hors rythme)"; nothing is changed by itself. First setup: choosing a rhythm sets the starter durations (1 heure: coupe 45, barbe 15). Nouri milano's services all fit 1 heure: no "hors rythme" for him.
+- Files: `lib/barbershop-rhythm.ts` (`sizesFor`, `fitsRhythm`, `starterDuration`), `components/barbershop/duration-sizes.tsx` (new), `components/settings/barbershop-services.tsx`, `components/settings/barbershop-shop-card.tsx` (refresh after a rhythm change), `app/(dashboard)/settings/settings-tabs.tsx`, `app/onboarding/BarbershopServicesStep.tsx`, `OnboardingWizard.tsx`, `lib/barbershop-fr.ts`, `tests/unit/barbershop-rhythm.spec.ts` (3 new tests), `SPEC.md` 4.30. Needs migration 059. Non-barbershop types unaffected.
+
+## 2026-12-06 — Shop rhythm, step B: "Rythme du salon" tabs
+
+- Settings → Salon: the "Créneaux fixes toutes les heures" switch becomes four tabs, **1 heure / 30 min / 20 min / Libre**, each with its description and an example morning (computed by the real grid rules). Saving is immediate. First setup: the same tabs on the services step, 1 heure preselected. Nouri milano (grid on, no rhythm stored) shows "1 heure": nothing changes for him.
+- Files: `components/barbershop/rhythm-tabs.tsx` (new), `components/settings/barbershop-shop-card.tsx`, `app/(dashboard)/settings/page.tsx` + `settings-tabs.tsx` (pass `rhythm`), `app/onboarding/BarbershopServicesStep.tsx`, `OnboardingWizard.tsx`, `actions.ts` (choice checked on the server), `lib/barbershop-rhythm.ts` (`choiceOf`, `patchFor`), `lib/barbershop-grid.ts` (`gridExample`), `lib/barbershop-fr.ts`, `tests/unit/barbershop-rhythm.spec.ts` (3 new tests), `SPEC.md` 4.30. Needs migration 059 (step A). Non-barbershop types unaffected.
+
+## 2026-12-06 — Shop rhythm, step A (SPEC 4.30)
+
+- The fixed-slot grid (4.21) now reads a **rhythm** (slot / express / overflow minutes) instead of fixed 60 / 15 / 30: the shop's (`businesses.rhythm`) or a barber's own (`employees.rhythm`, hidden), else the old numbers. No visible change: no shop has a rhythm yet.
+- Migration **059** (two nullable jsonb columns). Files: `lib/barbershop-rhythm.ts` (new), `lib/barbershop-grid.ts`, `app/api/book/route.ts`, `app/book/[slug]/page.tsx`, `app/book/[slug]/barber-booking.tsx`, `lib/supabase/database.types.ts`, `tests/unit/barbershop-rhythm.spec.ts` (new, 6 tests; the existing grid tests pass unchanged).
 ## 2026-12-06 — Migration 060: server access to time off and loyal-client tables
 
 - `048_time_off.sql` and `051_recurring_bookings.sql` granted their tables to `authenticated` only. Production works thanks to older default grants, but a database built from the migrations (the new test database) refused every online booking ("permission denied for table time_off"). `060_service_role_grants.sql` grants them to `service_role`. Grant only: no-op in production (checked read-only: it already has them). Already applied in `barber-test`.

@@ -10,6 +10,8 @@ import { Pencil, Trash2, Plus, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { fitsRhythm, sizesFor, type RhythmChoice } from '@/lib/barbershop-rhythm'
+import { DurationSizes } from '@/components/barbershop/duration-sizes'
 
 const S = fr.services
 const O = fr.offers
@@ -30,6 +32,8 @@ interface Props {
   services: ServiceRow[]
   offers: OfferRow[]
   barbers: { id: string; name: string }[]
+  /** SPEC 4.30 step C: with a preset, durations are picked from its sizes. */
+  rhythm?: RhythmChoice | 'custom'
 }
 
 const num = (v: string) => Number(v.replace(',', '.').trim())
@@ -55,7 +59,8 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900'
 const label = 'text-xs font-medium text-gray-500'
 
-export function BarbershopServices({ businessId, currency, services: initServices, offers: initOffers, barbers }: Props) {
+export function BarbershopServices({ businessId, currency, services: initServices, offers: initOffers, barbers, rhythm = 'libre' }: Props) {
+  const sizes = sizesFor(rhythm)
   const supabase = createClient()
   const money = (n: number) => formatCurrency(n, currency, 'fr-FR')
   const [services, setServices] = useState(initServices)
@@ -84,6 +89,7 @@ export function BarbershopServices({ businessId, currency, services: initService
     const duration = Math.round(num(svcForm.duration || '0'))
     if (!name) return setMsg(fr.offers.errorName)
     if (!Number.isFinite(price) || price < 0 || !Number.isFinite(duration) || duration < 1) return setMsg(O.errorPrice)
+    if (!fitsRhythm(rhythm, duration)) return setMsg(fmt(S.offRhythmHint, { n: duration }))
     setBusy('svc'); setMsg(null)
     const group = svcForm.groupChoice === '__new__' ? svcForm.newGroup.trim() : svcForm.groupChoice
     const row = {
@@ -221,7 +227,17 @@ export function BarbershopServices({ businessId, currency, services: initService
                 <datalist id="bb-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
               </div>
               <div><label className={label}>{S.price}</label><input className={input} inputMode="decimal" value={svcForm.price} onChange={(e) => setSvcForm({ ...svcForm, price: e.target.value })} /></div>
-              <div><label className={label}>{S.duration}</label><input className={input} inputMode="numeric" value={svcForm.duration} onChange={(e) => setSvcForm({ ...svcForm, duration: e.target.value })} /></div>
+              {sizes ? (
+                <div className="sm:col-span-2">
+                  <label className={label}>{S.duration}</label>
+                  <DurationSizes sizes={sizes} label={S.duration} value={Math.round(num(svcForm.duration || '0'))} onChange={(m) => setSvcForm({ ...svcForm, duration: String(m) })} />
+                  {!fitsRhythm(rhythm, Math.round(num(svcForm.duration || '0')))
+                    ? <p className="text-xs text-amber-700 mt-1">{fmt(S.offRhythmHint, { n: svcForm.duration })}</p>
+                    : <p className="text-xs text-gray-500 mt-1">{S.sizeHint}</p>}
+                </div>
+              ) : (
+                <div><label className={label}>{S.duration}</label><input className={input} inputMode="numeric" value={svcForm.duration} onChange={(e) => setSvcForm({ ...svcForm, duration: e.target.value })} /></div>
+              )}
             </div>
             <div><label className={label}>{S.description}</label><input className={input} value={svcForm.description} onChange={(e) => setSvcForm({ ...svcForm, description: e.target.value })} /></div>
             <div>
@@ -296,7 +312,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                   {s.kind === 'supplement' && s.bookable_alone && <span className="text-[11px] font-semibold rounded-full bg-gray-100 text-gray-700 px-2 py-0.5">{S.badgeAlone}</span>}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5">
-                  {fmt(S.minutes, { n: s.duration_min })} · {money(Number(s.price))}{s.category ? ` · ${s.category}` : ''}
+                  {fmt(S.minutes, { n: s.duration_min })}{!fitsRhythm(rhythm, s.duration_min) && <span className="ml-1 font-semibold text-amber-700">({S.offRhythm})</span>} · {money(Number(s.price))}{s.category ? ` · ${s.category}` : ''}
                 </div>
                 {s.kind === 'main' && s.includes.length > 0 && (
                   <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeIncludes, { names: s.includes.map((id) => services.find((x) => x.id === id)?.name ?? '—').join(', ') })}</div>

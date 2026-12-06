@@ -587,6 +587,45 @@ bookings (Agenda, Aujourd'hui) are not limited.
 The chosen barber must also be an active barber of the shop (audit fix 4); otherwise `barber_unavailable` and the
 page reloads the barbers.
 
+### 4.30 Shop rhythm: presets for online timing (barbershop only)
+
+Decided 2026-12-06 with the owner. Problem: every barber types free durations (25, 40, 50 min), which produce odd
+online times and late days. A shop picks a **rhythm** instead, and durations follow it. No code per shop.
+
+- **A rhythm = 3 numbers** (`lib/barbershop-rhythm.ts`): `slot` (minutes between online start times),
+  `expressMax` (a visit this short, booked alone, starts in the margin at the end of a slot; 0 = none) and
+  `overflowMax` (how far a visit may run past its slot and still hold one slot; 0 = never). The grid rules of 4.21
+  read them instead of fixed numbers.
+- **Per shop** (`businesses.rhythm`, migration 059). **Per barber** is possible but hidden (`employees.rhythm`, not
+  shown in the app): the booking page and `/api/book` already compute each barber's times separately, so a barber's
+  own rhythm wins over the shop's, and "Premier disponible" still works. Nothing stored = 60 / 15 / 30, the rule of
+  4.21, so existing shops (Nouri milano) do not change.
+- **Presets:** **1 heure** (60 / 15 / 30: full cut 45 min, barbe / brushing / cire 15 min at x:45, soin 30 min),
+  **30 min** and **20 min** (a start time every 30 or 20 min for every service, no express, no overflow; a longer
+  service takes several slots), **Libre** (no grid: `fixed_slots` off, the free mode).
+- **"Rythme du salon" (step B):** four tabs (`components/barbershop/rhythm-tabs.tsx`) with the description of the
+  picked one and an example morning from 10:00 (a 45-min cut and a 15-min beard, from the real grid rules). In
+  Settings → Salon it replaces the old "Créneaux fixes" switch and saves at once (`choiceOf` / `patchFor`:
+  1 heure stores `rhythm` NULL, 30 / 20 min store the numbers, Libre only sets `fixed_slots` false). In the first
+  setup it sits on the services step, **1 heure preselected**, saved with the shop. A rhythm set by support that
+  matches no preset shows "Rythme personnalisé".
+- **Locked durations (step C, done):** in a preset, a service's duration is picked from the preset's sizes instead
+  of typed (`sizesFor`, `components/barbershop/duration-sizes.tsx`): **1 heure** Court 15 (barbe, brushing, cire) /
+  Soin 30 / Long 45 (coupe complète); **30 min** 30 / 60 / 90; **20 min** 20 / 40 / 60 (1, 2 or 3 slots). Libre and a
+  custom rhythm keep the typed duration. Settings → Services: saving a duration that does not fit is refused and the
+  list marks such a service "(hors rythme)"; existing durations are never changed by themselves. First setup:
+  picking a rhythm sets each starter service's duration (1 heure: coupe / coupe + barbe / enfant 45, barbe /
+  rasage 15; 30 / 20 min: one slot, coupe + barbe two). Nouri milano's services (15 / 45 / 30 / 15 / 45) all fit 1 heure.
+- Changing rhythm only affects new online bookings; existing appointments never move; the barber's own bookings
+  stay free.
+- A booking page left open while the owner changes the rhythm shows the old times; the server refuses such a time
+  with `grid_changed` and the page reloads the shop's rules ("Le salon vient de changer ses horaires en ligne…").
+  Found in a preview test, 2026-12-06.
+
+Steps: **A** rhythm stored per shop / barber and used by the grid (done, no visible change) · **B** "Rythme du
+salon" tabs at onboarding and in Settings → Salon (done) · **C** service sizes (done) · **D** (later) per-barber rhythm
+in the app.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.

@@ -19,6 +19,7 @@ import { deleteBarberAccess } from './access-actions'
 import { deletionBlocker } from '@/lib/barbershop-delete-guard'
 import { shortName } from '@/lib/barbershop-name'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
+import { choiceOf } from '@/lib/barbershop-rhythm'
 import { PushCard } from '@/components/settings/push-card'
 
 const clean = (s: string, max = 500) => s?.trim().slice(0, max) ?? ''
@@ -50,6 +51,7 @@ interface Business {
   show_delay_estimate?: boolean
   show_public_queue?: boolean
   fixed_slots?: boolean
+  rhythm?: unknown
   booking_opens_on?: string | null
   move_auto_action?: string
   move_auto_minutes?: number
@@ -463,7 +465,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
       <BarbershopShopCard
         key={`${section}-${active.map((e) => e.id).join()}`}
         section={section}
-        business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false, fixed_slots: initial.fixed_slots ?? false, booking_opens_on: initial.booking_opens_on ?? null, move_auto_action: initial.move_auto_action ?? 'accept', move_auto_minutes: initial.move_auto_minutes ?? 120, booking_default_barber: initial.booking_default_barber ?? null }}
+        business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false, fixed_slots: initial.fixed_slots ?? false, rhythm: initial.rhythm ?? null, booking_opens_on: initial.booking_opens_on ?? null, move_auto_action: initial.move_auto_action ?? 'accept', move_auto_minutes: initial.move_auto_minutes ?? 120, booking_default_barber: initial.booking_default_barber ?? null }}
         barbers={active.map((e) => ({ id: e.id, name: e.name, avatar_url: e.avatar_url ?? null, days_off: e.days_off ?? [] }))}
         modeOn={barbershop}
         onAvatarChange={(id, url) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, avatar_url: url } : e)))}
@@ -868,6 +870,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
             includes: sv.includes ?? [], exclusive_group: sv.exclusive_group ?? null,
           }))}
           offers={initOffers}
+          rhythm={choiceOf(initial.fixed_slots, initial.rhythm)}
           barbers={employees.filter((e) => e.is_active).map((e) => ({ id: e.id, name: e.name }))}
         />
       )}

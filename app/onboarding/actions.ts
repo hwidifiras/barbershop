@@ -6,6 +6,7 @@ import DOMPurify from 'isomorphic-dompurify'
 import { PRODUCT_VERTICAL } from '@/lib/vertical'
 import { isSpamName } from '@/lib/signup-guard'
 import { BARBERSHOP_LOCALE, barbershopHourRows, barbershopModules, starterServiceRows, type StarterChoice } from '@/lib/barbershop-onboarding'
+import { RHYTHM_CHOICES, patchFor, type RhythmChoice } from '@/lib/barbershop-rhythm'
 
 function sanitize(s: string): string {
   return DOMPurify.sanitize(s, { ALLOWED_TAGS: [] }).trim()
@@ -21,6 +22,8 @@ export async function completeOnboarding(data: {
   /** Barbershop only: ticked starter services and the "do you sell products?" answer. */
   starterServices?: StarterChoice[]
   sellsProducts?: boolean
+  /** Barbershop only (SPEC 4.30): the "Rythme du salon" picked; checked against the known choices. */
+  rhythm?: string
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -93,6 +96,7 @@ export async function completeOnboarding(data: {
     ...(barbershopPreset
       ? {
           enabled_modules: barbershopModules(data.sellsProducts === true),
+          ...((RHYTHM_CHOICES as readonly string[]).includes(data.rhythm ?? '') ? patchFor(data.rhythm as RhythmChoice) : {}),
           notification_language: 'fr',
           ...BARBERSHOP_LOCALE,
         }

@@ -9,10 +9,16 @@
 //   Never two overflows in a row. Longer visits need the whole time free (several slots).
 //   The last hour works the same: an overflowing visit there may end after closing (by at most 30 min).
 // - The barber's own bookings stay free (any time); they are read here with their real times.
+//
+// The numbers above (60 / 15 / 30) are the default rhythm. Each shop (or barber) can have its own
+// (SPEC 4.30, lib/barbershop-rhythm.ts); every function here takes the rhythm that applies.
 
-export const SLOT_MIN = 60
-export const EXPRESS_MAX_MIN = 15
-export const OVERFLOW_MAX_MIN = 30
+import { DEFAULT_RHYTHM, type Rhythm } from './barbershop-rhythm'
+
+/** Does a visit of `duration` min run past its slot but still hold only one slot under this rhythm? */
+export function gridOverflows(duration: number, rhythm: Rhythm = DEFAULT_RHYTHM): boolean {
+  return duration > rhythm.expressMax && duration > rhythm.slot && duration <= rhythm.slot + rhythm.overflowMax
+}
 
 /** A busy range of one barber on one day, in minutes since midnight (shop timezone). */
 export interface GridBusy {
@@ -35,15 +41,16 @@ const overlaps = (s: number, e: number, b: { start: number; end: number }) => s 
 export type GridKind = 'slot' | 'express'
 
 /** Whether a visit of `duration` min may start at `start`, and how it books. */
-export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, duration: number, slot = SLOT_MIN):
+export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, duration: number, rhythm: Rhythm = DEFAULT_RHYTHM):
   { ok: true; kind: GridKind; overflows: boolean; blocksUntil: number } | { ok: false; reason: 'off_grid' | 'outside_hours' | 'break' | 'taken' | 'double_overflow' } {
+  const { slot, expressMax } = rhythm
   const fromOpen = start - day.open
   if (fromOpen < 0) return { ok: false, reason: 'outside_hours' }
-  const express = duration <= EXPRESS_MAX_MIN
+  const express = duration <= expressMax
   const offset = ((fromOpen % slot) + slot) % slot
-  if (express ? offset !== slot - EXPRESS_MAX_MIN : offset !== 0) return { ok: false, reason: 'off_grid' }
+  if (express ? offset !== slot - expressMax : offset !== 0) return { ok: false, reason: 'off_grid' }
 
-  const overflows = !express && duration > slot && duration <= slot + OVERFLOW_MAX_MIN
+  const overflows = !express && gridOverflows(duration, rhythm)
   // What this visit holds: its own slot when it overflows, else its real length.
   const holdEnd = overflows ? start + slot : start + duration
   if (holdEnd > day.close) return { ok: false, reason: 'outside_hours' }
@@ -64,14 +71,20 @@ export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, du
 const fmt = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
 /** Free online start times ("HH:MM") for one barber on one day, grid rules applied. */
-export function gridSlots(day: GridDay, busy: GridBusy[], duration: number, opts: { nowMinutes?: number; leadMinutes?: number; slot?: number } = {}): string[] {
-  const slot = opts.slot ?? SLOT_MIN
+export function gridSlots(day: GridDay, busy: GridBusy[], duration: number, opts: { nowMinutes?: number; leadMinutes?: number; rhythm?: Rhythm } = {}): string[] {
+  const rhythm = opts.rhythm ?? DEFAULT_RHYTHM
+  const { slot, expressMax } = rhythm
   const lead = opts.leadMinutes ?? 30
-  const first = duration <= EXPRESS_MAX_MIN ? day.open + slot - EXPRESS_MAX_MIN : day.open
+  const first = duration <= expressMax ? day.open + slot - expressMax : day.open
   const out: string[] = []
   for (let t = first; t < day.close; t += slot) {
     if (opts.nowMinutes !== undefined && t <= opts.nowMinutes + lead) continue
-    if (checkGridStart(day, busy, t, duration, slot).ok) out.push(fmt(t))
+    if (checkGridStart(day, busy, t, duration, rhythm).ok) out.push(fmt(t))
   }
   return out
+}
+
+/** First online start times on an empty morning from 10:00, for the "Rythme du salon" example in Settings. */
+export function gridExample(rhythm: Rhythm, duration: number, count = 4): string[] {
+  return gridSlots({ open: 600, close: 840 }, [], duration, { rhythm }).slice(0, count)
 }

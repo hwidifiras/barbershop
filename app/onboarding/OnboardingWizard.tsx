@@ -6,7 +6,8 @@ import { completeOnboarding } from './actions'
 import { CheckCircle2, ChevronRight, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from 'next-intl'
-import { BarbershopServicesStep, initialStarterState, toStarterChoices } from './BarbershopServicesStep'
+import type { RhythmChoice } from '@/lib/barbershop-rhythm'
+import { BarbershopServicesStep, applyRhythm, initialStarterState, toStarterChoices } from './BarbershopServicesStep'
 
 type Tab = 0 | 1 | 2
 type SlugStatus = 'idle' | 'checking' | 'available' | 'taken' | 'invalid'
@@ -43,8 +44,11 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
   // PRODUCT_VERTICAL (lib/vertical.ts): barbershops only for now, no type question.
   const [bizType, setBizType] = useState<string>(PRODUCT_VERTICAL ?? '')
   const [service, setService] = useState({ name: '', price: '', duration_min: '60' })
-  const [starters, setStarters] = useState(initialStarterState)
+  // Durations start on the preselected rhythm's sizes (SPEC 4.30 step C).
+  const [starters, setStarters] = useState(() => applyRhythm(initialStarterState(), 'une_heure'))
   const [sellsProducts, setSellsProducts] = useState(false)
+  // SPEC 4.30: preselected on the rule the first shop proved (one full cut per hour).
+  const [rhythm, setRhythm] = useState<RhythmChoice>('une_heure')
   const [skipStarters, setSkipStarters] = useState(false)
   const [slug, setSlug] = useState(initialSlug)
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false)
@@ -142,7 +146,7 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
         servicePrice: Number(service.price),
         serviceDuration: showDuration ? (Number(service.duration_min) || 60) : 0,
         ...(bizType === 'barbershop'
-          ? { starterServices: skipStarters ? [] : toStarterChoices(starters), sellsProducts }
+          ? { starterServices: skipStarters ? [] : toStarterChoices(starters), sellsProducts, rhythm }
           : {}),
         ...(isSaas ? { slug } : {}),
       })
@@ -300,6 +304,8 @@ export function OnboardingWizard({ initialSlug, initialName, isSaas, rootDomain 
               onStartersChange={setStarters}
               sellsProducts={sellsProducts}
               onSellsProductsChange={setSellsProducts}
+              rhythm={rhythm}
+              onRhythmChange={(c) => { setRhythm(c); setStarters((st) => applyRhythm(st, c)) }}
               onBack={() => setStep(0)}
               onSkip={() => { setSkipStarters(true); setStep(2) }}
               onContinue={() => { setSkipStarters(false); setStep(2) }}

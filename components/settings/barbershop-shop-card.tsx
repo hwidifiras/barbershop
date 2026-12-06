@@ -10,12 +10,14 @@ import QRCode from 'qrcode'
 import { Check, Copy, Download, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { choiceOf, patchFor, type Rhythm, type RhythmChoice } from '@/lib/barbershop-rhythm'
+import { RhythmTabs } from '@/components/barbershop/rhythm-tabs'
 
 const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; rhythm?: unknown; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -61,7 +63,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [online, setOnline] = useState(business.online_booking_enabled)
   const [showDelay, setShowDelay] = useState(business.show_delay_estimate ?? false)
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
-  const [fixedSlots, setFixedSlots] = useState(business.fixed_slots ?? false)
+  const [rhythm, setRhythm] = useState<RhythmChoice | 'custom'>(choiceOf(business.fixed_slots, business.rhythm))
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
   const [moveMinutes, setMoveMinutes] = useState(business.move_auto_minutes ?? 120)
@@ -79,7 +81,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; rhythm?: Rhythm | null; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -311,15 +313,14 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         }} />
       </div>
 
-      {/* SPEC 4.21: online times on the hourly grid. Off by default. */}
-      <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
-        <div>
-          <div className="text-sm font-medium text-gray-900">{S.fixedSlots}</div>
-          <p className="text-xs text-gray-500 mt-0.5">{S.fixedSlotsHint}</p>
+      {/* SPEC 4.21 / 4.30: "Rythme du salon", how online times are offered. Libre = no grid (the old switch off). */}
+      <div className="pt-4 mt-4 border-t border-gray-100">
+        <div className="text-sm font-medium text-gray-900">{S.rhythmTitle}</div>
+        <p className="text-xs text-gray-500 mt-0.5">{S.rhythmHint}</p>
+        <div className="mt-2">
+          <RhythmTabs value={rhythm} disabled={busy === 'grid'}
+            onPick={async (c) => { if (await save(patchFor(c), 'grid')) { setRhythm(c); router.refresh() } }} />
         </div>
-        <Toggle checked={fixedSlots} label={S.fixedSlots} disabled={busy === 'grid'} onChange={async (v) => {
-          if (await save({ fixed_slots: v }, 'grid')) setFixedSlots(v)
-        }} />
       </div>
 
       {/* SPEC 4.17: public "En ce moment au salon" on the booking page. Off by default. */}
