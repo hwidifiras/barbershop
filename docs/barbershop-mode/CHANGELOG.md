@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Migration 060: server access to time off and loyal-client tables
+
+- `048_time_off.sql` and `051_recurring_bookings.sql` granted their tables to `authenticated` only. Production works thanks to older default grants, but a database built from the migrations (the new test database) refused every online booking ("permission denied for table time_off"). `060_service_role_grants.sql` grants them to `service_role`. Grant only: no-op in production (checked read-only: it already has them). Already applied in `barber-test`.
+- Noted for the audit, not changed: in production `anon` also holds old default grants on `time_off`, `recurring_bookings`, `recurring_skips`, `offers`, `appointment_items`; RLS (tenant policies) blocks it, so no data is exposed.
+
 ## 2026-12-06 — Separate test database for previews (audit fix 5)
 
 - New free Supabase project `barber-test` (eu-west-1), built from `supabase/migrations/` without the scheduled jobs (007, 047, cron lines of 051). Vercel Preview now has its own Supabase address, anon key and service key; Production unchanged. Verified: a preview answers 404 for `/book/anoirmadhioub` (cannot see real data); production still shows the shop after the settings change. Docs: `CLAUDE.md` rule 6, `HANDOFF.md` §4. No code change, no production migration.
