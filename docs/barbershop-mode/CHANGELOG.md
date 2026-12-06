@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Tell the client after a move answer (WhatsApp or SMS)
+
+- Accepting or refusing a move request sent nothing to the client (he had to check "Mon rendez-vous" himself; a real client nearly missed his new time). After Accepter / Refuser, the card now shows **WhatsApp** and **SMS** buttons with the message already written; SMS covers numbers without WhatsApp. Nothing is sent without the barber's tap, no paid service. Owner's Aujourd'hui and the barber's /moi.
+- Files: `components/barbershop/move-requests.tsx`, `lib/phone.ts` (`tellLinks`), `lib/barbershop-fr.ts`, `app/moi/page.tsx`, `app/(dashboard)/dashboard/barber-today.tsx`, `tests/unit/phone.spec.ts` (2 new tests), `SPEC.md` 4.26. No migration. Non-barbershop types unaffected.
+
 ## 2026-12-06 — Separate test database for previews (audit fix 5)
 
 - New free Supabase project `barber-test` (eu-west-1), built from `supabase/migrations/` without the scheduled jobs (007, 047, cron lines of 051). Vercel Preview now has its own Supabase address, anon key and service key; Production unchanged. Verified: a preview answers 404 for `/book/anoirmadhioub` (cannot see real data); production still shows the shop after the settings change. Docs: `CLAUDE.md` rule 6, `HANDOFF.md` §4. No code change, no production migration.

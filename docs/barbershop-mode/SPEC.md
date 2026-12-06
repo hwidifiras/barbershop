@@ -541,7 +541,10 @@ A request books the new time at once as a held visit (`status 'pending'`, `move_
 `move_state 'requested'`), so nobody else takes it; the old visit stays. The barbers of both visits and the owner
 get a "Demande de déplacement" notification. The owner answers in the "Demandes de déplacement" card on
 Aujourd'hui; a barber with the "manage bookings" right answers on his own page, for his own visits.
-**Accepter** cancels the old visit and confirms the new one; **Refuser** frees the held time. `decide_move()` does it
+**Accepter** cancels the old visit and confirms the new one; **Refuser** frees the held time. The client is not notified
+automatically: right after the answer the card shows **WhatsApp** and **SMS** buttons that open the barber's own
+app with the message written ("…votre rendez-vous est déplacé au samedi 12 décembre à 15:00…" or "…il reste prévu
+le …"). SMS is there for numbers without WhatsApp (decided 2026-12-06). `decide_move()` does it
 all or nothing (service role only). In the Agenda a held time shows "⇄ Demande" with no actions; it is left out
 of Aujourd'hui's list, reminders and the barber's day until accepted.
 
