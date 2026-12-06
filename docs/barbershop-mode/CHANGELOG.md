@@ -4,6 +4,10 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Migration 060: server access to time off and loyal-client tables
+
+- `048_time_off.sql` and `051_recurring_bookings.sql` granted their tables to `authenticated` only. Production works thanks to older default grants, but a database built from the migrations (the new test database) refused every online booking ("permission denied for table time_off"). `060_service_role_grants.sql` grants them to `service_role`. Grant only: no-op in production (checked read-only: it already has them). Already applied in `barber-test`.
+- Noted for the audit, not changed: in production `anon` also holds old default grants on `time_off`, `recurring_bookings`, `recurring_skips`, `offers`, `appointment_items`; RLS (tenant policies) blocks it, so no data is exposed.
 ## 2026-12-06 — Tell the client after a move answer (WhatsApp or SMS)
 
 - Accepting or refusing a move request sent nothing to the client (he had to check "Mon rendez-vous" himself; a real client nearly missed his new time). After Accepter / Refuser, the card now shows **WhatsApp** and **SMS** buttons with the message already written; SMS covers numbers without WhatsApp. Nothing is sent without the barber's tap, no paid service. Owner's Aujourd'hui and the barber's /moi.
