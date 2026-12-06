@@ -319,7 +319,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         <p className="text-xs text-gray-500 mt-0.5">{S.rhythmHint}</p>
         <div className="mt-2">
           <RhythmTabs value={rhythm} disabled={busy === 'grid'}
-            onPick={async (c) => { if (await save(patchFor(c), 'grid')) setRhythm(c) }} />
+            onPick={async (c) => { if (await save(patchFor(c), 'grid')) { setRhythm(c); router.refresh() } }} />
         </div>
       </div>
 

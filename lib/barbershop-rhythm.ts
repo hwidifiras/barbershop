@@ -69,3 +69,32 @@ export function patchFor(choice: RhythmChoice): { fixed_slots: boolean; rhythm?:
   if (choice === 'une_heure') return { fixed_slots: true, rhythm: null }
   return { fixed_slots: true, rhythm: { ...RHYTHM_PRESETS[choice] } }
 }
+
+/**
+ * Step C: the service durations a choice allows, shortest first (null = free, typed). In "1 heure": court 15
+ * (barbe, brushing, cire), soin 30, long 45 (coupe complète). In 30 / 20 min: one, two or three slots.
+ */
+export function sizesFor(choice: RhythmChoice | 'custom'): number[] | null {
+  if (choice === 'une_heure') return [15, 30, 45]
+  if (choice === 'uniforme_30') return [30, 60, 90]
+  if (choice === 'uniforme_20') return [20, 40, 60]
+  return null
+}
+
+/** Whether a service of `duration` min follows the shop's rhythm (always true in Libre). */
+export function fitsRhythm(choice: RhythmChoice | 'custom', duration: number): boolean {
+  const sizes = sizesFor(choice)
+  return !sizes || sizes.includes(duration)
+}
+
+/** First-setup starter services: their duration in a preset (owner's direction: coupe 45, barbe 15 in 1 heure). */
+const ONE_HOUR_STARTERS: Record<string, number> = { cut: 45, beard: 15, combo: 45, kids: 45, shave: 15 }
+
+export function starterDuration(key: string, choice: RhythmChoice, typed: number): number {
+  if (choice === 'une_heure') return ONE_HOUR_STARTERS[key] ?? 45
+  if (choice === 'uniforme_30' || choice === 'uniforme_20') {
+    const slot = RHYTHM_PRESETS[choice].slot
+    return key === 'combo' ? slot * 2 : slot
+  }
+  return typed
+}

@@ -19,6 +19,7 @@ import { deleteBarberAccess } from './access-actions'
 import { deletionBlocker } from '@/lib/barbershop-delete-guard'
 import { shortName } from '@/lib/barbershop-name'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
+import { choiceOf } from '@/lib/barbershop-rhythm'
 import { PushCard } from '@/components/settings/push-card'
 
 const clean = (s: string, max = 500) => s?.trim().slice(0, max) ?? ''
@@ -869,6 +870,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
             includes: sv.includes ?? [], exclusive_group: sv.exclusive_group ?? null,
           }))}
           offers={initOffers}
+          rhythm={choiceOf(initial.fixed_slots, initial.rhythm)}
           barbers={employees.filter((e) => e.is_active).map((e) => ({ id: e.id, name: e.name }))}
         />
       )}

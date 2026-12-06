@@ -754,6 +754,14 @@ export const fr = {
     badgeGroup: 'Un seul choix : {group}',
     duplicateName: 'Une prestation porte déjà ce nom.',
     minutes: '{n} min',
+    // SPEC 4.30 step C: with a rhythm preset, a duration is picked from its sizes instead of typed.
+    sizeShort: 'Court',
+    sizeCare: 'Soin',
+    sizeLong: 'Long',
+    sizeSlots: '{n} créneaux',
+    sizeHint: 'Durées du rythme du salon (Réglages → Salon). En « Libre », la durée se tape.',
+    offRhythm: 'hors rythme',
+    offRhythmHint: 'Cette durée ({n} min) ne suit pas le rythme du salon : choisissez une durée ci-dessus.',
     saveError: "Impossible d'enregistrer. Réessayez.",
   },
   offers: {

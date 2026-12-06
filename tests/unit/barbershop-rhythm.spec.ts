@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_RHYTHM, RHYTHM_CHOICES, RHYTHM_PRESETS, choiceOf, parseRhythm, patchFor, resolveRhythm } from '@/lib/barbershop-rhythm'
+import { DEFAULT_RHYTHM, RHYTHM_CHOICES, RHYTHM_PRESETS, choiceOf, fitsRhythm, parseRhythm, patchFor, resolveRhythm, sizesFor, starterDuration } from '@/lib/barbershop-rhythm'
 import { checkGridStart, gridExample, gridOverflows, gridSlots, type GridBusy } from '@/lib/barbershop-grid'
 
 const m = (hhmm: string) => { const [h, mm] = hhmm.split(':').map(Number); return h * 60 + mm }
@@ -70,5 +70,29 @@ describe('Settings → Rythme du salon', () => {
     expect(gridExample(DEFAULT_RHYTHM, 15)).toEqual(['10:45', '11:45', '12:45', '13:45'])
     expect(gridExample(uni30, 45)).toEqual(['10:00', '10:30', '11:00', '11:30'])
     expect(gridExample(RHYTHM_PRESETS.uniforme_20, 15)).toEqual(['10:00', '10:20', '10:40', '11:00'])
+  })
+})
+
+describe('step C: service sizes follow the rhythm', () => {
+  it('sizes per choice; Libre and custom stay free', () => {
+    expect(sizesFor('une_heure')).toEqual([15, 30, 45])
+    expect(sizesFor('uniforme_30')).toEqual([30, 60, 90])
+    expect(sizesFor('libre')).toBeNull()
+    expect(sizesFor('custom')).toBeNull()
+  })
+  it("Nouri milano's services all fit 1 heure (15, 45, 30, 15, 45)", () => {
+    for (const d of [15, 45, 30, 15, 45]) expect(fitsRhythm('une_heure', d)).toBe(true)
+    expect(fitsRhythm('une_heure', 25)).toBe(false)
+    expect(fitsRhythm('libre', 25)).toBe(true)
+  })
+  it('first-setup durations: coupe 45 / barbe 15 in 1 heure, one slot (combo two) in 30 / 20 min', () => {
+    expect(starterDuration('cut', 'une_heure', 30)).toBe(45)
+    expect(starterDuration('beard', 'une_heure', 20)).toBe(15)
+    expect(starterDuration('cut', 'uniforme_30', 30)).toBe(30)
+    expect(starterDuration('combo', 'uniforme_20', 45)).toBe(40)
+    expect(starterDuration('cut', 'libre', 35)).toBe(35)
+    for (const k of ['cut', 'beard', 'combo', 'kids', 'shave']) {
+      for (const c of ['une_heure', 'uniforme_30', 'uniforme_20'] as const) expect(fitsRhythm(c, starterDuration(k, c, 1))).toBe(true)
+    }
   })
 })

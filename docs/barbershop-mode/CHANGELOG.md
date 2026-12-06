@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Shop rhythm, step C: durations follow the rhythm
+
+- With a preset, a service duration is picked from buttons instead of typed: **1 heure** Court 15 / Soin 30 / Long 45, **30 min** 30 / 60 / 90, **20 min** 20 / 40 / 60. Libre keeps typing. Settings → Services refuses a duration that does not fit and marks such services "(hors rythme)"; nothing is changed by itself. First setup: choosing a rhythm sets the starter durations (1 heure: coupe 45, barbe 15). Nouri milano's services all fit 1 heure: no "hors rythme" for him.
+- Files: `lib/barbershop-rhythm.ts` (`sizesFor`, `fitsRhythm`, `starterDuration`), `components/barbershop/duration-sizes.tsx` (new), `components/settings/barbershop-services.tsx`, `components/settings/barbershop-shop-card.tsx` (refresh after a rhythm change), `app/(dashboard)/settings/settings-tabs.tsx`, `app/onboarding/BarbershopServicesStep.tsx`, `OnboardingWizard.tsx`, `lib/barbershop-fr.ts`, `tests/unit/barbershop-rhythm.spec.ts` (3 new tests), `SPEC.md` 4.30. Needs migration 059. Non-barbershop types unaffected.
+
 ## 2026-12-06 — Shop rhythm, step B: "Rythme du salon" tabs
 
 - Settings → Salon: the "Créneaux fixes toutes les heures" switch becomes four tabs, **1 heure / 30 min / 20 min / Libre**, each with its description and an example morning (computed by the real grid rules). Saving is immediate. First setup: the same tabs on the services step, 1 heure preselected. Nouri milano (grid on, no rhythm stored) shows "1 heure": nothing changes for him.
