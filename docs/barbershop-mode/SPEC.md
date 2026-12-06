@@ -514,6 +514,10 @@ suspends or deletes it. A barber signs in on /login and lands on **/moi**.
 - **Never:** settings, prices, other barbers, shop takings, client list, deleting clients or sales, accounts. A
   barber account can never get a shop of its own through the app.
 
+Barber passwords (audit fix 8): set by the owner, at least 8 characters, and refused when too common ("password123",
+"azerty123"…), digits only, one repeated character, or the barber's login or first name (even with digits after it).
+Supabase's own leaked-password check is a paid feature, so these rules are ours (`passwordProblem` in `lib/barber-access.ts`).
+
 ### 4.25 Online booking opening date
 
 Settings → "Réservations en ligne à partir du" (date, empty by default, shown only while online booking is on).

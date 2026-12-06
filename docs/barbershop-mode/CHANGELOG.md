@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Barber password rules (audit fix 8)
+
+- When the owner creates or resets a barber login, the password is refused if it is too common, digits only, one repeated character, or the barber's login or first name (still at least 8 characters). Message: "Mot de passe trop facile à deviner…". Barbers can charge sales and see client phones, so a guessable password mattered.
+- Files: `lib/barber-access.ts` (`passwordProblem`), `app/(dashboard)/settings/access-actions.ts`, `lib/barbershop-fr.ts`, `tests/unit/barber-access.spec.ts` (4 new tests). Existing passwords are not touched. No migration.
+
 ## 2026-12-06 — No SVG logos (audit fix 7)
 
 - The shop logo upload accepts PNG, JPG and WebP only (an SVG file can carry scripts). Checked first: no shop has an SVG logo. Files: `app/api/business/logo/route.ts`, `app/(dashboard)/settings/settings-tabs.tsx` (file picker), `messages/*.json` (format hint). No migration.

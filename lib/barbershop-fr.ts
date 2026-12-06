@@ -187,7 +187,7 @@ export const fr = {
       not_allowed: 'Action non autorisée.',
       bad_login: 'Identifiant : 3 à 30 lettres ou chiffres, sans espace.',
       login_taken: 'Cet identifiant est déjà utilisé. Choisissez-en un autre.',
-      weak_password: 'Le mot de passe doit faire au moins 8 caractères.',
+      weak_password: 'Mot de passe trop facile à deviner. Au moins 8 caractères, pas un mot courant, pas uniquement des chiffres, pas son prénom ni son identifiant.',
       failed: 'Impossible pour le moment. Réessayez.',
     },
   },
