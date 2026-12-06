@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Shop rhythm, step A (SPEC 4.30)
+
+- The fixed-slot grid (4.21) now reads a **rhythm** (slot / express / overflow minutes) instead of fixed 60 / 15 / 30: the shop's (`businesses.rhythm`) or a barber's own (`employees.rhythm`, hidden), else the old numbers. No visible change: no shop has a rhythm yet.
+- Migration **059** (two nullable jsonb columns). Files: `lib/barbershop-rhythm.ts` (new), `lib/barbershop-grid.ts`, `app/api/book/route.ts`, `app/book/[slug]/page.tsx`, `app/book/[slug]/barber-booking.tsx`, `lib/supabase/database.types.ts`, `tests/unit/barbershop-rhythm.spec.ts` (new, 6 tests; the existing grid tests pass unchanged).
+
 ## 2026-12-06 — Separate test database for previews (audit fix 5)
 
 - New free Supabase project `barber-test` (eu-west-1), built from `supabase/migrations/` without the scheduled jobs (007, 047, cron lines of 051). Vercel Preview now has its own Supabase address, anon key and service key; Production unchanged. Verified: a preview answers 404 for `/book/anoirmadhioub` (cannot see real data); production still shows the shop after the settings change. Docs: `CLAUDE.md` rule 6, `HANDOFF.md` §4. No code change, no production migration.

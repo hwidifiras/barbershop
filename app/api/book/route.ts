@@ -19,7 +19,8 @@ import { isBarbershopMode } from '@/lib/vertical'
 import { normalizePhone } from '@/lib/phone'
 import { resolveBooking, type ResolvedBooking } from '@/lib/barbershop-cart'
 import { computeEffectiveHours, checkSlotWithinHours, dayOfWeekFromDateString } from '@/lib/booking-availability'
-import { checkGridStart, OVERFLOW_MAX_MIN, SLOT_MIN } from '@/lib/barbershop-grid'
+import { checkGridStart, gridOverflows } from '@/lib/barbershop-grid'
+import { resolveRhythm } from '@/lib/barbershop-rhythm'
 import { minutesInTimezone } from '@/lib/barbershop-slots'
 
 function sanitize(s: string): string {
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
       .maybeSingle(),
     supabase
       .from('businesses')
-      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots, booking_opens_on, phone, move_auto_minutes')
+      .select('timezone, type, barbershop_mode, online_booking_enabled, fixed_slots, booking_opens_on, phone, move_auto_minutes, rhythm')
       .eq('id', businessId)
       .maybeSingle(),
   ])
@@ -232,8 +233,10 @@ export async function POST(req: NextRequest) {
   const dayHours = effectiveHours.find((h) => h.day_of_week === dow)
   // Fixed slots (SPEC 4.21): an overflowing visit (coupe + soin) only needs its own hour inside opening hours,
   // so the last hour stays bookable; the grid check below decides the rest.
-  const gridOverflow = isBarbershopMode(biz) && !!biz?.fixed_slots && totalDuration > SLOT_MIN && totalDuration <= SLOT_MIN + OVERFLOW_MAX_MIN
-  const slotCheck = checkSlotWithinHours(dayHours, time, gridOverflow ? SLOT_MIN : totalDuration)
+  // The shop's rhythm (SPEC 4.30); a barber's own rhythm, if any, is applied in the grid check below.
+  const shopRhythm = resolveRhythm(biz?.rhythm)
+  const gridOverflow = isBarbershopMode(biz) && !!biz?.fixed_slots && gridOverflows(totalDuration, shopRhythm)
+  const slotCheck = checkSlotWithinHours(dayHours, time, gridOverflow ? shopRhythm.slot : totalDuration)
 
   if (!slotCheck.ok) {
     // Logged so a refused booking can be explained (e.g. hours changed while the page was open).
@@ -253,25 +256,25 @@ export async function POST(req: NextRequest) {
   // an overflowing visit (coupe + soin) holds only its own hour (blocks_until). Checked before the client
   // is saved, so a refused time leaves nothing behind.
   let assignedEmployeeId: string | null = employeeId ?? null
-  let blocksUntilMin: number | null = null
+  let heldMin: number | null = null // an overflowing grid visit holds only its own slot (blocks_until)
   if (isBarbershopMode(biz) && biz?.fixed_slots && dayHours?.open_time && dayHours.close_time) {
     const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m }
     const grid = {
       open: toMin(dayHours.open_time), close: toMin(dayHours.close_time),
       breakStart: dayHours.break_start ? toMin(dayHours.break_start) : null, breakEnd: dayHours.break_end ? toMin(dayHours.break_end) : null,
     }
-    let candidates: string[] = assignedEmployeeId ? [assignedEmployeeId] : []
-    if (!assignedEmployeeId) {
-      const { data: emps } = await supabase.from('employees').select('id').eq('business_id', businessId).eq('is_active', true).order('id')
-      candidates = (emps ?? []).map((e) => e.id)
-    }
+    // Each candidate barber with the rhythm that applies to him (his own, else the shop's).
+    let empQuery = supabase.from('employees').select('id, rhythm').eq('business_id', businessId).eq('is_active', true)
+    if (assignedEmployeeId) empQuery = empQuery.eq('id', assignedEmployeeId)
+    const { data: emps } = await empQuery.order('id')
+    const candidates = (emps ?? []).map((e) => ({ id: e.id, rhythm: resolveRhythm(biz?.rhythm, e.rhythm) }))
     let lastReason = 'taken'
     assignedEmployeeId = null
-    for (const id of candidates) {
+    for (const { id, rhythm } of candidates) {
       const { data: rows } = await supabase.rpc('get_booked_slots_grid', { p_business_id: businessId, p_date: date, p_employee_id: id })
       const busy = (rows ?? []).map((r) => ({ start: minutesInTimezone(r.starts_at, timezone), end: minutesInTimezone(r.ends_at, timezone) || 24 * 60, overflows: !!r.overflows }))
-      const check = checkGridStart(grid, busy, toMin(time), totalDuration)
-      if (check.ok) { assignedEmployeeId = id; blocksUntilMin = check.overflows ? toMin(time) + SLOT_MIN : null; break }
+      const check = checkGridStart(grid, busy, toMin(time), totalDuration, rhythm)
+      if (check.ok) { assignedEmployeeId = id; heldMin = check.overflows ? check.blocksUntil - toMin(time) : null; break }
       lastReason = check.reason
     }
     if (!assignedEmployeeId) {
@@ -422,7 +425,7 @@ export async function POST(req: NextRequest) {
       business_id: businessId,
       client_id:   clientId,
       employee_id: assignedEmployeeId,
-      ...(blocksUntilMin !== null ? { blocks_until: new Date(startsAt.getTime() + SLOT_MIN * 60_000).toISOString() } : {}),
+      ...(heldMin !== null ? { blocks_until: new Date(startsAt.getTime() + heldMin * 60_000).toISOString() } : {}),
       service_id:  serviceId,
       starts_at:   startsAt.toISOString(),
       ends_at:     endsAt.toISOString(),

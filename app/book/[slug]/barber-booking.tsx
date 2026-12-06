@@ -28,6 +28,9 @@ import { ShopFloor, type FloorBarber } from './queue-strip'
 import { slotDelayMin, type Checkpoint } from '@/lib/barbershop-delay'
 import { zonedDateTime } from '@/lib/barbershop-today'
 import { gridSlots, type GridBusy } from '@/lib/barbershop-grid'
+import type { Rhythm } from '@/lib/barbershop-rhythm'
+
+const NO_RHYTHMS: Record<string, Rhythm> = {}
 
 type Service = CartService & { description: string | null; category: string | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
@@ -53,6 +56,8 @@ interface Props {
   slotDelays?: { ymd: string; byBarber: Record<string, Checkpoint[] | null> } | null
   /** SPEC 4.21: online times on the hourly grid (+ x:45 for 15-min visits, soin overflow). */
   fixedSlots?: boolean
+  /** Grid rhythm per barber id (SPEC 4.30); a missing barber uses the default rhythm. */
+  rhythms?: Record<string, Rhythm>
   /** SPEC 4.25: online booking opens on this date (YYYY-MM-DD); earlier days are not offered. */
   opensOn?: string | null
 }
@@ -82,7 +87,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, opensOn = null }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, rhythms = NO_RHYTHMS, opensOn = null }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const tz = business.timezone ?? 'UTC'
@@ -153,7 +158,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         const list = gridSlots({
           open: toMin(dayHours.open_time), close: toMin(dayHours.close_time),
           breakStart: dayHours.break_start ? toMin(dayHours.break_start) : null, breakEnd: dayHours.break_end ? toMin(dayHours.break_end) : null,
-        }, busy, durationMin, { nowMinutes })
+        }, busy, durationMin, { nowMinutes, rhythm: rhythms[id] })
         perBarber[id] = list
         return list
       }
@@ -171,7 +176,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     }))
     return { slots: unionSlots(lists), perBarber }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [business.id, tz, today, workingHours, fixedSlots])
+  }, [business.id, tz, today, workingHours, fixedSlots, rhythms])
 
   // Entering the time step: jump to the first date that has a free slot (saves taps).
   const beginTime = useCallback(async (durationMin: number, bId: string, o: CartOffer | null) => {

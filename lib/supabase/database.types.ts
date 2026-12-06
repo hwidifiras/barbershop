@@ -55,6 +55,7 @@ export type Database = {
           fixed_slots: boolean
           booking_opens_on: string | null
           booking_default_barber: string | null
+          rhythm: Json | null
           move_auto_action: string
           move_auto_minutes: number
           notification_language: string | null
@@ -107,6 +108,7 @@ export type Database = {
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
+          rhythm?: Json | null
           move_auto_action?: string
           move_auto_minutes?: number
           notification_language?: string | null
@@ -159,6 +161,7 @@ export type Database = {
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
+          rhythm?: Json | null
           move_auto_action?: string
           move_auto_minutes?: number
           notification_language?: string | null
@@ -188,6 +191,7 @@ export type Database = {
           days_off: number[]
           access_login: string | null
           access_rights: Json
+          rhythm: Json | null
           created_at: string
         }
         Insert: {
@@ -203,6 +207,7 @@ export type Database = {
           days_off?: number[]
           access_login?: string | null
           access_rights?: Json
+          rhythm?: Json | null
           created_at?: string
         }
         Update: {
@@ -218,6 +223,7 @@ export type Database = {
           days_off?: number[]
           access_login?: string | null
           access_rights?: Json
+          rhythm?: Json | null
           created_at?: string
         }
         Relationships: [

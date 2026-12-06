@@ -581,6 +581,31 @@ bookings (Agenda, Aujourd'hui) are not limited.
 The chosen barber must also be an active barber of the shop (audit fix 4); otherwise `barber_unavailable` and the
 page reloads the barbers.
 
+### 4.30 Shop rhythm: presets for online timing (barbershop only)
+
+Decided 2026-12-06 with the owner. Problem: every barber types free durations (25, 40, 50 min), which produce odd
+online times and late days. A shop picks a **rhythm** instead, and durations follow it. No code per shop.
+
+- **A rhythm = 3 numbers** (`lib/barbershop-rhythm.ts`): `slot` (minutes between online start times),
+  `expressMax` (a visit this short, booked alone, starts in the margin at the end of a slot; 0 = none) and
+  `overflowMax` (how far a visit may run past its slot and still hold one slot; 0 = never). The grid rules of 4.21
+  read them instead of fixed numbers.
+- **Per shop** (`businesses.rhythm`, migration 059). **Per barber** is possible but hidden (`employees.rhythm`, not
+  shown in the app): the booking page and `/api/book` already compute each barber's times separately, so a barber's
+  own rhythm wins over the shop's, and "Premier disponible" still works. Nothing stored = 60 / 15 / 30, the rule of
+  4.21, so existing shops (Nouri milano) do not change.
+- **Presets** (owner's direction, details to confirm in step B): **1 heure** (60 / 15 / 30: full cut 45 min,
+  barbe / brushing / cire 15 min at x:45, soin 30 min), **Uniforme** (every service 20 or 30 min, slots every 20 or
+  30 min, no express, a combo takes 2 slots), **Libre** (no grid: `fixed_slots` off, today's free mode).
+- **Locked durations** (step C): in a preset, a service's duration is chosen from the preset's sizes (Long /
+  Court / Soin) instead of typed, so online times always fit. Libre keeps free durations.
+- Changing rhythm only affects new online bookings; existing appointments never move; the barber's own bookings
+  stay free.
+
+Steps: **A** rhythm stored per shop / barber and used by the grid (done, no visible change) · **B** "Rythme du
+salon" tabbed page at onboarding and in Settings → Salon · **C** service sizes · **D** (later) per-barber rhythm
+in the app.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.
