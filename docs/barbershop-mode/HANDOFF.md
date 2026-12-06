@@ -42,9 +42,17 @@ barber logins (`/moi`) · Settings reorganised for barbershops · sign-up spam p
 2. ✅ `CLAUDE.md` + this handoff refreshed.
 3. Security review done 2026-12-05 (shop isolation, barber screens, cron and legacy endpoints are sound).
    Fixes one by one, by severity: ✅ flood guard (SPEC 4.28) · ✅ one sale per visit (058) · ✅ booking window
-   (SPEC 4.29) · ✅ booking barber checked · separate
-   Supabase project for previews (they share production data today) · ✅ browser security headers · ✅ no SVG
-   logos · ✅ barber password rules. Kept by decision: "Mon rendez-vous" shows time + barber for a number.
+   (SPEC 4.29) · ✅ booking barber checked · ✅ separate test database for previews (`barber-test`) · ✅ browser
+   security headers · ✅ no SVG logos · ✅ barber password rules. All 8 done 2026-12-06. Kept by decision:
+   "Mon rendez-vous" shows time + barber for a number.
+
+**Test database (since 2026-12-06):** Vercel **Preview** builds use the Supabase project `barber-test`
+(`bkttylirsxgqmivgppgg`, Free, eu-west-1); **Production** uses `barber-managment`. Preview has its own
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. `barber-test` was
+built from `supabase/migrations/` **without the scheduled jobs** (007, 047 and the cron lines of 051 skipped), so
+it never calls the live site. New migrations: run them in `barber-test` too (first), then in production.
+It starts empty: create a demo account on a preview to test. Free projects pause after 7 days unused; restore
+from the Supabase dashboard. Preview push notifications still share production's VAPID keys (harmless).
 4. Real-use test plan for section 3.
 5. Performance: real page timings; 17 unindexed foreign keys and one RLS policy re-evaluating `auth.uid()`
    per row (Supabase advisor). Fine at today's volume (14 MB).

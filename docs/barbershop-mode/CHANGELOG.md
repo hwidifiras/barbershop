@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — Separate test database for previews (audit fix 5)
+
+- New free Supabase project `barber-test` (eu-west-1), built from `supabase/migrations/` without the scheduled jobs (007, 047, cron lines of 051). Vercel Preview now has its own Supabase address, anon key and service key; Production unchanged. Verified: a preview answers 404 for `/book/anoirmadhioub` (cannot see real data); production still shows the shop after the settings change. Docs: `CLAUDE.md` rule 6, `HANDOFF.md` §4. No code change, no production migration.
+- Fix 8 also refuses the first name followed by digits ("yessine2024") when the login differs (2 more tests).
+
 ## 2026-12-06 — Barber password rules (audit fix 8)
 
 - When the owner creates or resets a barber login, the password is refused if it is too common, digits only, one repeated character, or the barber's login or first name (still at least 8 characters). Message: "Mot de passe trop facile à deviner…". Barbers can charge sales and see client phones, so a guessable password mattered.

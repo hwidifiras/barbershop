@@ -25,8 +25,10 @@ you did not make), `git pull origin main`, then read `docs/barbershop-mode/HANDO
    `begin; … rollback;` first.
 5. **No secrets in the repository.** `.env*` stays out of git. Never print, log or paste keys, passwords
    or connection strings (not in chat, commits, docs or test output).
-6. **Preview deployments use the production database** (the service key is set for Preview too). A
-   branch preview that writes data writes real data. Do not click through write flows on a preview.
+6. **Preview deployments use the test database** `barber-test` (`bkttylirsxgqmivgppgg`), production uses
+   `barber-managment`. Test write flows on a preview, never on we-discipline.com. Never point Preview
+   settings back at production, and never add scheduled jobs (pg_cron) to `barber-test`: they would call the
+   live site. Every new migration runs in `barber-test` first, then in production (owner runs both).
 7. **No `next build` on the owner's PC** (low memory). Use `npx tsc --noEmit` and the tests locally; let
    Vercel's preview build check the build.
 8. **Report in plain, simple language.** The owner is not very technical: say what changes for the shop,
