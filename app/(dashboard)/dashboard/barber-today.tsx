@@ -94,11 +94,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
 
   return (
     <>
-    {moves.length > 0 && (
-      <div className="px-4 pt-4 max-w-3xl mx-auto">
-        <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} />
-      </div>
-    )}
+    <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} wrapClass="px-4 pt-4 max-w-3xl mx-auto" />
     <TodayView
       business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}
       ymd={ymd}

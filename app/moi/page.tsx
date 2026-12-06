@@ -71,11 +71,7 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
 
   return (
     <>
-    {moves.length > 0 && (
-      <div className="px-4 pt-4 max-w-lg mx-auto">
-        <MoveRequests rows={moves} timezone={tz} autoAction={shopMove?.move_auto_action === 'refuse' ? 'refuse' : 'accept'} decide={decideMoveAsBarber} />
-      </div>
-    )}
+    <MoveRequests rows={moves} timezone={tz} autoAction={shopMove?.move_auto_action === 'refuse' ? 'refuse' : 'accept'} decide={decideMoveAsBarber} wrapClass="px-4 pt-4 max-w-lg mx-auto" />
     <BarberHome
       business={{ name: business.name, currency: business.currency, timezone: tz }}
       barberName={actor.name} rights={rights} accent={accentFor(business.brand_color)}
