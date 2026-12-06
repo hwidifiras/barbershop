@@ -736,3 +736,15 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 | 2026-11-23 | **Phase 2 shell:** French is forced for the whole dashboard in barbershop mode (the shell switches the dashboard language once and the switcher is hidden). **En cours** is derived from time because no in-progress status exists. | 4.1, 4.2 |
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
+
+### 4.31 Times as tabs on the booking page (option, off by default)
+
+- Owner's request 2026-12-06: with a 20 or 30 min rhythm the time list gets long on a phone.
+- Réglages → Salon → **Heures en onglets** (`businesses.time_tabs`, migration 061, default off).
+- On: the time step shows three tabs, Matin (before 12:00) / Après-midi (12:00–16:59) / Soir (17:00+), each with
+  its number of free times; only the chosen tab's times are listed. Parts without free times get no tab; with only
+  one part, no tabs at all. It opens on the first part with times, keeps the client's tab while it still has times,
+  and jumps to the right tab after "Prochaine disponibilité".
+- Off (default): unchanged, one list with Matin / Après-midi / Soir headings.
+- Display only: the server checks times exactly as before. Rules: `lib/barbershop-slots.ts` (`partsWithSlots`,
+  `shownPart`), tests `tests/unit/barbershop-time-tabs.spec.ts`.

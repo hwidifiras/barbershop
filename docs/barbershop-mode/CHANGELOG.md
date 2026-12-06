@@ -7,6 +7,13 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 Older entries (up to 2026-12-01): [`changelog/until-2026-12-01.md`](./changelog/until-2026-12-01.md). When this file
 passes ~300 lines, move the oldest month to `changelog/` the same way and link it here.
 
+## 2026-12-06 — Times as tabs on the booking page (option, SPEC 4.31)
+
+- New switch in Réglages → Salon, **Heures en onglets**, off by default: the client taps Matin, Après-midi or Soir and sees only those times. Off = the page is unchanged.
+- The "En ce moment au salon" hint no longer says it shows how many clients are done (the 2 ✓ rule, SPEC 4.17).
+- **Migration 061** (`businesses.time_tabs`, additive, default off): must run in production **before** this code, or the booking page fails to load.
+- Files: `lib/barbershop-slots.ts`, `app/book/[slug]/barber-booking.tsx` (+ CSS), `app/book/[slug]/page.tsx`, `components/settings/barbershop-shop-card.tsx`, settings page/tabs, `lib/barbershop-fr.ts`, `database.types.ts`, test `barbershop-time-tabs.spec.ts`.
+
 ## 2026-12-06 — Docs: topic index, release queue, changelog archive
 
 - New `README.md` (topic → SPEC section → main code), `HANDOFF.md` §0 release queue + the day's decisions, entries up to 2026-12-01 moved to `changelog/until-2026-12-01.md` (this file was 500+ lines). `CLAUDE.md`: Claude may run SQL in `barber-test`; pointers to the index. No code change.

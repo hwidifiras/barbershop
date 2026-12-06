@@ -84,7 +84,7 @@ export default async function PublicBookingPage(props: {
   // Public data — brand_color included for warm/premium design
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate, fixed_slots, booking_opens_on, booking_default_barber, onboarding_completed, rhythm')
+    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate, fixed_slots, booking_opens_on, booking_default_barber, onboarding_completed, rhythm, time_tabs')
     .eq('slug', params.slug)
     .maybeSingle()
 
@@ -183,6 +183,7 @@ export default async function PublicBookingPage(props: {
         fixedSlots={!!business.fixed_slots}
         rhythms={Object.fromEntries((bBarbers ?? []).map((b) => [b.id, resolveRhythm(business.rhythm, b.rhythm)]))}
         opensOn={business.booking_opens_on ?? null}
+        timeTabs={!!business.time_tabs}
       />
     )
   }

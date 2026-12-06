@@ -17,7 +17,7 @@ const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; rhythm?: unknown; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; fixed_slots?: boolean; rhythm?: unknown; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -63,6 +63,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [online, setOnline] = useState(business.online_booking_enabled)
   const [showDelay, setShowDelay] = useState(business.show_delay_estimate ?? false)
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
+  const [timeTabs, setTimeTabs] = useState(business.time_tabs ?? false)
   const [rhythm, setRhythm] = useState<RhythmChoice | 'custom'>(choiceOf(business.fixed_slots, business.rhythm))
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
@@ -81,7 +82,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; fixed_slots?: boolean; rhythm?: Rhythm | null; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; fixed_slots?: boolean; rhythm?: Rhythm | null; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -331,6 +332,17 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         </div>
         <Toggle checked={showFloor} label={S.publicQueue} disabled={busy === 'floor'} onChange={async (v) => {
           if (await save({ show_public_queue: v }, 'floor')) setShowFloor(v)
+        }} />
+      </div>
+
+      {/* SPEC 4.31: times as Matin / Après-midi / Soir tabs on the booking page. Off by default. */}
+      <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
+        <div>
+          <div className="text-sm font-medium text-gray-900">{S.timeTabs}</div>
+          <p className="text-xs text-gray-500 mt-0.5">{S.timeTabsHint}</p>
+        </div>
+        <Toggle checked={timeTabs} label={S.timeTabs} disabled={busy === 'tabs'} onChange={async (v) => {
+          if (await save({ time_tabs: v }, 'tabs')) setTimeTabs(v)
         }} />
       </div>
 
