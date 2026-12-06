@@ -16,7 +16,7 @@ const ALLOWED_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
-  'image/svg+xml': 'svg',
+  // No SVG (audit fix 7): an SVG file can carry scripts; PNG, JPG and WebP cannot.
 }
 const MAX_SIZE = 2 * 1024 * 1024 // 2MB
 
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
     const ext = ALLOWED_TYPES[file.type]
     if (!ext) {
       return NextResponse.json(
-        { error: `Invalid file type "${file.type}". Allowed: PNG, JPG, WebP, SVG` },
+        { error: `Invalid file type "${file.type}". Allowed: PNG, JPG, WebP` },
         { status: 400 },
       )
     }

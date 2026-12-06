@@ -610,7 +610,7 @@
       "logoRemoving": "Removendo…",
       "logoUpload": "Clique para enviar ou arraste e solte",
       "logoUploading": "Enviando…",
-      "logoFormats": "PNG, JPG, WebP, SVG · máx 2MB",
+      "logoFormats": "PNG, JPG, WebP · máx 2MB",
       "logoProOnly": "Disponível no plano Pro →",
       "logoErrorRemove": "Falha ao remover o logo.",
       "logoErrorNetwork": "Erro de rede: {message}",

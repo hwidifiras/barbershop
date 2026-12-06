@@ -703,7 +703,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
                 <span className="text-xs text-gray-400 mt-1">{t('general.logoFormats')}</span>
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  accept="image/png,image/jpeg,image/webp"
                   className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadLogo(f) }}
                 />

@@ -610,7 +610,7 @@
       "logoRemoving": "Rimozione in corso…",
       "logoUpload": "Clicca per caricare o trascina qui",
       "logoUploading": "Caricamento in corso…",
-      "logoFormats": "PNG, JPG, WebP, SVG · max 2MB",
+      "logoFormats": "PNG, JPG, WebP · max 2MB",
       "logoProOnly": "Disponibile nel piano Pro →",
       "logoErrorRemove": "Impossibile rimuovere il logo.",
       "logoErrorNetwork": "Errore di rete: {message}",

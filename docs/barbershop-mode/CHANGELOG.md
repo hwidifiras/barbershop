@@ -4,6 +4,10 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-06 — No SVG logos (audit fix 7)
+
+- The shop logo upload accepts PNG, JPG and WebP only (an SVG file can carry scripts). Checked first: no shop has an SVG logo. Files: `app/api/business/logo/route.ts`, `app/(dashboard)/settings/settings-tabs.tsx` (file picker), `messages/*.json` (format hint). No migration.
+
 ## 2026-12-05 — Browser protections (audit fix 6)
 
 - Every page now sends `X-Frame-Options: SAMEORIGIN` (no other site can show ours inside a frame), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Permissions-Policy` blocking camera, microphone and location (no screen uses them; copy-to-clipboard and phone notifications are not affected).
