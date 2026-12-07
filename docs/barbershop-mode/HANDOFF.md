@@ -5,11 +5,10 @@ topic (SPEC section + code); read only what the task needs.
 
 ## 0. Release queue (publish together, late at night, owner's decision 2026-12-06)
 
-**Night of 2026-12-07 (owner's decision): publish only `release/tonight-min`** = `main` + 1 (2 ✓) + 2 (tell the
-client after a move) + 8 `feat/close-popup` ("Ce client a terminé ?" pop-up, SPEC 4.33, off by default). Migration **063** (pop-up switch): run it before or
-after publishing, the code treats a missing column as "off". The owner
-tests it on its preview first. Everything else below waits for a later night (rhythm needs 059; tabs 061;
-reminders 062).
+**Night of 2026-12-07 (owner's decision, option A): publish only `release/tonight-a`** = `main` + 1 (2 ✓) + 8
+(`feat/close-popup`, "Ce client a terminé ?" pop-up, **off** by default). Fix 2 (tell the client after a move) stays
+on test: it has no switch and the owner wants every new feature off for Anoir. Migration 063 (pop-up switch) can
+run before or after; a missing column means "off". Browser-tested at 390 px on the preview, 2026-12-07.
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
