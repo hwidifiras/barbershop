@@ -52,6 +52,7 @@ export type Database = {
           online_booking_enabled: boolean
           show_delay_estimate: boolean
           show_public_queue: boolean
+          close_popup: boolean
           time_tabs: boolean
           auto_reminders: boolean
           fixed_slots: boolean
@@ -107,6 +108,7 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          close_popup?: boolean
           time_tabs?: boolean
           auto_reminders?: boolean
           fixed_slots?: boolean
@@ -162,6 +164,7 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          close_popup?: boolean
           time_tabs?: boolean
           auto_reminders?: boolean
           fixed_slots?: boolean

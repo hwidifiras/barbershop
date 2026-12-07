@@ -39,7 +39,9 @@ type Sheet =
 /** Time of a tap (event handlers only). */
 const tapTime = () => Date.now()
 
-export function BarberHome({ business, barberName, rights, accent, ymd, today, prev, next, visits, services, owed, takings, absences }: {
+export function BarberHome({ closePopup = false, business, barberName, rights, accent, ymd, today, prev, next, visits, services, owed, takings, absences }: {
+  /** SPEC 4.33: pop-up switched on in Réglages → Salon (off by default). */
+  closePopup?: boolean
   business: { name: string; currency: string; timezone: string }
   barberName: string
   rights: Rights
@@ -190,7 +192,7 @@ export function BarberHome({ business, barberName, rights, accent, ymd, today, p
       </button>
 
       {/* SPEC 4.33: "Ce client a terminé ?" once a visit's time is over; hidden while another sheet is open. */}
-      <ClosePopup active={ymd === today && !sheet} busy={busy} timezone={tz}
+      <ClosePopup active={closePopup && ymd === today && !sheet} busy={busy} timezone={tz}
         visits={visits.map((v) => ({ id: v.id, status: v.status, starts_at: v.starts_at, ends_at: v.ends_at, client: nameOf(v) }))}
         onFinish={(id) => { const v = visits.find((x) => x.id === id); if (v) close(v, 'finish') }}
         onCharge={(id) => { const v = visits.find((x) => x.id === id); if (v) close(v, 'charge') }} />
