@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-07 — "Ce client a terminé ?" pop-up (SPEC 4.33)
+
+- On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right. No migration.
+- Files: `lib/barbershop-close-reminder.ts`, `components/barbershop/close-popup.tsx`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-fr.ts`, test `barbershop-close-reminder.spec.ts`.
+
 Older entries (up to 2026-12-01): [`changelog/until-2026-12-01.md`](./changelog/until-2026-12-01.md). When this file
 passes ~300 lines, move the oldest month to `changelog/` the same way and link it here.
 
