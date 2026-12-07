@@ -6,7 +6,8 @@ topic (SPEC section + code); read only what the task needs.
 ## 0. Release queue (publish together, late at night, owner's decision 2026-12-06)
 
 **Night of 2026-12-07 (owner's decision): publish only `release/tonight-min`** = `main` + 1 (2 ✓) + 2 (tell the
-client after a move) + 8 `feat/close-popup` ("Ce client a terminé ?" pop-up, SPEC 4.33). No migration. The owner
+client after a move) + 8 `feat/close-popup` ("Ce client a terminé ?" pop-up, SPEC 4.33, off by default). Migration **063** (pop-up switch): run it before or
+after publishing, the code treats a missing column as "off". The owner
 tests it on its preview first. Everything else below waits for a later night (rhythm needs 059; tabs 061;
 reminders 062).
 
@@ -22,7 +23,7 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 5 | `docs/release-queue` | This index, release queue, changelog archive | — |
 | 6 | `feat/time-tabs` | Times as Matin / Après-midi / Soir tabs, option off by default (SPEC 4.31); public queue hint fixed | **061 before merging** |
 | 7 | `feat/auto-reminders` | Automatic WhatsApp reminders, ready but off for every shop (SPEC 4.32) | **062 before merging** |
-| 8 | `feat/close-popup` | "Ce client a terminé ?" pop-up on /moi and Aujourd'hui (SPEC 4.33) | — |
+| 8 | `feat/close-popup` | "Ce client a terminé ?" pop-up on /moi and Aujourd'hui, off by default (SPEC 4.33) | 063 (safe if late) |
 
 **`release/tonight` merges 1-8 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
