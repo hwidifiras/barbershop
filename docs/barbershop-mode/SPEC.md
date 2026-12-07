@@ -737,20 +737,6 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
 
-### 4.33 "Ce client a terminé ?" pop-up (barber phone and Aujourd'hui)
-
-- Owner's request 2026-12-07: barbers forget to close visits, which makes the queue, the delay and the takings
-  wrong. (Numbered 4.33 because 4.30–4.32 are written on `release/tonight`.)
-- Where: the barber's `/moi` (today only) and the owner's Aujourd'hui (respects the barber filter; shows the
-  barber's name when the shop has several). Works while the screen is open (both refresh every minute); the
-  push "Ce client a terminé ?" (4.18) still covers a closed app.
-- When: a visit still open (pending/confirmed) **5 minutes after its planned end**, ended less than 12 h ago.
-  Earliest first, "+ n autre(s) client(s) à clôturer" when several. Not shown while another sheet is open.
-- Buttons: **Terminé** and **Encaisser** are the screen's own (same "à quelle heure ?" question after 15 min,
-  same payment); **Plus tard (10 min)** hides that visit for 10 minutes on this phone (localStorage), then it
-  comes back. Nothing is changed without a tap.
-- Rules: `lib/barbershop-close-reminder.ts` (tests `barbershop-close-reminder.spec.ts`); UI
-  `components/barbershop/close-popup.tsx`.
 ### 4.31 Times as tabs on the booking page (option, off by default)
 
 - Owner's request 2026-12-06: with a 20 or 30 min rhythm the time list gets long on a phone.
@@ -794,3 +780,18 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   busy shop, 40 visits a day × 30 days = 1,200 reminders a month: ≈ **$5 (≈ 15 TND) direct with Meta**, ≈ $11
   (≈ 35 TND) via Twilio. SMS through Twilio to Tunisia is ≈ $0.28–0.54 per SMS (≈ $340–650 a month for the same
   shop), so SMS is not offered. Re-check the prices when a salon asks; they change.
+
+### 4.33 "Ce client a terminé ?" pop-up (barber phone and Aujourd'hui)
+
+- Owner's request 2026-12-07: barbers forget to close visits, which makes the queue, the delay and the takings
+  wrong. (Numbered 4.33 because 4.30–4.32 are written on `release/tonight`.)
+- Where: the barber's `/moi` (today only) and the owner's Aujourd'hui (respects the barber filter; shows the
+  barber's name when the shop has several). Works while the screen is open (both refresh every minute); the
+  push "Ce client a terminé ?" (4.18) still covers a closed app.
+- When: a visit still open (pending/confirmed) **5 minutes after its planned end**, ended less than 12 h ago.
+  Earliest first, "+ n autre(s) client(s) à clôturer" when several. Not shown while another sheet is open.
+- Buttons: **Terminé** and **Encaisser** are the screen's own (same "à quelle heure ?" question after 15 min,
+  same payment); **Plus tard (10 min)** hides that visit for 10 minutes on this phone (localStorage), then it
+  comes back. Nothing is changed without a tap.
+- Rules: `lib/barbershop-close-reminder.ts` (tests `barbershop-close-reminder.spec.ts`); UI
+  `components/barbershop/close-popup.tsx`.
