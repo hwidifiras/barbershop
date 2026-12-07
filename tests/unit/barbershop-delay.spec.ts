@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bookingCheckpoints, customEndMs, delayNotice, endTimeChoices, estimateDelays, needsEndTimeQuestion, queueFor, queueNow, slotDelayMin, type DelayAppt } from '@/lib/barbershop-delay'
+import { bookingCheckpoints, customEndMs, DONE_SHOWN, delayNotice, endTimeChoices, estimateDelays, needsEndTimeQuestion, queueFor, queueNow, slotDelayMin, type DelayAppt } from '@/lib/barbershop-delay'
 
 // All times UTC; only differences matter.
 const t = (hhmm: string) => `2026-11-28T${hhmm}:00Z`
@@ -57,9 +57,9 @@ describe('estimateDelays', () => {
 })
 
 describe('queueFor (client line, SPEC 4.17)', () => {
-  it('Ahmed paid, Sami in the chair: Karim sees 1 done, someone in the chair, nobody else ahead', () => {
+  it('Ahmed paid, Sami in the chair: Karim sees the done ticks, someone in the chair, nobody else ahead', () => {
     const q = queueFor(day(appt('ahmed', '14:00', '14:30', 'paid', '14:50')), at('14:55'), 'karim')
-    expect(q).toEqual({ done: 1, current: 'other', ahead: 0 })
+    expect(q).toEqual({ done: 2, current: 'other', ahead: 0 })
   })
   it('before anyone started: everyone booked earlier is ahead', () => {
     const q = queueFor(day(appt('ahmed', '14:00', '14:30')), at('13:30'), 'karim')
@@ -79,7 +79,7 @@ describe('queueFor (client line, SPEC 4.17)', () => {
       appt('sami', '14:30', '15:00', 'no_show', '14:40'),
       appt('karim', '15:00', '15:30'),
     ], at('14:45'), 'karim')
-    expect(q).toEqual({ done: 1, current: null, ahead: 0 })
+    expect(q).toEqual({ done: 2, current: null, ahead: 0 })
   })
   it('stale data or a closed appointment: nothing', () => {
     expect(queueFor(day(appt('ahmed', '14:00', '14:30')), at('15:45'), 'karim')).toBeNull()
@@ -87,14 +87,27 @@ describe('queueFor (client line, SPEC 4.17)', () => {
   })
 })
 
+describe('finished visits are never counted for the public (owner rule)', () => {
+  it('1, 2 or 5 visits done: always the same 2 ticks; none before the first', () => {
+    const paid = (n: number) => Array.from({ length: n }, (_, i) =>
+      appt(`p${i}`, `1${i}:00`, `1${i}:30`, 'paid', `1${i}:30`))
+    for (const n of [1, 2, 5]) {
+      const visits = [...paid(n), appt('me', '18:00', '18:30')]
+      expect(queueFor(visits, at('17:00'), 'me')?.done).toBe(DONE_SHOWN)
+      expect(queueNow(visits, at('17:00'))?.done).toBe(DONE_SHOWN)
+    }
+    expect(queueFor([appt('me', '18:00', '18:30')], at('17:00'), 'me')?.done).toBe(0)
+  })
+})
+
 describe('queueNow (public shop floor, SPEC 4.17)', () => {
   it('Sami in the chair, Karim due and waiting, 20 min late', () => {
     const q = queueNow(day(appt('ahmed', '14:00', '14:30', 'paid', '14:50')), at('15:05'))
-    expect(q).toEqual({ done: 1, current: true, waiting: 1, delayMin: 20 })
+    expect(q).toEqual({ done: 2, current: true, waiting: 1, delayMin: 20 })
   })
   it('a later booking is not "waiting" yet', () => {
     const q = queueNow(day(appt('ahmed', '14:00', '14:30', 'paid', '14:28')), at('14:31'))
-    expect(q).toEqual({ done: 1, current: true, waiting: 0, delayMin: 0 })
+    expect(q).toEqual({ done: 2, current: true, waiting: 0, delayMin: 0 })
   })
   it('empty day: free, nothing waiting', () => {
     expect(queueNow([], at('10:00'))).toEqual({ done: 0, current: false, waiting: 0, delayMin: 0 })

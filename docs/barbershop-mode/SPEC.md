@@ -393,10 +393,13 @@ another client's name or phone.
 - **Client (follows the 4.16 switch):** under today's appointment in "Possédez-vous déjà un rendez-vous ?",
   a "File d'attente aujourd'hui" row of markers: ✓ finished today, ✂ in the chair, a person per open visit
   booked before this one, then "Vous" (filled when it is their turn). One sentence: "2 clients avant vous.",
-  "Personne avant vous.", "C'est votre tour !". Up to 3 ✓ and 5 waiting markers, then "+n".
+  "Personne avant vous.", "C'est votre tour !". Up to 5 waiting markers, then "+n".
+- **Finished visits are never counted (owner's rule, 2026-12-06):** one visit done or ten, the page always
+  shows the same 2 ✓ (none before the first visit of the day), so nobody can work out what the barber earned.
+  The server sends only 0 or 2 (`DONE_SHOWN`), never the real number; no "n terminé(s)" text anywhere.
 - **Public, own switch:** Settings → Salon → "Afficher « En ce moment au salon » sur la page de réservation"
   (`businesses.show_public_queue`, migration 046, off by default). Top of the booking page: per barber,
-  "En coupe" / "Disponible", "Retard ~20 min" (from 15 min), the markers, "2 en attente · 4 terminé(s)" and
+  "En coupe" / "Disponible", "Retard ~20 min" (from 15 min), the markers, "2 en attente" and
   "Mis à jour à 15:05" (computed when the page is loaded). Waiting = open visits whose booked time has come.
 - **Hidden when unreliable:** same 90-min rule as 4.16, per barber.
 - Logic: `queueFor` / `queueNow` in `lib/barbershop-delay.ts`, markers in `app/book/[slug]/queue-strip.tsx`.
