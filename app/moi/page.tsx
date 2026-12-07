@@ -6,6 +6,7 @@ import { MoveRequests } from '@/components/barbershop/move-requests'
 import { decideMoveAsBarber } from './actions'
 import { getBarberActor } from '@/lib/barber-actor'
 import { createServiceClient } from '@/lib/supabase/service'
+import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
 import { accentFor } from '@/lib/barbershop-theme'
 import { addDaysYmd, dayRangeIso, isYmd, localYmd, weekStartYmd } from '@/lib/barbershop-today'
 import { balanceOf } from '@/lib/kridi'
@@ -77,6 +78,7 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
       </div>
     )}
     <BarberHome
+      closePopup={await closePopupOn(db, business.id)}
       business={{ name: business.name, currency: business.currency, timezone: tz }}
       barberName={actor.name} rights={rights} accent={accentFor(business.brand_color)}
       ymd={ymd} today={today} prev={addDaysYmd(ymd, -1)} next={addDaysYmd(ymd, 1)}

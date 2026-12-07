@@ -42,3 +42,22 @@ describe('close pop-up (SPEC 4.33)', () => {
     expect(Object.keys(s).sort()).toEqual(['still', 'x'])
   })
 })
+
+import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+/** Minimal stand-in for `db.from('businesses').select(...).eq(...).maybeSingle()`. */
+const fakeDb = (result: { data: unknown; error: unknown } | 'throw') => ({
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => { if (result === 'throw') throw new Error('x'); return result } }) }) }),
+}) as unknown as SupabaseClient
+
+describe('close pop-up switch (SPEC 4.33)', () => {
+  it('on only when the shop turned it on', async () => {
+    expect(await closePopupOn(fakeDb({ data: { close_popup: true }, error: null }), 'b')).toBe(true)
+    expect(await closePopupOn(fakeDb({ data: { close_popup: false }, error: null }), 'b')).toBe(false)
+  })
+  it('off, without breaking the screen, when the column does not exist yet or the read fails', async () => {
+    expect(await closePopupOn(fakeDb({ data: null, error: { code: '42703', message: 'column does not exist' } }), 'b')).toBe(false)
+    expect(await closePopupOn(fakeDb('throw'), 'b')).toBe(false)
+  })
+})

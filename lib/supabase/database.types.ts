@@ -52,6 +52,7 @@ export type Database = {
           online_booking_enabled: boolean
           show_delay_estimate: boolean
           show_public_queue: boolean
+          close_popup: boolean
           fixed_slots: boolean
           booking_opens_on: string | null
           booking_default_barber: string | null
@@ -104,6 +105,7 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          close_popup?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
@@ -156,6 +158,7 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          close_popup?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null

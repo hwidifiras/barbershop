@@ -699,6 +699,9 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 
 - Owner's request 2026-12-07: barbers forget to close visits, which makes the queue, the delay and the takings
   wrong. (Numbered 4.33 because 4.30–4.32 are written on `release/tonight`.)
+- **Off by default** (owner's decision 2026-12-07): Réglages → Salon → **Rappel « Ce client a terminé ? »**
+  (`businesses.close_popup`, migration 063). Read apart by `lib/barbershop-close-popup-flag.ts`: if the column is
+  missing or the read fails, the pop-up stays off and the screens load as usual.
 - Where: the barber's `/moi` (today only) and the owner's Aujourd'hui (respects the barber filter; shows the
   barber's name when the shop has several). Works while the screen is open (both refresh every minute); the
   push "Ce client a terminé ?" (4.18) still covers a closed app.
