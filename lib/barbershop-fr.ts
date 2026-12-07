@@ -135,7 +135,6 @@ export const fr = {
     floorBusy: 'En coupe',
     floorWaitingOne: '1 en attente',
     floorWaitingMany: '{n} en attente',
-    floorDone: '{n} terminé(s)',
     floorDelay: 'Retard ~{n} min',
     floorUpdated: 'Mis à jour à {time}',
   },
@@ -245,6 +244,15 @@ export const fr = {
     },
   },
   // Loyal clients: a visit that repeats (SPEC 4.22).
+  // SPEC 4.33: pop-up when a visit's time is over and it is still open.
+  closePopup: {
+    title: '{name} a terminé ?',
+    planned: 'Prévu jusqu’à {time}',
+    withBarber: 'avec {barber}',
+    others: '+ {n} autre(s) client(s) à clôturer',
+    hint: 'Clôturer à temps garde le retard et la file justes pour vos clients.',
+    later: 'Plus tard (10 min)',
+  },
   moves: {
     title: 'Demandes de déplacement ({n})',
     badge: 'Demande',
@@ -627,7 +635,9 @@ export const fr = {
     fixedSlots: 'Créneaux fixes toutes les heures',
     fixedSlotsHint: "En ligne, les clients réservent à l'heure pile (10:00, 11:00…) : chaque heure garde la place d'une coupe complète. Une barbe ou un brushing seul (15 min) se réserve à x:45. Une coupe + soin peut déborder sur l'heure suivante (le client suivant voit le retard). Vos propres réservations restent libres.",
     publicQueue: 'Afficher « En ce moment au salon » sur la page de réservation',
-    publicQueueHint: "Tout visiteur de votre lien voit, pour chaque barbier, s'il est en coupe, combien de clients attendent et combien sont terminés. Jamais de noms.",
+    publicQueueHint: "Tout visiteur de votre lien voit, pour chaque barbier, s'il est en coupe et combien de clients attendent. Jamais de noms, ni le nombre de clients terminés.",
+    closePopup: 'Rappel « Ce client a terminé ? »',
+    closePopupHint: '5 min après la fin prévue d’un rendez-vous encore ouvert, une fenêtre demande Terminé ou Encaisser, sur Aujourd’hui et sur le téléphone des barbiers.',
     barberLinkTitle: 'Liens par barbier',
     barberLinkHint: 'Chaque barbier peut mettre son propre lien dans sa bio.',
     mode: 'Mode barbershop',

@@ -31,6 +31,7 @@ import { shortName } from '@/lib/barbershop-name'
 import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays, needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
+import { ClosePopup } from '@/components/barbershop/close-popup'
 
 const T = fr.today
 
@@ -48,6 +49,8 @@ interface ServiceLite {
 }
 
 interface Props {
+  /** SPEC 4.33: "Ce client a terminé ?" pop-up switched on in Réglages → Salon (off by default). */
+  closePopup?: boolean
   business: { id: string; name: string; slug: string; currency: string; timezone: string }
   ymd: string
   nowMs: number
@@ -88,7 +91,7 @@ const REFRESH_EVERY_MS = 60_000
 
 export function TodayView({
   business, ymd, nowMs, accent, barbers, services, hours, hasHours, initialAppts, revenueToday, kridiToday = 0, lowStock,
-  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], toReplace = 0,
+  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], toReplace = 0, closePopup = false,
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -668,6 +671,12 @@ export function TodayView({
       </button>
 
       {/* Walk-in sheet */}
+      {/* SPEC 4.33: "Ce client a terminé ?" once a visit's time is over (the barber filter applies); hidden while a sheet is open. */}
+      <ClosePopup active={closePopup && !endAsk && !sheet && !postponeId} busy={busy !== null} timezone={tz}
+        visits={forBarber.map((a) => ({ id: a.id, status: a.status, starts_at: a.starts_at, ends_at: a.ends_at, client: clientOf(a), barber: barbers.length > 1 ? barberName(a.employee_id) : null }))}
+        onFinish={(id) => { const a = appts.find((x) => x.id === id); if (a) closeVisit(a, 'finish') }}
+        onCharge={(id) => { const a = appts.find((x) => x.id === id); if (a) closeVisit(a, 'charge') }} />
+
       {endAsk && (
         <EndTimeSheet clientName={clientOf(endAsk.appt)} endsAt={endAsk.appt.ends_at} nowMs={endAsk.at} timezone={tz}
           onPick={(at) => void answerEnd(at)} onClose={() => setEndAsk(null)} />

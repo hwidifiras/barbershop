@@ -393,10 +393,13 @@ another client's name or phone.
 - **Client (follows the 4.16 switch):** under today's appointment in "Possédez-vous déjà un rendez-vous ?",
   a "File d'attente aujourd'hui" row of markers: ✓ finished today, ✂ in the chair, a person per open visit
   booked before this one, then "Vous" (filled when it is their turn). One sentence: "2 clients avant vous.",
-  "Personne avant vous.", "C'est votre tour !". Up to 3 ✓ and 5 waiting markers, then "+n".
+  "Personne avant vous.", "C'est votre tour !". Up to 5 waiting markers, then "+n".
+- **Finished visits are never counted (owner's rule, 2026-12-06):** one visit done or ten, the page always
+  shows the same 2 ✓ (none before the first visit of the day), so nobody can work out what the barber earned.
+  The server sends only 0 or 2 (`DONE_SHOWN`), never the real number; no "n terminé(s)" text anywhere.
 - **Public, own switch:** Settings → Salon → "Afficher « En ce moment au salon » sur la page de réservation"
   (`businesses.show_public_queue`, migration 046, off by default). Top of the booking page: per barber,
-  "En coupe" / "Disponible", "Retard ~20 min" (from 15 min), the markers, "2 en attente · 4 terminé(s)" and
+  "En coupe" / "Disponible", "Retard ~20 min" (from 15 min), the markers, "2 en attente" and
   "Mis à jour à 15:05" (computed when the page is loaded). Waiting = open visits whose booked time has come.
 - **Hidden when unreliable:** same 90-min rule as 4.16, per barber.
 - Logic: `queueFor` / `queueNow` in `lib/barbershop-delay.ts`, markers in `app/book/[slug]/queue-strip.tsx`.
@@ -691,3 +694,21 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 | 2026-11-23 | **Phase 2 shell:** French is forced for the whole dashboard in barbershop mode (the shell switches the dashboard language once and the switcher is hidden). **En cours** is derived from time because no in-progress status exists. | 4.1, 4.2 |
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
+
+### 4.33 "Ce client a terminé ?" pop-up (barber phone and Aujourd'hui)
+
+- Owner's request 2026-12-07: barbers forget to close visits, which makes the queue, the delay and the takings
+  wrong. (Numbered 4.33 because 4.30–4.32 are written on `release/tonight`.)
+- **Off by default** (owner's decision 2026-12-07): Réglages → Salon → **Rappel « Ce client a terminé ? »**
+  (`businesses.close_popup`, migration 063). Read apart by `lib/barbershop-close-popup-flag.ts`: if the column is
+  missing or the read fails, the pop-up stays off and the screens load as usual.
+- Where: the barber's `/moi` (today only) and the owner's Aujourd'hui (respects the barber filter; shows the
+  barber's name when the shop has several). Works while the screen is open (both refresh every minute); the
+  push "Ce client a terminé ?" (4.18) still covers a closed app.
+- When: a visit still open (pending/confirmed) **5 minutes after its planned end**, ended less than 12 h ago.
+  Earliest first, "+ n autre(s) client(s) à clôturer" when several. Not shown while another sheet is open.
+- Buttons: **Terminé** and **Encaisser** are the screen's own (same "à quelle heure ?" question after 15 min,
+  same payment); **Plus tard (10 min)** hides that visit for 10 minutes on this phone (localStorage), then it
+  comes back. Nothing is changed without a tap.
+- Rules: `lib/barbershop-close-reminder.ts` (tests `barbershop-close-reminder.spec.ts`); UI
+  `components/barbershop/close-popup.tsx`.

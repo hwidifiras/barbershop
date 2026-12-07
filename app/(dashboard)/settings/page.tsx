@@ -4,6 +4,7 @@ import { Header } from '@/components/layout/header'
 import { getTranslations } from 'next-intl/server'
 import { SettingsTabs } from './settings-tabs'
 import { getAuthUser } from '@/lib/auth-user'
+import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -20,6 +21,8 @@ export default async function SettingsPage() {
     .maybeSingle()
 
   if (!business) redirect('/onboarding')
+  // Read apart: works before migration 063 (then off).
+  const closePopup = await closePopupOn(supabase, business.id)
 
   const [
     { data: services },
@@ -53,7 +56,7 @@ export default async function SettingsPage() {
     <>
       <Header title={t('title')} />
       <SettingsTabs
-        business={business}
+        business={{ ...business, close_popup: closePopup }}
         services={services ?? []}
         offers={(offers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         employees={employees ?? []}
