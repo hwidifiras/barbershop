@@ -6,8 +6,9 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 ## 2026-12-07 — "Ce client a terminé ?" pop-up (SPEC 4.33)
 
-- On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right. No migration.
-- Files: `lib/barbershop-close-reminder.ts`, `components/barbershop/close-popup.tsx`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-fr.ts`, test `barbershop-close-reminder.spec.ts`.
+- On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right.
+- **Off by default**: Réglages → Salon → Rappel « Ce client a terminé ? ». **Migration 063** (`businesses.close_popup`, default off). Safe either way: before 063 runs, the switch can't be saved and the pop-up stays off; nothing else is affected.
+- Files: `lib/barbershop-close-reminder.ts`, `lib/barbershop-close-popup-flag.ts`, `components/barbershop/close-popup.tsx`, settings page/tabs, shop card, `barber-today.tsx`, `app/moi/page.tsx`, `database.types.ts`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-fr.ts`, test `barbershop-close-reminder.spec.ts`.
 
 ## 2026-12-06 — Tell the client after a move answer (WhatsApp or SMS)
 

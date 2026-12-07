@@ -7,6 +7,7 @@ import { MoveRequests } from '@/components/barbershop/move-requests'
 import { decideMoveAsOwner } from './move-actions'
 import { addDaysYmd, dayRangeIso, localYmd } from '@/lib/barbershop-today'
 import { createServiceClient } from '@/lib/supabase/service'
+import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
 import { REMINDER_TYPE, remindable, reminderRef, type ReminderAppt } from '@/lib/barbershop-reminders'
 import { accentFor } from '@/lib/barbershop-theme'
 import { TodayView, type TodayAppointment } from './today-view'
@@ -96,6 +97,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
     <>
     <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} wrapClass="px-4 pt-4 max-w-3xl mx-auto" />
     <TodayView
+      closePopup={await closePopupOn(supabase, business.id)}
       business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}
       ymd={ymd}
       nowMs={nowMs}

@@ -645,6 +645,8 @@ export const fr = {
     fixedSlotsHint: "En ligne, les clients réservent à l'heure pile (10:00, 11:00…) : chaque heure garde la place d'une coupe complète. Une barbe ou un brushing seul (15 min) se réserve à x:45. Une coupe + soin peut déborder sur l'heure suivante (le client suivant voit le retard). Vos propres réservations restent libres.",
     publicQueue: 'Afficher « En ce moment au salon » sur la page de réservation',
     publicQueueHint: "Tout visiteur de votre lien voit, pour chaque barbier, s'il est en coupe, combien de clients attendent et combien sont terminés. Jamais de noms.",
+    closePopup: 'Rappel « Ce client a terminé ? »',
+    closePopupHint: '5 min après la fin prévue d’un rendez-vous encore ouvert, une fenêtre demande Terminé ou Encaisser, sur Aujourd’hui et sur le téléphone des barbiers.',
     barberLinkTitle: 'Liens par barbier',
     barberLinkHint: 'Chaque barbier peut mettre son propre lien dans sa bio.',
     mode: 'Mode barbershop',
