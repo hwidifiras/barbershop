@@ -17,6 +17,7 @@ import { formatCurrency } from '@/lib/utils'
 import { formatPhone, whatsappNumber } from '@/lib/phone'
 import type { Rights } from '@/lib/barber-access'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { ClosePopup } from '@/components/barbershop/close-popup'
 import { addOwnAbsence, addVisit, chargeVisit, collectKridi, deleteOwnAbsence, moveVisit, setVisitStatus, type ActionResult } from './actions'
 
 const M = fr.moi
@@ -187,6 +188,12 @@ export function BarberHome({ business, barberName, rights, accent, ymd, today, p
         className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 inline-flex items-center gap-2 h-14 px-5 rounded-full bg-[var(--accent)] text-[#111] font-bold shadow-xl">
         <Plus className="w-5 h-5" /> {M.walkIn}
       </button>
+
+      {/* SPEC 4.33: "Ce client a terminé ?" once a visit's time is over; hidden while another sheet is open. */}
+      <ClosePopup active={ymd === today && !sheet} busy={busy} timezone={tz}
+        visits={visits.map((v) => ({ id: v.id, status: v.status, starts_at: v.starts_at, ends_at: v.ends_at, client: nameOf(v) }))}
+        onFinish={(id) => { const v = visits.find((x) => x.id === id); if (v) close(v, 'finish') }}
+        onCharge={(id) => { const v = visits.find((x) => x.id === id); if (v) close(v, 'charge') }} />
 
       {sheet?.type === 'end' && (
         <EndTimeSheet clientName={nameOf(sheet.visit)} endsAt={sheet.visit.ends_at} nowMs={sheet.at} timezone={tz}

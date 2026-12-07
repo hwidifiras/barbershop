@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-07 — "Ce client a terminé ?" pop-up (SPEC 4.33)
+
+- On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right. No migration.
+- Files: `lib/barbershop-close-reminder.ts`, `components/barbershop/close-popup.tsx`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-fr.ts`, test `barbershop-close-reminder.spec.ts`.
+
 ## 2026-12-06 — Queue view never shows how many visits are done
 
 - Owner's rule: clients must not count the barber's finished visits (it reveals his takings). The client's "File d'attente aujourd'hui" and the public "En ce moment au salon" now always show 2 ✓ once at least one visit is done (none before; owner changed 3 to 2 the same day), and the "n terminé(s)" text is gone. The server sends only 0 or 2 (`DONE_SHOWN`), so the real number is not in the page data either. Was live for Nouri milano's clients through the phone lookup (delay estimate on).
