@@ -5,6 +5,8 @@ topic (SPEC section + code); read only what the task needs.
 
 ## 0. Release queue (publish together, late at night, owner's decision 2026-12-06)
 
+**PUBLISHED 2026-12-07 ~07:30 Tunis (main `9219682`, deploy `dpl_H5T9BEigDzpmieCgWuVPC6S6D38g`): `release/tonight-a`.** Checked after: booking page shows "Nouri milano", no runtime errors. Migration 063 given to the owner (optional).
+
 **Night of 2026-12-07 (owner's decision, option A): publish only `release/tonight-a`** = `main` + 1 (2 ✓) + 8
 (`feat/close-popup`, "Ce client a terminé ?" pop-up, **off** by default). Fix 2 (tell the client after a move) stays
 on test: it has no switch and the owner wants every new feature off for Anoir. Migration 063 (pop-up switch) can
