@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-07 — "Ce client a terminé ?" pop-up (SPEC 4.33)
+
+- On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right. No migration.
+- Files: `lib/barbershop-close-reminder.ts`, `components/barbershop/close-popup.tsx`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, `lib/barbershop-fr.ts`, test `barbershop-close-reminder.spec.ts`.
+
 ## 2026-12-06 — Tell the client after a move answer (WhatsApp or SMS)
 
 - Accepting or refusing a move request sent nothing to the client (he had to check "Mon rendez-vous" himself; a real client nearly missed his new time). After Accepter / Refuser, the card now shows **WhatsApp** and **SMS** buttons with the message already written; SMS covers numbers without WhatsApp. Nothing is sent without the barber's tap, no paid service. Owner's Aujourd'hui and the barber's /moi.

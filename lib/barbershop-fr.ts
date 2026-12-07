@@ -244,6 +244,15 @@ export const fr = {
     },
   },
   // Loyal clients: a visit that repeats (SPEC 4.22).
+  // SPEC 4.33: pop-up when a visit's time is over and it is still open.
+  closePopup: {
+    title: '{name} a terminé ?',
+    planned: 'Prévu jusqu’à {time}',
+    withBarber: 'avec {barber}',
+    others: '+ {n} autre(s) client(s) à clôturer',
+    hint: 'Clôturer à temps garde le retard et la file justes pour vos clients.',
+    later: 'Plus tard (10 min)',
+  },
   moves: {
     title: 'Demandes de déplacement ({n})',
     badge: 'Demande',

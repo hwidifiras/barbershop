@@ -697,3 +697,18 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 | 2026-11-23 | **Phase 2 shell:** French is forced for the whole dashboard in barbershop mode (the shell switches the dashboard language once and the switcher is hidden). **En cours** is derived from time because no in-progress status exists. | 4.1, 4.2 |
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
+
+### 4.33 "Ce client a terminé ?" pop-up (barber phone and Aujourd'hui)
+
+- Owner's request 2026-12-07: barbers forget to close visits, which makes the queue, the delay and the takings
+  wrong. (Numbered 4.33 because 4.30–4.32 are written on `release/tonight`.)
+- Where: the barber's `/moi` (today only) and the owner's Aujourd'hui (respects the barber filter; shows the
+  barber's name when the shop has several). Works while the screen is open (both refresh every minute); the
+  push "Ce client a terminé ?" (4.18) still covers a closed app.
+- When: a visit still open (pending/confirmed) **5 minutes after its planned end**, ended less than 12 h ago.
+  Earliest first, "+ n autre(s) client(s) à clôturer" when several. Not shown while another sheet is open.
+- Buttons: **Terminé** and **Encaisser** are the screen's own (same "à quelle heure ?" question after 15 min,
+  same payment); **Plus tard (10 min)** hides that visit for 10 minutes on this phone (localStorage), then it
+  comes back. Nothing is changed without a tap.
+- Rules: `lib/barbershop-close-reminder.ts` (tests `barbershop-close-reminder.spec.ts`); UI
+  `components/barbershop/close-popup.tsx`.
