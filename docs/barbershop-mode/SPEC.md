@@ -804,7 +804,9 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 - Owner's report 2026-12-08: the bell at the top of every screen "does nothing beside sending the user to the
   notifications settings" (a leftover Pronto link). Step B of two: the bell now tells the truth about this
   phone; step C (later) adds a real list of recent shop events inside the same panel.
-- Where: the Header of every barbershop screen (owner) and the black top bar of the barber's `/moi`. Legacy
+- Where: on phones, the black top bar (next to the shop name, `BarberShell`) and the black top bar of the
+  barber's `/moi`; on computers, the page Header (owner's feedback 2026-12-08: the bell must be in the top bar,
+  not in the page title row). Legacy
   (non-barbershop) screens keep the old link (`components/layout/shell-mode.tsx` tells the Header which shell
   it is in).
 - **Red dot** (`alertsNeedAttention`, `lib/barbershop-push.ts`) while this phone *could* receive "Nouveau RDV"
