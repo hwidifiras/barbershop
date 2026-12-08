@@ -12,6 +12,7 @@ import { previewSelection, toggleAddOn, type CartService } from '@/lib/barbersho
 import { needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 import { PushCard } from '@/components/settings/push-card'
+import { AlertsBell } from '@/components/barbershop/alerts-bell'
 import { splitPayment } from '@/lib/kridi'
 import { formatCurrency } from '@/lib/utils'
 import { formatPhone, whatsappNumber } from '@/lib/phone'
@@ -103,6 +104,7 @@ export function BarberHome({ closePopup = false, business, barberName, rights, a
           <div className="text-[15px] font-semibold truncate">{business.name}</div>
           <div className="text-xs text-white/60 truncate">{barberName}</div>
         </div>
+        <AlertsBell dark />
         <button type="button" aria-label={M.signOut} className="p-2 text-white/70"
           onClick={async () => { await createClient().auth.signOut(); router.push('/login'); router.refresh() }}><LogOut className="w-5 h-5" /></button>
       </header>

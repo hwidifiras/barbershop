@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { Sidebar } from '@/components/layout/sidebar'
 import { getAuthUser } from '@/lib/auth-user'
 import { BarberShell } from '@/components/layout/barber-shell'
+import { BarbershopShellMode } from '@/components/layout/shell-mode'
 import { isBarbershopMode } from '@/lib/vertical'
 import { accentFor } from '@/lib/barbershop-theme'
 import { getBusinessForOwner } from '@/lib/business'
@@ -60,7 +61,7 @@ export default async function DashboardLayout({
           accent={accentFor(business.brand_color)}
         />
         <div className="flex-1 flex flex-col min-w-0 overflow-y-auto pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
-          {children}
+          <BarbershopShellMode>{children}</BarbershopShellMode>
         </div>
       </div>
     )

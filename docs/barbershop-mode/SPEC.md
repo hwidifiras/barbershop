@@ -712,3 +712,24 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   comes back. Nothing is changed without a tap.
 - Rules: `lib/barbershop-close-reminder.ts` (tests `barbershop-close-reminder.spec.ts`); UI
   `components/barbershop/close-popup.tsx`.
+
+### 4.34 Header bell = "are notifications on for this phone?"
+
+- Owner's report 2026-12-08: the bell at the top of every screen "does nothing beside sending the user to the
+  notifications settings" (a leftover Pronto link). Step B of two: the bell now tells the truth about this
+  phone; step C (later) adds a real list of recent shop events inside the same panel.
+- Where: the Header of every barbershop screen (owner) and the black top bar of the barber's `/moi`. Legacy
+  (non-barbershop) screens keep the old link (`components/layout/shell-mode.tsx` tells the Header which shell
+  it is in).
+- **Red dot** (`alertsNeedAttention`, `lib/barbershop-push.ts`) while this phone *could* receive "Nouveau RDV"
+  but does not: not asked yet / subscription missing (`ready`), iPhone in Safari not from the home screen
+  (`ios-install`), or blocked in the phone's settings (`denied`). No dot when on, while checking, when the
+  browser cannot do it at all, or when the site has no push key.
+- Tap = small panel with the same card as Réglages → Notifications: **Activer** right there (then the test
+  notification), the iPhone steps, the "blocked" explanation, or "Activées ✓" with Test / Désactiver.
+- **"Pas sur cet appareil"** (for a shop computer, say) hides the dot on this device only (localStorage
+  `bb_alerts_not_here`); "Réafficher" undoes it. The bell itself stays.
+- Always in step: the bell, the Today banner and the settings card re-check after any change made on the page
+  and whenever the app comes back to the screen (someone may have changed the phone's notification settings).
+  The Today banner now also disappears the moment notifications are turned on from the bell.
+- No switch, no migration: it replaces a confusing link and adds no message to anyone.

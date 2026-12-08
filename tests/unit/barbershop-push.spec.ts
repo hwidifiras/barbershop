@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isIOSDevice, moveRequestPayload, newBookingPayload, pushDayLabel, pushSupport, urlBase64ToUint8Array } from '@/lib/barbershop-push'
+import { alertsNeedAttention, isIOSDevice, moveRequestPayload, newBookingPayload, pushDayLabel, pushSupport, urlBase64ToUint8Array } from '@/lib/barbershop-push'
 
 const TZ = 'Africa/Tunis' // UTC+1, no daylight saving
 const now = new Date('2026-11-27T15:00:00Z') // Friday 16:00 in Tunis
@@ -77,5 +77,24 @@ describe('moveRequestPayload', () => {
     expect(p.body).toContain('11:00')
     expect(p.url).toBe('/dashboard#deplacements')
     expect(p.tag).toBe('move-n1')
+  })
+})
+
+describe('alertsNeedAttention (header bell dot, SPEC 4.34)', () => {
+  it('shows the dot while this phone could receive notifications but does not', () => {
+    expect(alertsNeedAttention('ready', false)).toBe(true)
+    expect(alertsNeedAttention('ios-install', false)).toBe(true)
+    expect(alertsNeedAttention('denied', false)).toBe(true)
+  })
+  it('no dot once on, while checking, or where nothing can be done', () => {
+    expect(alertsNeedAttention('on', false)).toBe(false)
+    expect(alertsNeedAttention('loading', false)).toBe(false)
+    expect(alertsNeedAttention('unsupported', false)).toBe(false)
+    expect(alertsNeedAttention('not_configured', false)).toBe(false)
+  })
+  it('"Pas sur cet appareil" hides the dot in every state', () => {
+    for (const s of ['ready', 'ios-install', 'denied', 'on', 'loading', 'unsupported', 'not_configured'] as const) {
+      expect(alertsNeedAttention(s, true)).toBe(false)
+    }
   })
 })
