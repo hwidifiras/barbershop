@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { badgeText, canSee, eventStatus, eventTarget, isNoticeCode, type EventAppt, type Person } from '@/lib/barbershop-events'
+import { badgeText, canSee, eventStatus, eventTarget, isNoticeCode, withMoves, type EventAppt, type Person } from '@/lib/barbershop-events'
 
 const TZ = 'Africa/Tunis' // UTC+1
 const now = new Date('2026-12-08T14:00:00Z') // 15:00 in Tunis
@@ -102,11 +102,27 @@ describe('eventTarget: where a tap goes', () => {
     expect(eventTarget('new_booking', info, appt(), barber, TZ, now)).toBe('/moi?d=2026-12-10')
   })
   it('every done code it can produce is a known note', () => {
-    for (const c of ['move_accepted', 'move_refused', 'move_auto_accepted', 'move_auto_refused', 'move_expired', 'move_gone', 'closed', 'cancelled', 'no_show', 'gone', 'still_open', 'move_waiting_owner']) {
+    for (const c of ['move_accepted', 'move_refused', 'move_auto_accepted', 'move_auto_refused', 'move_expired', 'move_gone', 'closed', 'cancelled', 'no_show', 'gone', 'still_open', 'move_waiting_owner', 'moved']) {
       expect(isNoticeCode(c)).toBe(true)
     }
     expect(isNoticeCode('anything')).toBe(false)
     expect(isNoticeCode(null)).toBe(false)
+  })
+})
+
+describe('a booking replaced by an accepted move', () => {
+  const old = appt({ id: 'old', status: 'cancelled', starts_at: '2026-12-07T10:00:00Z' })
+  it('says "Déplacé" (not "Annulé") and opens the new day', () => {
+    const [a] = withMoves([old], [{ move_of: 'old', starts_at: '2026-12-11T09:00:00Z', move_state: 'accepted' }])
+    const st = eventStatus('new_booking', a, NOW)
+    expect(st).toEqual({ state: 'done', code: 'moved' })
+    expect(eventTarget('new_booking', st, a, owner, TZ, now)).toBe('/booking?d=2026-12-11&done=moved')
+  })
+  it('a refused or still-waiting move does not count', () => {
+    for (const m of ['refused', 'requested', 'auto_refused', 'expired']) {
+      const [a] = withMoves([old], [{ move_of: 'old', starts_at: '2026-12-11T09:00:00Z', move_state: m }])
+      expect(eventStatus('new_booking', a, NOW)).toEqual({ state: 'done', code: 'cancelled' })
+    }
   })
 })
 

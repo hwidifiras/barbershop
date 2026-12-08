@@ -734,6 +734,7 @@ export const fr = {
         no_show: 'Absent',
         gone: 'Supprimé',
         still_open: 'Non clôturé',
+        moved: 'Déplacé',
       },
       // Note on the page a tapped notification opened, when it was already handled.
       notice: {
@@ -749,6 +750,7 @@ export const fr = {
         no_show: 'Ce client a été marqué absent.',
         gone: 'Ce rendez-vous n’existe plus.',
         still_open: 'Ce rendez-vous n’a jamais été clôturé.',
+        moved: 'Ce rendez-vous a été déplacé : voici son nouveau jour.',
       },
       ago: { now: 'à l’instant', min: 'il y a {n} min', hour: 'il y a {n} h', day: 'il y a {n} j' },
     },

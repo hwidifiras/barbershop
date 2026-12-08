@@ -32,6 +32,8 @@ export interface EventAppt {
   ends_at: string
   move_state: string | null
   move_of: string | null
+  /** Start of the visit that replaced this one through an accepted move (read apart), if any. */
+  moved_to?: string | null
 }
 
 export type Person = { role: 'owner' } | { role: 'barber'; employeeId: string; manageBookings: boolean }
@@ -46,7 +48,7 @@ export function canSee(e: Pick<EventRow, 'employee_ids' | 'owner_only'>, who: Pe
 /** Codes of what already happened; the screens turn them into words (fr.events.done). */
 export type DoneCode =
   | 'move_accepted' | 'move_refused' | 'move_auto_accepted' | 'move_auto_refused' | 'move_expired' | 'move_gone'
-  | 'closed' | 'cancelled' | 'no_show' | 'gone' | 'still_open'
+  | 'closed' | 'cancelled' | 'no_show' | 'gone' | 'still_open' | 'moved'
 
 export type EventStatus =
   | { state: 'todo' }
@@ -82,6 +84,8 @@ export function eventStatus(kind: EventKind, appt: EventAppt | null, nowMs: numb
     }
     case 'new_booking': {
       if (!appt) return { state: 'done', code: 'gone' }
+      // Replaced by an accepted move: not a cancellation.
+      if (appt.status === 'cancelled' && appt.moved_to) return { state: 'done', code: 'moved' }
       if (appt.status === 'cancelled') return { state: 'done', code: 'cancelled' }
       if (appt.status === 'no_show') return { state: 'done', code: 'no_show' }
       return { state: 'info' }
@@ -96,7 +100,8 @@ export function eventStatus(kind: EventKind, appt: EventAppt | null, nowMs: numb
  * still something to do; otherwise the day of the visit opens with a short "déjà traité" note (`done=`).
  */
 export function eventTarget(kind: EventKind, status: EventStatus, appt: EventAppt | null, who: Person, timezone: string, now: Date): string {
-  const day = localYmd(appt ? new Date(appt.starts_at) : now, timezone)
+  // A moved visit opens the day it moved to.
+  const day = localYmd(appt ? new Date(appt.moved_to ?? appt.starts_at) : now, timezone)
   const done = status.state === 'done' ? `&done=${status.code}` : ''
   if (who.role === 'owner') {
     if (kind === 'move_request' && status.state === 'todo') return '/dashboard#deplacements'
@@ -113,7 +118,7 @@ export function eventTarget(kind: EventKind, status: EventStatus, appt: EventApp
 /** Shown on the page the tap opened. */
 export const NOTICE_CODES = [
   'move_accepted', 'move_refused', 'move_auto_accepted', 'move_auto_refused', 'move_expired', 'move_gone',
-  'closed', 'cancelled', 'no_show', 'gone', 'still_open', 'move_waiting_owner',
+  'closed', 'cancelled', 'no_show', 'gone', 'still_open', 'move_waiting_owner', 'moved',
 ] as const
 export type NoticeCode = (typeof NOTICE_CODES)[number]
 export function isNoticeCode(v: string | null | undefined): v is NoticeCode {
@@ -121,6 +126,15 @@ export function isNoticeCode(v: string | null | undefined): v is NoticeCode {
 }
 
 /** Bell number: unseen events, "9+" past nine. */
+/** Adds `moved_to` to visits that were replaced by an accepted move (the new visit has move_of = the old one). */
+export function withMoves<T extends EventAppt>(appts: T[], replacements: { move_of: string | null; starts_at: string; move_state: string | null }[]): T[] {
+  const to = new Map<string, string>()
+  for (const r of replacements) {
+    if (r.move_of && (r.move_state === 'accepted' || r.move_state === 'auto_accepted')) to.set(r.move_of, r.starts_at)
+  }
+  return appts.map((a) => ({ ...a, moved_to: to.get(a.id) ?? null }))
+}
+
 export function badgeText(unread: number): string | null {
   if (unread <= 0) return null
   return unread > 9 ? '9+' : String(unread)

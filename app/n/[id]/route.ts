@@ -6,7 +6,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { currentShopPerson } from '@/lib/shop-events'
-import { canSee, eventStatus, eventTarget, EVENT_KINDS, type EventAppt, type EventKind } from '@/lib/barbershop-events'
+import { canSee, eventStatus, eventTarget, withMoves, EVENT_KINDS, type EventAppt, type EventKind } from '@/lib/barbershop-events'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,9 +35,13 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
 
     let appt: EventAppt | null = null
     if (ev.appointment_id) {
-      const { data } = await db.from('appointments').select('id, status, starts_at, ends_at, move_state, move_of')
-        .eq('id', ev.appointment_id).eq('business_id', me.businessId).maybeSingle()
-      appt = data
+      const [{ data }, { data: moves }] = await Promise.all([
+        db.from('appointments').select('id, status, starts_at, ends_at, move_state, move_of')
+          .eq('id', ev.appointment_id).eq('business_id', me.businessId).maybeSingle(),
+        db.from('appointments').select('move_of, starts_at, move_state')
+          .eq('move_of', ev.appointment_id).eq('business_id', me.businessId),
+      ])
+      appt = data ? withMoves([data as EventAppt], moves ?? [])[0] : null
     }
     const now = new Date()
     return to(eventTarget(kind, eventStatus(kind, appt, now.getTime()), appt, me.person, me.timezone, now))

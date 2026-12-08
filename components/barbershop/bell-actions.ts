@@ -5,7 +5,7 @@
 
 import { createServiceClient } from '@/lib/supabase/service'
 import { currentShopPerson, notifCenterOn } from '@/lib/shop-events'
-import { canSee, eventStatus, EVENT_DAYS, EVENT_KINDS, EVENT_LIMIT, type DoneCode, type EventAppt, type EventKind } from '@/lib/barbershop-events'
+import { canSee, eventStatus, withMoves, EVENT_DAYS, EVENT_KINDS, EVENT_LIMIT, type DoneCode, type EventAppt, type EventKind } from '@/lib/barbershop-events'
 
 export interface BellItem {
   id: string
@@ -43,13 +43,16 @@ export async function loadBell(): Promise<BellData> {
     if (mine.length === 0) return { enabled: true, items: [], unread: 0 }
 
     const apptIds = [...new Set(mine.map((r) => r.appointment_id).filter((x): x is string => !!x))]
-    const [{ data: appts }, { data: reads }] = await Promise.all([
+    const [{ data: appts }, { data: moves }, { data: reads }] = await Promise.all([
       apptIds.length
         ? db.from('appointments').select('id, status, starts_at, ends_at, move_state, move_of').eq('business_id', me.businessId).in('id', apptIds)
         : Promise.resolve({ data: [] as EventAppt[] }),
+      apptIds.length
+        ? db.from('appointments').select('move_of, starts_at, move_state').eq('business_id', me.businessId).in('move_of', apptIds)
+        : Promise.resolve({ data: [] as { move_of: string | null; starts_at: string; move_state: string | null }[] }),
       db.from('shop_event_reads').select('event_id').eq('user_id', me.userId).in('event_id', mine.map((r) => r.id)),
     ])
-    const byId = new Map((appts ?? []).map((a) => [a.id, a as EventAppt]))
+    const byId = new Map(withMoves((appts ?? []) as EventAppt[], moves ?? []).map((a) => [a.id, a]))
     const seen = new Set((reads ?? []).map((r) => r.event_id))
     const now = Date.now()
     const items: BellItem[] = mine.map((r) => {
