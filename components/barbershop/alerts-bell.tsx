@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { Bell, ChevronRight, X } from 'lucide-react'
 import { fr } from '@/lib/barbershop-fr'
 import { alertsNeedAttention } from '@/lib/barbershop-push'
-import { badgeText } from '@/lib/barbershop-events'
+import { badgeText, sortBellItems } from '@/lib/barbershop-events'
 import { PushCard, usePushState } from '@/components/settings/push-card'
 import { loadBell, markBellRead, type BellData, type BellItem } from './bell-actions'
 
@@ -88,7 +88,8 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   const [showPhone, setShowPhone] = useState(false)
   // Where the panel opens (under the bell). Drawn on top of the whole page (portal), so floating buttons and the
   // bottom tab bar never cover it.
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
+  const [pos, setPos] = useState<{ top: number; right: number; maxHeight: number } | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   // Unseen when the panel was opened: they keep their dot while it stays open, so the person sees what was new.
   const [newIds, setNewIds] = useState<Set<string>>(new Set())
   const panelRef = useRef<HTMLDivElement>(null)
@@ -108,7 +109,14 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
 
   async function openPanel() {
     const r = buttonRef.current?.getBoundingClientRect()
-    if (r) setPos({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) })
+    // Opens under the bar the bell sits in (black top bar, page header), never over it. Short on purpose:
+    // 3-4 notifications show, the rest scrolls; it also stops above the bottom tab bar.
+    const bar = rootRef.current?.parentElement?.getBoundingClientRect()
+    if (r) {
+      const top = Math.max(r.bottom, bar?.bottom ?? 0) + 8
+      const maxHeight = Math.max(240, Math.min(window.innerHeight * 0.6, window.innerHeight - top - 96))
+      setPos({ top, right: Math.max(8, window.innerWidth - r.right), maxHeight })
+    }
     setOpen(true)
     setShowPhone(false)
     setNewIds(new Set())
@@ -142,8 +150,7 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   const canHide = state === 'ready' || state === 'ios-install' || state === 'denied'
   const label = badge ? `${B.label}, ${badge} ${E.unreadLabel}${list && list.unread > 1 ? 's' : ''}` : phoneDot ? B.labelOff : B.label
 
-  const todo = list?.items.filter((i) => i.state === 'todo') ?? []
-  const rest = list?.items.filter((i) => i.state !== 'todo') ?? []
+  const { todo, rest } = sortBellItems(list?.items ?? [])
   const now = loadedAt
 
   const row = (i: BellItem) => (
@@ -166,7 +173,7 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   )
 
   return (
-    <div className="relative shrink-0">
+    <div ref={rootRef} className="relative shrink-0">
       <button ref={buttonRef} type="button" onClick={() => (open ? setOpen(false) : void openPanel())}
         aria-label={label} aria-expanded={open} aria-haspopup="dialog"
         className={dark ? 'relative p-2 rounded-lg text-white/70' : 'relative p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors'}>
@@ -184,7 +191,7 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
           {/* Tap outside closes. */}
           <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-[60] cursor-default" onClick={() => setOpen(false)} />
           <div ref={panelRef} role="dialog" aria-label={B.panelTitle} tabIndex={-1}
-            style={{ top: pos.top, right: pos.right, maxHeight: `calc(100dvh - ${pos.top + 16}px)` }}
+            style={{ top: pos.top, right: pos.right, maxHeight: pos.maxHeight }}
             className="fixed z-[61] text-left text-gray-900 w-[min(92vw,380px)] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl p-4 space-y-3 outline-none">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-gray-900">{B.panelTitle}</h2>
