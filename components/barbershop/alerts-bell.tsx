@@ -7,6 +7,7 @@
 // notifications, "À traiter" first until really handled, with a number for the ones this person has not seen.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bell, ChevronRight, X } from 'lucide-react'
 import { fr } from '@/lib/barbershop-fr'
 import { alertsNeedAttention } from '@/lib/barbershop-push'
@@ -85,6 +86,9 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   // Read once on the client. Safe for hydration: no dot and no panel while the state is still 'loading'.
   const [notHere, setNotHere] = useState(() => typeof window !== 'undefined' && readNotHere())
   const [showPhone, setShowPhone] = useState(false)
+  // Where the panel opens (under the bell). Drawn on top of the whole page (portal), so floating buttons and the
+  // bottom tab bar never cover it.
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null)
   // Unseen when the panel was opened: they keep their dot while it stays open, so the person sees what was new.
   const [newIds, setNewIds] = useState<Set<string>>(new Set())
   const panelRef = useRef<HTMLDivElement>(null)
@@ -103,6 +107,8 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   const list = data?.enabled ? data : null
 
   async function openPanel() {
+    const r = buttonRef.current?.getBoundingClientRect()
+    if (r) setPos({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) })
     setOpen(true)
     setShowPhone(false)
     setNewIds(new Set())
@@ -173,12 +179,13 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
         )}
       </button>
 
-      {open && (
+      {open && pos && createPortal(
         <>
           {/* Tap outside closes. */}
-          <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
+          <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-[60] cursor-default" onClick={() => setOpen(false)} />
           <div ref={panelRef} role="dialog" aria-label={B.panelTitle} tabIndex={-1}
-            className="absolute right-0 top-full mt-2 z-50 text-left text-gray-900 w-[min(92vw,380px)] max-h-[75dvh] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl p-4 space-y-3 outline-none">
+            style={{ top: pos.top, right: pos.right, maxHeight: `calc(100dvh - ${pos.top + 16}px)` }}
+            className="fixed z-[61] text-left text-gray-900 w-[min(92vw,380px)] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl p-4 space-y-3 outline-none">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-gray-900">{B.panelTitle}</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label={B.close} className="p-1.5 -m-1.5 rounded-lg text-gray-500 hover:bg-gray-100">
@@ -231,7 +238,8 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
               </div>
             )}
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   )
