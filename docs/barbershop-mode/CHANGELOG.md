@@ -4,6 +4,14 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — WhatsApp messages to clients, off by default (SPEC 4.36)
+
+- Réglages → Notifications → **WhatsApp : messages aux clients**: connect the salon's own number (Meta), main switch, modes Essentiel / Complet / Marketing ciblé, one switch per message (confirmation, move accepted/refused, cancellation, reminder X h before, big delay, "Revenez"), monthly budget with usage bar, spam protection with "Reprendre", test send, last messages.
+- Booking page: two opt-in boxes (never pre-ticked) when the shop has WhatsApp on.
+- Webhook `/api/wa/hook/<shop id>` (signed by Meta): delivered/read/failed, 131026 → "injoignable", STOP → no marketing, quality warnings → automatic pause; other replies go to the owner's phone.
+- **Migration 065** (`wa_messages`, `businesses.wa_*`, `meta_app_secret`, `clients.wa_*`), server only, additive. Must run before this code (the older evening reminder reads `wa_enabled`).
+- Files: `lib/barbershop-wa.ts`, `lib/barbershop-wa-run.ts`, `lib/barbershop-wa-sign.ts`, `app/api/wa/hook/[businessId]/route.ts`, `components/settings/whatsapp-card.tsx`, `components/settings/whatsapp-actions.ts`, settings tabs, `app/book/[slug]/page.tsx`, `barber-booking.tsx`, `app/api/book/route.ts`, `app/api/cron/barber-nudge/route.ts`, `app/moi/actions.ts`, `app/(dashboard)/dashboard/move-actions.ts`, `lib/barbershop-auto-reminders-run.ts`, `lib/barbershop-fr.ts`, `database.types.ts`; test `barbershop-wa.spec.ts` (28 tests). Non-barbershop shops unaffected (owner-only card in barbershop mode, runner filters barbershop shops).
+
 ## 2026-12-08 — Notification list in the bell, off by default (SPEC 4.35)
 
 - With Réglages → Salon → **Liste des notifications (cloche)** on, the bell shows the last 7 days of phone notifications (new online bookings, move requests, automatic move answers, "Ce client a terminé ?", unusual bookings) with a number for unseen ones. **À traiter** stays on top until really handled (read live from the visit), then shows "Acceptée", "Clôturé", etc.

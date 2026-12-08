@@ -861,3 +861,52 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   what makes a late tap safe.
 - Not done (later, owner 2026-12-08): actions history and a monthly report to download. The events kept in
   `shop_events` are the base for it.
+
+### 4.36 WhatsApp messages to clients (option, off by default)
+
+- Owner's decisions 2026-12-09: each salon sends from its **own** WhatsApp Business number and its own Meta
+  account (Nouri milano first); everything off by default; a spam protection that stops sending by itself before
+  Meta limits the number. Built and tested on the test database with Meta's free test number first.
+- Where: Réglages → Notifications → **WhatsApp : messages aux clients** (owner only,
+  `components/settings/whatsapp-card.tsx`, actions `whatsapp-actions.ts`). Migration **065**.
+- **Connection** (once): Phone number ID, access token, app secret are typed in the card; the token and the secret
+  are never sent back to the browser ("enregistré ✓"). The card shows the webhook address
+  (`/api/wa/hook/<shop id>`) and a verify token to paste in Meta; subscribe the webhook to `messages` and
+  `phone_number_quality_update`. "Vérifier la connexion" asks Meta for the number's name and quality.
+- **Main switch** `businesses.wa_enabled` (only once connected) and per message (`businesses.wa_settings`, read by
+  `parseWaSettings`, defaults filled in). Modes: **Essentiel** (confirmation, changes, cancellation, reminder),
+  **Complet** (+ delay), **Marketing ciblé** (+ "Revenez").
+- **Messages** (approved Meta templates, French; names and suggested texts in `WA_TEMPLATES` /
+  `WA_TEMPLATE_TEXT`, listed in the card):
+  | Message | Template | When |
+  |---|---|---|
+  | Rendez-vous confirmé | `hj_confirmation` | right after a booking (any source but the night "client fidèle" generator; not move requests) |
+  | Changement accepté / refusé | `hj_deplacement_accepte` / `_refuse` | when the barber, owner or automatic choice answers (refused: the kept visit's time) |
+  | Rendez-vous annulé | `hj_annulation` | a visit still to come cancelled in the agenda (not a refused move request, not an old visit replaced by a move) |
+  | Rappel | `hj_rappel` | 1/2/3/6/12/24 h before or the evening before (18–21 h); a reminder due at night goes the evening before; none if booked inside the window; none if already reminded by hand |
+  | Retard important | `hj_retard` | once per visit, when the estimated delay (SPEC 4.16) reaches 15–60 min, for visits 20 min–3 h away |
+  | Revenez (marketing) | `hj_revenez` | days since last visit ≥ the client's average gap + grace days; ≥ N visits; no coming booking; ≤ 120 days; once per absence; daily maximum |
+- **Clients' consent**: two boxes on the booking page, never pre-ticked: "Recevoir ma confirmation et mes rappels sur
+  WhatsApp" (`clients.wa_optin`) and, under it, "offres du salon … STOP" (`clients.wa_marketing`). An unticked box
+  changes nothing; ticking again gives an "injoignable" number another chance.
+- **Number check**: a delivered message marks the client `wa_status = ok`; Meta error **131026** marks him
+  `unreachable` (no more messages until he ticks the box again). 131026 is not proof of a fake number (old app,
+  terms not accepted…). Undelivered messages are not charged.
+- **Spam protection** (`businesses.wa_pause`): quality 🟡 / event FLAGGED → marketing stopped; 🔴 / DOWNGRADE →
+  only confirmations, changes and cancellations. Checked about once an hour (`quality_rating`) and on Meta's
+  webhook; the owner's phone is told. Only the owner's **Reprendre** lifts it. STOP / ARRÊT (also ستوب) or Meta
+  error 131050 → never marketing again (START undoes it). Reminders, changes, cancellations and marketing only
+  between 9 h and 20 h. Other replies are forwarded to the owner's phone as a notification (an API number has no
+  chat app).
+- **Cost**: each message is stored in `wa_messages` (kind, Meta id, status, cost). The card shows the month's
+  messages by kind, the estimated cost in $ and ≈ DT, and a bar against the **monthly budget**; marketing stops when
+  the budget is reached, booking messages never stop for money. Prices editable in `wa_settings`
+  (defaults $0.004 utility, $0.0225 marketing).
+- **Never twice**: a row is claimed first (unique shop + `dedupe_key`), then sent. Runs every 5 min in the
+  `barber-nudge` job, right after a booking / move answer / barber cancellation, and on the card's "Vérifier les
+  envois maintenant" (the test database has no scheduled job). The older evening reminder (4.32) skips shops on
+  this feature.
+- Test: "Envoyer un test" sends Meta's `hello_world` or any template with sample values to a typed number (with
+  Meta's test number, only its registered test recipients receive).
+- Rules `lib/barbershop-wa.ts` (tests `barbershop-wa.spec.ts`), sending `lib/barbershop-wa-run.ts`, webhook
+  `app/api/wa/hook/[businessId]/route.ts` (signature `lib/barbershop-wa-sign.ts`).

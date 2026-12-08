@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse, after } from 'next/server'
 import { notifyShop } from '@/lib/shop-events'
+import { runWhatsApp } from '@/lib/barbershop-wa-run'
 import { floodAlertPayload, moveRequestPayload, newBookingPayload } from '@/lib/barbershop-push'
 import { floodAlertRef, floodCheck, type FloodCounts } from '@/lib/barbershop-flood'
 import { checkBookingWindow } from '@/lib/barbershop-booking-window'
@@ -85,6 +86,9 @@ const BookingSchema = z.object({
   email:      z.string().email().optional().nullable().or(z.literal('')),
   // SPEC 4.26: the client chose "ask to move" for this coming visit of his (barbershop mode only).
   moveOf:     z.string().uuid().nullable().optional(),
+  // SPEC 4.36: the client ticked "Recevoir … sur WhatsApp" (and the separate offers box).
+  waOptin:    z.boolean().optional(),
+  waMarketing: z.boolean().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -110,7 +114,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const { businessId, serviceId, employeeId, date, time, phone, email, moveOf } = parsed.data
+  const { businessId, serviceId, employeeId, date, time, phone, email, moveOf, waOptin, waMarketing } = parsed.data
   const name = sanitize(parsed.data.name)
 
   if (!phone && !email) {
@@ -385,6 +389,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // SPEC 4.36: a ticked box turns WhatsApp on for this client (an unticked one changes nothing). Ticking again
+  // also gives a number marked "injoignable" another chance, and lifts an old STOP for the offers.
+  if (barbershop && clientId && waOptin) {
+    const waPatch: { wa_optin: boolean; wa_marketing?: boolean; wa_stopped_at?: null } = { wa_optin: true }
+    if (waMarketing) Object.assign(waPatch, { wa_marketing: true, wa_stopped_at: null })
+    const { error: waErr } = await supabase.from('clients').update(waPatch).eq('id', clientId).eq('business_id', businessId)
+    if (waErr) console.warn('[api/book] wa opt-in:', waErr.message)
+    await supabase.from('clients').update({ wa_status: null }).eq('id', clientId).eq('business_id', businessId).eq('wa_status', 'unreachable')
+  }
+
   // Create appointment — parse wall-clock time in the business timezone
   const startsAt = parseDateTimeInTz(date, time, timezone)
   const endsAt   = new Date(startsAt.getTime() + totalDuration * 60_000)
@@ -521,6 +535,8 @@ export async function POST(req: NextRequest) {
         })
         return
       }
+      // SPEC 4.36: WhatsApp "rendez-vous confirmé" right away (does nothing unless the shop turned it on).
+      await runWhatsApp(supabase, { businessId, kinds: ['confirm'] }).catch((e) => console.error('[api/book] wa:', e instanceof Error ? e.message : e))
       await notifyShop(businessId, newBookingPayload({
         appointmentId: appt.id,
         clientName: name,

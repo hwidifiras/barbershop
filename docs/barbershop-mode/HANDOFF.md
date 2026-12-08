@@ -5,7 +5,7 @@ topic (SPEC section + code); read only what the task needs.
 
 ## 0. Release queue (publish together, late at night, owner's decision 2026-12-06)
 
-### Where things stand (updated 2026-12-08 morning)
+### Where things stand (updated 2026-12-09)
 
 **Live on Anoir's shop (production, published 2026-12-07 ~07:30 Tunis, main `9219682`):**
 - #1 2 ✓: clients never see how many visits are done. **On.**
@@ -21,12 +21,16 @@ topic (SPEC section + code); read only what the task needs.
   longest waiting first), then newest first; panel under the top bar, 60 % high, scrolls; every tap goes through
   `/n/<id>` and checks the state at that moment ("Déjà traité" note, never an error). Also fixes a barber's tapped
   notification losing which client it was about. Owner tested on his phone 2026-12-08.
+- #11 WhatsApp messages to clients, **off** by default (065, SPEC 4.36): own Meta number per salon, confirmation /
+  move answers / cancellation / reminder / delay / "Revenez", opt-in boxes on the booking page, spam protection
+  (automatic pause, STOP), monthly budget + usage bar. Tested on the test database with Meta's free test number;
+  Nouri milano's own Meta account to be connected next (owner, 2026-12-10).
 - Next (discussed, not built): simpler "Encaisser" screen from Aujourd'hui (the full cash register is confusing
   there: item hidden, client asked again, no way back); later: actions history + monthly report to download
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
-059, 060, 061, 062, (063 if not yet), 064.
+059, 060, 061, 062, (063 if not yet), 064, 065.
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
@@ -43,8 +47,9 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 8 | `feat/close-popup` | "Ce client a terminé ?" pop-up on /moi and Aujourd'hui, off by default (SPEC 4.33) | 063 (safe if late) |
 | 9 | `feat/alerts-bell` | Header bell: red dot while this phone doesn't get notifications, tap to turn them on (SPEC 4.34). Step B | — |
 | 10 | `feat/notif-center` | Notification list in the bell, off by default; every tap checks the state at that moment (SPEC 4.35) | 064 (safe if late: off) |
+| 11 | `feat/whatsapp` | WhatsApp messages to clients, off by default; own number per salon, spam protection, budget (SPEC 4.36) | **065 before merging** |
 
-**`release/tonight` merges 1-10 together**: its preview is the reference of what production will be (the owner
+**`release/tonight` merges 1-11 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
 `release/tonight` again.
 
