@@ -756,6 +756,9 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   Once handled, by anyone or by the automatic choice, the item moves down to "Récentes" with a grey label:
   Acceptée · Refusée · Acceptée/Refusée automatiquement · Expirée · Clôturé · Annulé · Absent · Supprimé.
   Items are never removed by handling; they leave after 7 days.
+- **Order and size** (owner 2026-12-08): "À traiter" first, a client to close before move requests, the one
+  waiting longest first; then the rest newest first (`sortBellItems`). The panel opens just under the bar the bell is
+  in (never over it), at most 60 % of the screen high (3-4 notifications), and scrolls.
 - **A tap (bell or phone) always goes through `/n/<id>`**, a server link that checks, at that moment, who is
   signed in, that the event is theirs, and the appointment's current state (rules `lib/barbershop-events.ts`):
   - still to do → the action screen: owner Aujourd'hui move card / "à quelle heure a-t-il fini ?"; barber

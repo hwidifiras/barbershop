@@ -139,3 +139,18 @@ export function badgeText(unread: number): string | null {
   if (unread <= 0) return null
   return unread > 9 ? '9+' : String(unread)
 }
+
+/** Most urgent first among things still to do: a client waiting to be closed, then move requests. */
+const TODO_RANK: Partial<Record<EventKind, number>> = { close_nudge: 0, move_request: 1 }
+
+/**
+ * Bell order (owner's decision 2026-12-08): everything still "à traiter" first, most urgent kind first and,
+ * within a kind, the one waiting longest first; then everything else, newest first.
+ */
+export function sortBellItems<T extends { kind: EventKind; state: 'todo' | 'done' | 'info'; createdAt: string }>(items: T[]): { todo: T[]; rest: T[] } {
+  const t = (i: T) => Date.parse(i.createdAt)
+  const todo = items.filter((i) => i.state === 'todo')
+    .sort((a, b) => ((TODO_RANK[a.kind] ?? 9) - (TODO_RANK[b.kind] ?? 9)) || t(a) - t(b))
+  const rest = items.filter((i) => i.state !== 'todo').sort((a, b) => t(b) - t(a))
+  return { todo, rest }
+}

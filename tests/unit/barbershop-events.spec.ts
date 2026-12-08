@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { badgeText, canSee, eventStatus, eventTarget, isNoticeCode, withMoves, type EventAppt, type Person } from '@/lib/barbershop-events'
+import { badgeText, canSee, eventStatus, eventTarget, isNoticeCode, sortBellItems, withMoves, type EventAppt, type Person } from '@/lib/barbershop-events'
 
 const TZ = 'Africa/Tunis' // UTC+1
 const now = new Date('2026-12-08T14:00:00Z') // 15:00 in Tunis
@@ -132,5 +132,22 @@ describe('badgeText', () => {
     expect(badgeText(3)).toBe('3')
     expect(badgeText(9)).toBe('9')
     expect(badgeText(12)).toBe('9+')
+  })
+})
+
+describe('sortBellItems (bell order)', () => {
+  const it_ = (id: string, kind: 'move_request' | 'close_nudge' | 'new_booking', state: 'todo' | 'done' | 'info', minAgo: number) =>
+    ({ id, kind, state, createdAt: new Date(NOW - minAgo * 60_000).toISOString() })
+  it('à traiter first: closing before moves, longest waiting first; then the rest newest first', () => {
+    const { todo, rest } = sortBellItems([
+      it_('new1', 'new_booking', 'info', 1),
+      it_('moveNew', 'move_request', 'todo', 5),
+      it_('done1', 'move_request', 'done', 2),
+      it_('moveOld', 'move_request', 'todo', 50),
+      it_('close', 'close_nudge', 'todo', 3),
+      it_('old', 'new_booking', 'info', 300),
+    ])
+    expect(todo.map((i) => i.id)).toEqual(['close', 'moveOld', 'moveNew'])
+    expect(rest.map((i) => i.id)).toEqual(['new1', 'done1', 'old'])
   })
 })
