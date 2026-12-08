@@ -5,12 +5,28 @@ topic (SPEC section + code); read only what the task needs.
 
 ## 0. Release queue (publish together, late at night, owner's decision 2026-12-06)
 
-**PUBLISHED 2026-12-07 ~07:30 Tunis (main `9219682`, deploy `dpl_H5T9BEigDzpmieCgWuVPC6S6D38g`): `release/tonight-a`.** Checked after: booking page shows "Nouri milano", no runtime errors. Migration 063 given to the owner (optional).
+### Where things stand (updated 2026-12-08 morning)
 
-**Night of 2026-12-07 (owner's decision, option A): publish only `release/tonight-a`** = `main` + 1 (2 ✓) + 8
-(`feat/close-popup`, "Ce client a terminé ?" pop-up, **off** by default). Fix 2 (tell the client after a move) stays
-on test: it has no switch and the owner wants every new feature off for Anoir. Migration 063 (pop-up switch) can
-run before or after; a missing column means "off". Browser-tested at 390 px on the preview, 2026-12-07.
+**Live on Anoir's shop (production, published 2026-12-07 ~07:30 Tunis, main `9219682`):**
+- #1 2 ✓: clients never see how many visits are done. **On.**
+- #8 "Ce client a terminé ?" pop-up: code live, **off** (switch in Réglages → Salon). Migration 063 given to the
+  owner; until it runs the switch cannot be saved (stays off, nothing breaks).
+
+**On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
+- #2 tell the client after a move answer (no switch yet: needs one before it can go live, owner wants new things off).
+- #3 grants 060 · #4 rhythm presets (059) · #6 times as tabs, off (061) · #7 automatic WhatsApp reminders, off (062).
+- #9 bell = "are notifications on for this phone?" (no switch: it only replaces the old bell link). On phones the
+  bell is in the black top bar; on computers next to the page title.
+- #10 notification list in the bell, **off** by default (064): 7 days, "À traiter" first (closing before moves,
+  longest waiting first), then newest first; panel under the top bar, 60 % high, scrolls; every tap goes through
+  `/n/<id>` and checks the state at that moment ("Déjà traité" note, never an error). Also fixes a barber's tapped
+  notification losing which client it was about. Owner tested on his phone 2026-12-08.
+- Next (discussed, not built): simpler "Encaisser" screen from Aujourd'hui (the full cash register is confusing
+  there: item hidden, client asked again, no way back); later: actions history + monthly report to download
+  (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
+
+Migrations for the next publish, in order, all additive, owner runs them in production first:
+059, 060, 061, 062, (063 if not yet), 064.
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
