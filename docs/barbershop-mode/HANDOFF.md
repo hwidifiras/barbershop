@@ -25,8 +25,9 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 6 | `feat/time-tabs` | Times as Matin / Après-midi / Soir tabs, option off by default (SPEC 4.31); public queue hint fixed | **061 before merging** |
 | 7 | `feat/auto-reminders` | Automatic WhatsApp reminders, ready but off for every shop (SPEC 4.32) | **062 before merging** |
 | 8 | `feat/close-popup` | "Ce client a terminé ?" pop-up on /moi and Aujourd'hui, off by default (SPEC 4.33) | 063 (safe if late) |
+| 9 | `feat/alerts-bell` | Header bell: red dot while this phone doesn't get notifications, tap to turn them on (SPEC 4.34). Step B; step C (event list) to come | — |
 
-**`release/tonight` merges 1-8 together**: its preview is the reference of what production will be (the owner
+**`release/tonight` merges 1-9 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
 `release/tonight` again.
 

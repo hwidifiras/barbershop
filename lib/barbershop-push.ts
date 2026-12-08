@@ -119,3 +119,16 @@ export function moveRequestPayload(b: {
     tag: `move-${b.newAppointmentId}`,
   }
 }
+
+/** Notification state of this phone as the screens see it (PushSupport plus the live states). */
+export type PhoneAlertState = PushSupport | 'loading' | 'not_configured' | 'on'
+
+/**
+ * Header bell (SPEC 4.34): red dot while this phone could receive "Nouveau RDV" but does not yet.
+ * No dot when it is on, while checking, when this browser cannot do it at all or the site has no key,
+ * nor when the person chose "Pas sur cet appareil" here (a shop computer, for example).
+ */
+export function alertsNeedAttention(state: PhoneAlertState, notHere: boolean): boolean {
+  if (notHere) return false
+  return state === 'ready' || state === 'ios-install' || state === 'denied'
+}

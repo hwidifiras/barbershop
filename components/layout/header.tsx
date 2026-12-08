@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
+import { AlertsBell } from '@/components/barbershop/alerts-bell'
+import { useShellMode } from '@/components/layout/shell-mode'
 
 interface HeaderProps {
   title: string
@@ -15,6 +17,7 @@ export function Header({ title, actions }: HeaderProps) {
   // instead of stretching the sticky header (and, on this app's fixed-shell
   // layout, the page's actual horizontal scroll container) wider than the
   // viewport. See settings-tabs.tsx for the same pattern.
+  const barbershop = useShellMode() === 'barbershop'
   const actionsRef = useRef<HTMLDivElement>(null)
   const [actionsOverflow, setActionsOverflow] = useState(false)
 
@@ -47,10 +50,12 @@ export function Header({ title, actions }: HeaderProps) {
           )}
         </div>
       )}
-      {/* A full page load, so the tab also changes when already on Settings. */}
-      <a href="/settings?tab=notifications" aria-label="Notifications" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
-        <Bell className="w-4 h-4" />
-      </a>
+      {barbershop ? <AlertsBell /> : (
+        // Legacy screens: a full page load, so the tab also changes when already on Settings.
+        <a href="/settings?tab=notifications" aria-label="Notifications" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
+          <Bell className="w-4 h-4" />
+        </a>
+      )}
     </header>
   )
 }

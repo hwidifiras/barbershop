@@ -737,6 +737,17 @@ export const fr = {
     banner: 'Activez les notifications pour être prévenu des nouvelles réservations.',
     bannerAction: 'Activer',
     bannerLater: 'Plus tard',
+    // Header bell (SPEC 4.34).
+    bell: {
+      label: 'Notifications',
+      labelOff: 'Notifications : pas encore activées sur ce téléphone',
+      panelTitle: 'Notifications',
+      close: 'Fermer',
+      notHere: 'Pas sur cet appareil',
+      notHereHint: 'Le point rouge ne s’affichera plus sur cet appareil.',
+      notHereOn: 'Rappel masqué sur cet appareil.',
+      notHereUndo: 'Réafficher',
+    },
   },
   services: {
     title: 'Prestations',

@@ -4,6 +4,13 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-08 — Header bell shows whether this phone gets notifications (SPEC 4.34)
+
+- The bell at the top of the screens was only a link to Réglages → Notifications. It now shows a **red dot** while this phone can receive "Nouveau RDV" but doesn't yet, and a tap opens a small panel to turn notifications on right there (iPhone steps / "blocked" help included). "Pas sur cet appareil" hides the dot on that device. Also on the barber's /moi top bar.
+- The Today banner, the settings card and the bell stay in step (re-check after a change and when the app comes back to the screen).
+- No migration, no switch. Legacy (non-barbershop) screens keep the old link.
+- Files: `components/barbershop/alerts-bell.tsx` (new), `components/layout/shell-mode.tsx` (new), `components/layout/header.tsx`, `app/(dashboard)/layout.tsx`, `app/moi/barber-home.tsx`, `components/settings/push-card.tsx`, `lib/barbershop-push.ts`, `lib/barbershop-fr.ts`, test `barbershop-push.spec.ts`.
+
 ## 2026-12-07 — "Ce client a terminé ?" pop-up (SPEC 4.33)
 
 - On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right.
