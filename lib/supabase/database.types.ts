@@ -56,6 +56,14 @@ export type Database = {
           auto_reminders: boolean
           close_popup: boolean
           notif_center: boolean
+          wa_enabled: boolean
+          wa_settings: Json
+          wa_quality: string | null
+          wa_pause: string | null
+          wa_pause_reason: string | null
+          wa_paused_at: string | null
+          meta_app_secret: string | null
+          wa_verify_token: string | null
           fixed_slots: boolean
           booking_opens_on: string | null
           booking_default_barber: string | null
@@ -113,6 +121,14 @@ export type Database = {
           auto_reminders?: boolean
           close_popup?: boolean
           notif_center?: boolean
+          wa_enabled?: boolean
+          wa_settings?: Json
+          wa_quality?: string | null
+          wa_pause?: string | null
+          wa_pause_reason?: string | null
+          wa_paused_at?: string | null
+          meta_app_secret?: string | null
+          wa_verify_token?: string | null
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
@@ -170,6 +186,14 @@ export type Database = {
           auto_reminders?: boolean
           close_popup?: boolean
           notif_center?: boolean
+          wa_enabled?: boolean
+          wa_settings?: Json
+          wa_quality?: string | null
+          wa_pause?: string | null
+          wa_pause_reason?: string | null
+          wa_paused_at?: string | null
+          meta_app_secret?: string | null
+          wa_verify_token?: string | null
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
@@ -327,6 +351,11 @@ export type Database = {
           total_visits: number
           total_spent: number
           last_visit_at: string | null
+          wa_optin: boolean
+          wa_marketing: boolean
+          wa_status: string | null
+          wa_status_at: string | null
+          wa_stopped_at: string | null
           created_at: string
         }
         Insert: {
@@ -344,6 +373,11 @@ export type Database = {
           total_visits?: number
           total_spent?: number
           last_visit_at?: string | null
+          wa_optin?: boolean
+          wa_marketing?: boolean
+          wa_status?: string | null
+          wa_status_at?: string | null
+          wa_stopped_at?: string | null
           created_at?: string
         }
         Update: {
@@ -361,6 +395,11 @@ export type Database = {
           total_visits?: number
           total_spent?: number
           last_visit_at?: string | null
+          wa_optin?: boolean
+          wa_marketing?: boolean
+          wa_status?: string | null
+          wa_status_at?: string | null
+          wa_stopped_at?: string | null
           created_at?: string
         }
         Relationships: [
@@ -683,6 +722,57 @@ export type Database = {
           title?: string
           body?: string
           created_at?: string
+        }
+        Relationships: []
+      }
+      wa_messages: {
+        Row: {
+          id: string
+          business_id: string
+          client_id: string | null
+          appointment_id: string | null
+          kind: string
+          category: string
+          dedupe_key: string
+          wamid: string | null
+          status: string
+          error_code: number | null
+          error: string | null
+          cost_usd: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          client_id?: string | null
+          appointment_id?: string | null
+          kind: string
+          category: string
+          dedupe_key: string
+          wamid?: string | null
+          status?: string
+          error_code?: number | null
+          error?: string | null
+          cost_usd?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          client_id?: string | null
+          appointment_id?: string | null
+          kind?: string
+          category?: string
+          dedupe_key?: string
+          wamid?: string | null
+          status?: string
+          error_code?: number | null
+          error?: string | null
+          cost_usd?: number
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }

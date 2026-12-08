@@ -21,6 +21,7 @@ import { shortName } from '@/lib/barbershop-name'
 import { BarbershopServices, type ServiceRow, type OfferRow } from '@/components/settings/barbershop-services'
 import { choiceOf } from '@/lib/barbershop-rhythm'
 import { PushCard } from '@/components/settings/push-card'
+import { WhatsAppCard } from '@/components/settings/whatsapp-card'
 
 const clean = (s: string, max = 500) => s?.trim().slice(0, max) ?? ''
 
@@ -1043,6 +1044,8 @@ export function SettingsTabs({ business: initial, services: initServices, offers
         <div className="space-y-4">
           {/* Barbershop mode (SPEC 4.14): browser notifications on this phone, before the messaging channels. */}
           {barbershop && <PushCard />}
+          {/* SPEC 4.36: WhatsApp messages to clients (owner only, off by default). */}
+          {barbershop && <WhatsAppCard />}
           {/* Email / WhatsApp / bots and the automatic messages are not sent yet: hidden for barbershops. */}
           {!lockedBarbershop && <>
           <div className={`bg-white rounded-xl border border-gray-200 p-6 ${barbershop ? 'flex flex-col gap-6' : 'space-y-6'}`}>
