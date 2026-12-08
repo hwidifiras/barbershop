@@ -25,13 +25,14 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 6 | `feat/time-tabs` | Times as Matin / Après-midi / Soir tabs, option off by default (SPEC 4.31); public queue hint fixed | **061 before merging** |
 | 7 | `feat/auto-reminders` | Automatic WhatsApp reminders, ready but off for every shop (SPEC 4.32) | **062 before merging** |
 | 8 | `feat/close-popup` | "Ce client a terminé ?" pop-up on /moi and Aujourd'hui, off by default (SPEC 4.33) | 063 (safe if late) |
-| 9 | `feat/alerts-bell` | Header bell: red dot while this phone doesn't get notifications, tap to turn them on (SPEC 4.34). Step B; step C (event list) to come | — |
+| 9 | `feat/alerts-bell` | Header bell: red dot while this phone doesn't get notifications, tap to turn them on (SPEC 4.34). Step B | — |
+| 10 | `feat/notif-center` | Notification list in the bell, off by default; every tap checks the state at that moment (SPEC 4.35) | 064 (safe if late: off) |
 
-**`release/tonight` merges 1-9 together**: its preview is the reference of what production will be (the owner
+**`release/tonight` merges 1-10 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
 `release/tonight` again.
 
-Steps: owner runs 059, 060, 061, 062 in production (all additive; the code reads 059/061/062, so they must be live first) → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
+Steps: owner runs 059, 060, 061, 062 (and 063, 064) in production (all additive; the code reads 059/061/062, so they must be live first) → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
 Salon shows "1 heure" for him. Rollback: Vercel Instant Rollback. More fixes may join the queue before tonight.
 
 **Decisions of 2026-12-06:** clients never see how many visits are done (2 ✓ whatever the number) · the client is

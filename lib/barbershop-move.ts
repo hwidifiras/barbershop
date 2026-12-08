@@ -59,7 +59,7 @@ export async function barberMaySettle(businessId: string, employeeId: string, ne
  * Settle the requests whose time is up with each shop's automatic choice (called every 5 min by the cron).
  * A request whose new time has already passed is 'expired' (the old visit stays). The barbers are told.
  */
-export async function settleDueMoves(notify: (businessId: string, employeeId: string | null, text: { title: string; body: string; tag: string }) => Promise<void>): Promise<number> {
+export async function settleDueMoves(notify: (businessId: string, employeeId: string | null, text: { title: string; body: string; tag: string; appointmentId: string }) => Promise<void>): Promise<number> {
   const db = createServiceClient()
   const now = new Date()
   const { data: due } = await db.from('appointments')
@@ -81,6 +81,7 @@ export async function settleDueMoves(notify: (businessId: string, employeeId: st
       title: accept ? 'Déplacement accepté automatiquement' : 'Déplacement refusé automatiquement',
       body: `${client?.name?.trim() || 'Un client'} · ${when}`,
       tag: `move-${r.id}`,
+      appointmentId: r.id,
     })
   }
   return n

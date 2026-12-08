@@ -4,6 +4,13 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-08 — Notification list in the bell, off by default (SPEC 4.35)
+
+- With Réglages → Salon → **Liste des notifications (cloche)** on, the bell shows the last 7 days of phone notifications (new online bookings, move requests, automatic move answers, "Ce client a terminé ?", unusual bookings) with a number for unseen ones. **À traiter** stays on top until really handled (read live from the visit), then shows "Acceptée", "Clôturé", etc.
+- Every tap (bell or phone) goes through `/n/<id>`: checks the state at that moment, opens the action screen only if there is still something to do, otherwise the day with "Déjà traité : …". Barbers land on their own screen (fixes a tapped barber notification losing which client it was about). Seen/handled notifications are cleared from the phone's bar.
+- **Migration 064** (`shop_events`, `shop_event_reads`, `businesses.notif_center`), server only, additive. Safe either way: before 064 the phone notifications go out as before and the switch stays off.
+- Files: `lib/barbershop-events.ts`, `lib/shop-events.ts`, `app/n/[id]/route.ts`, `components/barbershop/bell-actions.ts`, `components/barbershop/alerts-bell.tsx`, `components/barbershop/done-notice.tsx`, `components/layout/header.tsx`, `app/sw.ts`, `app/api/book/route.ts`, `app/api/cron/barber-nudge/route.ts`, `lib/barbershop-move.ts`, `app/moi/page.tsx`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, settings tabs + shop card, `lib/barbershop-fr.ts`, `database.types.ts`, test `barbershop-events.spec.ts`.
+
 ## 2026-12-08 — Header bell shows whether this phone gets notifications (SPEC 4.34)
 
 - The bell at the top of the screens was only a link to Réglages → Notifications. It now shows a **red dot** while this phone can receive "Nouveau RDV" but doesn't yet, and a tap opens a small panel to turn notifications on right there (iPhone steps / "blocked" help included). "Pas sur cet appareil" hides the dot on that device. Also on the barber's /moi top bar.

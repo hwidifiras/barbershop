@@ -243,6 +243,8 @@ export function TodayView({
     const a = appts.find((x) => x.id === closeParam)
     if (!a) return
     handledClose.current = closeParam
+    // Already closed (by a barber, or earlier): nothing to ask (SPEC 4.35).
+    if (a.status !== 'pending' && a.status !== 'confirmed') return
     queueMicrotask(() => closeVisit(a, 'charge'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closeParam, appts])

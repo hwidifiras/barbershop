@@ -55,6 +55,7 @@ export type Database = {
           time_tabs: boolean
           auto_reminders: boolean
           close_popup: boolean
+          notif_center: boolean
           fixed_slots: boolean
           booking_opens_on: string | null
           booking_default_barber: string | null
@@ -111,6 +112,7 @@ export type Database = {
           time_tabs?: boolean
           auto_reminders?: boolean
           close_popup?: boolean
+          notif_center?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
@@ -167,6 +169,7 @@ export type Database = {
           time_tabs?: boolean
           auto_reminders?: boolean
           close_popup?: boolean
+          notif_center?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
@@ -642,6 +645,51 @@ export type Database = {
           created_at?: string
           last_success_at?: string | null
         }
+        Relationships: []
+      }
+      shop_events: {
+        Row: {
+          id: string
+          business_id: string
+          kind: string
+          appointment_id: string | null
+          employee_ids: string[]
+          owner_only: boolean
+          tag: string
+          title: string
+          body: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          business_id: string
+          kind: string
+          appointment_id?: string | null
+          employee_ids?: string[]
+          owner_only?: boolean
+          tag: string
+          title: string
+          body?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          business_id?: string
+          kind?: string
+          appointment_id?: string | null
+          employee_ids?: string[]
+          owner_only?: boolean
+          tag?: string
+          title?: string
+          body?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      shop_event_reads: {
+        Row: { event_id: string; user_id: string; read_at: string }
+        Insert: { event_id: string; user_id: string; read_at?: string }
+        Update: { event_id?: string; user_id?: string; read_at?: string }
         Relationships: []
       }
       transactions: {
