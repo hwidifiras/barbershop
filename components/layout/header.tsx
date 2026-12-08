@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
 import { AlertsBell } from '@/components/barbershop/alerts-bell'
 import { DoneNotice } from '@/components/barbershop/done-notice'
-import { useShellMode } from '@/components/layout/shell-mode'
+import { usePhoneLayout, useShellMode } from '@/components/layout/shell-mode'
 
 interface HeaderProps {
   title: string
@@ -19,6 +19,8 @@ export function Header({ title, actions }: HeaderProps) {
   // layout, the page's actual horizontal scroll container) wider than the
   // viewport. See settings-tabs.tsx for the same pattern.
   const barbershop = useShellMode() === 'barbershop'
+  // Barbershop on a phone: the bell lives in the black top bar (BarberShell), not here.
+  const phone = usePhoneLayout()
   const actionsRef = useRef<HTMLDivElement>(null)
   const [actionsOverflow, setActionsOverflow] = useState(false)
 
@@ -52,7 +54,7 @@ export function Header({ title, actions }: HeaderProps) {
           )}
         </div>
       )}
-      {barbershop ? <AlertsBell /> : (
+      {barbershop ? (phone === false && <AlertsBell />) : (
         // Legacy screens: a full page load, so the tab also changes when already on Settings.
         <a href="/settings?tab=notifications" aria-label="Notifications" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
           <Bell className="w-4 h-4" />

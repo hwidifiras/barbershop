@@ -6,6 +6,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { AlertsBell } from '@/components/barbershop/alerts-bell'
+import { usePhoneLayout } from '@/components/layout/shell-mode'
 import { usePathname, useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { Wallet, CalendarDays, Check, Copy, LogOut, Menu, Package, Settings, Sun, Users, X, type LucideIcon } from 'lucide-react'
@@ -86,13 +88,16 @@ export function BarberShell({ businessName, logoUrl, slug, inventoryOn, accent }
   )
 
   const style = { '--accent': accent } as React.CSSProperties
+  const phone = usePhoneLayout()
 
   return (
     <div style={style} className="contents">
       {/* Phone: slim top bar */}
       <div className="md:hidden fixed top-0 inset-x-0 z-30 h-14 bg-[#0e0e0f] border-b border-white/10 flex items-center gap-3 px-4 pt-[env(safe-area-inset-top)] box-content">
         {logo}
-        <div className="text-[15px] font-semibold text-white truncate">{businessName}</div>
+        <div className="flex-1 min-w-0 text-[15px] font-semibold text-white truncate">{businessName}</div>
+        {/* SPEC 4.34/4.35: the bell, in the bar everyone looks at (mounted here on phones only). */}
+        {phone === true && <AlertsBell dark />}
       </div>
 
       {/* Desktop: sidebar */}

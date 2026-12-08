@@ -173,7 +173,7 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
         <Bell className={dark ? 'w-5 h-5' : 'w-4 h-4'} />
         {badge ? (
           <span data-testid="bell-badge" aria-hidden
-            className={`absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-[18px] text-center ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`}>{badge}</span>
+            className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-4 text-center ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`}>{badge}</span>
         ) : phoneDot && (
           <span data-testid="bell-dot" className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`} aria-hidden />
         )}
