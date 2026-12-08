@@ -1,0 +1,127 @@
+// Notification list in the header bell (docs/barbershop-mode/SPEC.md 4.35). Pure rules only, shared by the
+// list (what to show), the /n/<id> link (where a tap goes) and the tests (tests/unit/barbershop-events.spec.ts).
+//
+// The state of an event ("à traiter" or done, and how) is never stored: it is read from the appointment at
+// the moment the list opens or the link is tapped, so a tap can never act on something already handled.
+
+import { localYmd } from '@/lib/barbershop-today'
+
+export const EVENT_KINDS = ['new_booking', 'move_request', 'move_auto', 'close_nudge', 'flood'] as const
+export type EventKind = (typeof EVENT_KINDS)[number]
+
+/** List window and size. */
+export const EVENT_DAYS = 7
+export const EVENT_LIMIT = 30
+/** "Ce client a terminé ?" stops being "à traiter" 12 h after the visit's planned end (same as the pop-up). */
+export const CLOSE_TODO_MAX_MIN = 12 * 60
+
+export interface EventRow {
+  id: string
+  kind: EventKind
+  appointment_id: string | null
+  employee_ids: string[]
+  owner_only: boolean
+  created_at: string
+}
+
+/** The appointment as it is right now (null = deleted). */
+export interface EventAppt {
+  id: string
+  status: string
+  starts_at: string
+  ends_at: string
+  move_state: string | null
+  move_of: string | null
+}
+
+export type Person = { role: 'owner' } | { role: 'barber'; employeeId: string; manageBookings: boolean }
+
+/** Owner: everything. Barber: events meant for him, or for every phone of the shop; never owner-only ones. */
+export function canSee(e: Pick<EventRow, 'employee_ids' | 'owner_only'>, who: Person): boolean {
+  if (who.role === 'owner') return true
+  if (e.owner_only) return false
+  return e.employee_ids.length === 0 || e.employee_ids.includes(who.employeeId)
+}
+
+/** Codes of what already happened; the screens turn them into words (fr.events.done). */
+export type DoneCode =
+  | 'move_accepted' | 'move_refused' | 'move_auto_accepted' | 'move_auto_refused' | 'move_expired' | 'move_gone'
+  | 'closed' | 'cancelled' | 'no_show' | 'gone' | 'still_open'
+
+export type EventStatus =
+  | { state: 'todo' }
+  | { state: 'done'; code: DoneCode }
+  | { state: 'info' }
+
+const OPEN = new Set(['pending', 'confirmed'])
+const DONE = new Set(['completed', 'paid'])
+
+export function eventStatus(kind: EventKind, appt: EventAppt | null, nowMs: number): EventStatus {
+  switch (kind) {
+    case 'move_request': {
+      if (!appt) return { state: 'done', code: 'move_gone' }
+      switch (appt.move_state) {
+        case 'requested': return appt.status === 'pending' ? { state: 'todo' } : { state: 'done', code: 'move_gone' }
+        case 'accepted': return { state: 'done', code: 'move_accepted' }
+        case 'refused': return { state: 'done', code: 'move_refused' }
+        case 'auto_accepted': return { state: 'done', code: 'move_auto_accepted' }
+        case 'auto_refused': return { state: 'done', code: 'move_auto_refused' }
+        case 'expired': return { state: 'done', code: 'move_expired' }
+        default: return { state: 'done', code: 'move_gone' }
+      }
+    }
+    case 'close_nudge': {
+      if (!appt) return { state: 'done', code: 'gone' }
+      if (DONE.has(appt.status)) return { state: 'done', code: 'closed' }
+      if (appt.status === 'cancelled') return { state: 'done', code: 'cancelled' }
+      if (appt.status === 'no_show') return { state: 'done', code: 'no_show' }
+      if (OPEN.has(appt.status)) {
+        return Date.parse(appt.ends_at) >= nowMs - CLOSE_TODO_MAX_MIN * 60_000 ? { state: 'todo' } : { state: 'done', code: 'still_open' }
+      }
+      return { state: 'done', code: 'closed' }
+    }
+    case 'new_booking': {
+      if (!appt) return { state: 'done', code: 'gone' }
+      if (appt.status === 'cancelled') return { state: 'done', code: 'cancelled' }
+      if (appt.status === 'no_show') return { state: 'done', code: 'no_show' }
+      return { state: 'info' }
+    }
+    default:
+      return { state: 'info' }
+  }
+}
+
+/**
+ * Where a tap goes, for this person, given the state right now. An action screen is only opened while there is
+ * still something to do; otherwise the day of the visit opens with a short "déjà traité" note (`done=`).
+ */
+export function eventTarget(kind: EventKind, status: EventStatus, appt: EventAppt | null, who: Person, timezone: string, now: Date): string {
+  const day = localYmd(appt ? new Date(appt.starts_at) : now, timezone)
+  const done = status.state === 'done' ? `&done=${status.code}` : ''
+  if (who.role === 'owner') {
+    if (kind === 'move_request' && status.state === 'todo') return '/dashboard#deplacements'
+    if (kind === 'close_nudge' && status.state === 'todo' && appt) return `/dashboard?close=${appt.id}`
+    if (kind === 'flood') return '/booking'
+    return `/booking?d=${day}${done}`
+  }
+  // Barber: his own screen. Move requests are shown there only with the "gérer les rendez-vous" right.
+  if (kind === 'move_request' && status.state === 'todo') return who.manageBookings ? '/moi#deplacements' : `/moi?d=${day}&done=move_waiting_owner`
+  if (kind === 'close_nudge' && status.state === 'todo' && appt) return `/moi?d=${day}&close=${appt.id}`
+  return `/moi?d=${day}${done}`
+}
+
+/** Shown on the page the tap opened. */
+export const NOTICE_CODES = [
+  'move_accepted', 'move_refused', 'move_auto_accepted', 'move_auto_refused', 'move_expired', 'move_gone',
+  'closed', 'cancelled', 'no_show', 'gone', 'still_open', 'move_waiting_owner',
+] as const
+export type NoticeCode = (typeof NOTICE_CODES)[number]
+export function isNoticeCode(v: string | null | undefined): v is NoticeCode {
+  return !!v && (NOTICE_CODES as readonly string[]).includes(v)
+}
+
+/** Bell number: unseen events, "9+" past nine. */
+export function badgeText(unread: number): string | null {
+  if (unread <= 0) return null
+  return unread > 9 ? '9+' : String(unread)
+}

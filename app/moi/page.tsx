@@ -16,12 +16,12 @@ import { Blocked } from './blocked'
 
 export const dynamic = 'force-dynamic'
 
-export default async function MoiPage(props: { searchParams: Promise<{ d?: string }> }) {
+export default async function MoiPage(props: { searchParams: Promise<{ d?: string; close?: string }> }) {
   const actor = await getBarberActor()
   if (actor === 'none') redirect('/dashboard')
   if (actor === 'blocked') return <Blocked />
 
-  const { d } = await props.searchParams
+  const { d, close } = await props.searchParams
   const db = createServiceClient()
   const { business, employeeId, rights } = actor
   const tz = business.timezone
@@ -79,6 +79,7 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
     )}
     <BarberHome
       closePopup={await closePopupOn(db, business.id)}
+      openClose={close && /^[0-9a-f-]{36}$/i.test(close) ? close : null}
       business={{ name: business.name, currency: business.currency, timezone: tz }}
       barberName={actor.name} rights={rights} accent={accentFor(business.brand_color)}
       ymd={ymd} today={today} prev={addDaysYmd(ymd, -1)} next={addDaysYmd(ymd, 1)}

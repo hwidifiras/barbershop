@@ -6,7 +6,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isBarbershopMode } from '@/lib/vertical'
-import { sendPushToBusiness, pushConfigured } from '@/lib/push'
+import { pushConfigured } from '@/lib/push'
+import { notifyShop } from '@/lib/shop-events'
 import { settleDueMoves } from '@/lib/barbershop-move'
 import { NUDGE_GAP_MIN, NUDGE_MAX_AGE_MIN, NEXT_CLIENT_WITHIN_MIN, nudgePayload, pickNudge, type NudgeAppt } from '@/lib/barbershop-nudge'
 
@@ -23,9 +24,8 @@ async function run(req: NextRequest) {
   }
   // SPEC 4.26: move requests without an answer get the shop's automatic choice (runs even without push).
   const moves = await settleDueMoves(async (businessId, employeeId, t) => {
-    if (!pushConfigured()) return
-    const url = '/booking'
-    await sendPushToBusiness(businessId, { title: t.title, body: t.body, tag: t.tag, url }, { employeeId })
+    // Written to the list even without phone notifications set up (SPEC 4.35).
+    await notifyShop(businessId, { title: t.title, body: t.body, tag: t.tag, url: '/booking' }, { kind: 'move_auto', appointmentId: t.appointmentId, employeeIds: [employeeId] })
   }).catch((e) => { console.error('[nudge] settle moves:', e instanceof Error ? e.message : e); return 0 })
   if (moves) console.log('[nudge] moves settled:', moves)
 
@@ -73,7 +73,7 @@ async function run(req: NextRequest) {
     // Claim first: the unique index makes a double run (two cron calls at once) send only one.
     const { error: claimErr } = await db.from('notification_log').insert({ business_id: shop.id, ref_id: pick.appt.id, type: TYPE, channel: 'push' })
     if (claimErr) continue
-    const res = await sendPushToBusiness(shop.id, nudgePayload(pick.appt, pick.next, shop.timezone ?? 'UTC', now), { employeeId: pick.appt.employee_id })
+    const res = await notifyShop(shop.id, nudgePayload(pick.appt, pick.next, shop.timezone ?? 'UTC', now), { kind: 'close_nudge', appointmentId: pick.appt.id, employeeIds: [pick.appt.employee_id] })
     sent += res.sent
   }
   return NextResponse.json({ shops: businessIds.length, sent })

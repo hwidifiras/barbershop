@@ -65,15 +65,20 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data?.text() }
   }
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'Nouveau RDV', {
+  event.waitUntil((async () => {
+    await self.registration.showNotification(data.title || 'Nouveau RDV', {
       body: data.body ?? '',
       tag: data.tag,
       icon: '/android-chrome-192x192.png',
       badge: '/favicon-48x48.png',
       data: { url: data.url || '/dashboard' },
-    }),
-  )
+    })
+    // SPEC 4.35: an open app refreshes its bell list right away.
+    try {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const w of windows) w.postMessage({ type: 'bb-push', tag: data.tag ?? null })
+    } catch { /* the notification is already shown; the list refreshes within a minute anyway */ }
+  })())
 })
 
 // Tap: reuse an open window of the app (and move it to the right page), else open one.

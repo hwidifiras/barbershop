@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse, after } from 'next/server'
-import { sendPushToBusiness } from '@/lib/push'
+import { notifyShop } from '@/lib/shop-events'
 import { floodAlertPayload, moveRequestPayload, newBookingPayload } from '@/lib/barbershop-push'
 import { floodAlertRef, floodCheck, type FloodCounts } from '@/lib/barbershop-flood'
 import { checkBookingWindow } from '@/lib/barbershop-booking-window'
@@ -67,7 +67,7 @@ async function floodCounts(db: ReturnType<typeof createServiceClient>, businessI
 async function alertFlood(db: ReturnType<typeof createServiceClient>, businessId: string): Promise<void> {
   const { error } = await db.from('notification_log').insert({ business_id: businessId, ref_id: floodAlertRef(businessId, new Date()), type: 'flood_alert', channel: 'push' })
   if (error) return
-  await sendPushToBusiness(businessId, floodAlertPayload(), { ownerOnly: true })
+  await notifyShop(businessId, floodAlertPayload(), { kind: 'flood', ownerOnly: true })
 }
 
 const BookingSchema = z.object({
@@ -506,20 +506,21 @@ export async function POST(req: NextRequest) {
       if (move) {
         // SPEC 4.26: the barbers of both visits (and the owner) are asked to accept or refuse.
         const payload = moveRequestPayload({ newAppointmentId: appt.id, clientName: name, oldStart: move.oldStart, newStart: startsAt, timezone })
-        await sendPushToBusiness(businessId, payload, { employeeId: booked?.employee_id ?? null })
-        if (move.oldEmployeeId && move.oldEmployeeId !== booked?.employee_id) {
-          await sendPushToBusiness(businessId, payload, { employeeId: move.oldEmployeeId })
-        }
+        // No barber on the new visit = every phone of the shop, as before.
+        await notifyShop(businessId, payload, {
+          kind: 'move_request', appointmentId: appt.id,
+          employeeIds: booked?.employee_id ? [booked.employee_id, move.oldEmployeeId] : [],
+        })
         return
       }
-      await sendPushToBusiness(businessId, newBookingPayload({
+      await notifyShop(businessId, newBookingPayload({
         appointmentId: appt.id,
         clientName: name,
         summary: resolved?.ok ? resolved.summary : null,
         startsAt,
         timezone,
         barberName: barber,
-      }), { employeeId: booked?.employee_id ?? null })
+      }), { kind: 'new_booking', appointmentId: appt.id, employeeIds: [booked?.employee_id] })
     })
   }
 

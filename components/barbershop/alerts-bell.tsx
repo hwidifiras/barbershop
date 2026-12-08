@@ -1,28 +1,92 @@
 'use client'
 
-// Header bell in barbershop mode (docs/barbershop-mode/SPEC.md 4.34). It used to be a plain link to
-// Réglages → Notifications. Now it shows whether this phone receives the shop's notifications: a red dot
-// while it could but does not, and a tap opens a small panel to turn them on right here.
+// Header bell in barbershop mode.
+// SPEC 4.34: shows whether this phone receives the shop's notifications (red dot while it could but does not)
+// and turns them on from a small panel.
+// SPEC 4.35 (shop switch "Liste des notifications", off by default): the same panel lists the last 7 days of
+// notifications, "À traiter" first until really handled, with a number for the ones this person has not seen.
 
-import { useEffect, useRef, useState } from 'react'
-import { Bell, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bell, ChevronRight, X } from 'lucide-react'
 import { fr } from '@/lib/barbershop-fr'
 import { alertsNeedAttention } from '@/lib/barbershop-push'
+import { badgeText } from '@/lib/barbershop-events'
 import { PushCard, usePushState } from '@/components/settings/push-card'
+import { loadBell, markBellRead, type BellData, type BellItem } from './bell-actions'
 
 const B = fr.push.bell
+const E = fr.push.events
 const NOT_HERE_KEY = 'bb_alerts_not_here'
+const REFRESH_MS = 60_000
 
 function readNotHere(): boolean {
   try { return localStorage.getItem(NOT_HERE_KEY) === '1' } catch { return false }
 }
 
+/** Removes the phone's own notifications (in the notification bar) for events already seen or handled here. */
+async function closePhoneNotifications(tags: Set<string>) {
+  if (tags.size === 0 || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/')
+    if (!reg) return
+    for (const n of await reg.getNotifications()) if (n.tag && tags.has(n.tag)) n.close()
+  } catch { /* not supported here: nothing to clean */ }
+}
+
+function ago(iso: string, nowMs: number): string {
+  const min = Math.max(0, Math.round((nowMs - Date.parse(iso)) / 60_000))
+  if (min < 1) return E.ago.now
+  if (min < 60) return E.ago.min.replace('{n}', String(min))
+  const h = Math.floor(min / 60)
+  if (h < 24) return E.ago.hour.replace('{n}', String(h))
+  return E.ago.day.replace('{n}', String(Math.floor(h / 24)))
+}
+
+/** The list, kept fresh: every minute while the screen is shown, when the app comes back, and when a push arrives. */
+function useBell() {
+  const [data, setData] = useState<BellData | null>(null)
+  // When the list was read: "il y a 5 min" is counted from it (no clock read during render).
+  const [loadedAt, setLoadedAt] = useState(0)
+  const refresh = useCallback(async (): Promise<BellData | null> => {
+    try {
+      const d = await loadBell()
+      setData(d)
+      setLoadedAt(Date.now())
+      // Handled elsewhere (another phone, the owner, the automatic choice) or already seen: clear it from the bar.
+      if (d.enabled) void closePhoneNotifications(new Set(d.items.filter((i) => i.state === 'done' || !i.unread).map((i) => i.tag)))
+      return d
+    } catch { return null /* offline: keep what is shown */ }
+  }, [])
+
+  useEffect(() => {
+    // First read after mount (async: the state is set once the server answered).
+    const first = setTimeout(() => void refresh(), 0)
+    const tick = setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, REFRESH_MS)
+    function onVisible() { if (document.visibilityState === 'visible') void refresh() }
+    function onMessage(e: MessageEvent) { if ((e.data as { type?: string } | null)?.type === 'bb-push') void refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => {
+      clearTimeout(first)
+      clearInterval(tick)
+      document.removeEventListener('visibilitychange', onVisible)
+      navigator.serviceWorker?.removeEventListener('message', onMessage)
+    }
+  }, [refresh])
+
+  return { data, setData, refresh, loadedAt }
+}
+
 /** `dark`: on the black top bar of the barber's own screen (/moi). */
 export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   const { state } = usePushState()
+  const { data, setData, refresh, loadedAt } = useBell()
   const [open, setOpen] = useState(false)
   // Read once on the client. Safe for hydration: no dot and no panel while the state is still 'loading'.
   const [notHere, setNotHere] = useState(() => typeof window !== 'undefined' && readNotHere())
+  const [showPhone, setShowPhone] = useState(false)
+  // Unseen when the panel was opened: they keep their dot while it stays open, so the person sees what was new.
+  const [newIds, setNewIds] = useState<Set<string>>(new Set())
   const panelRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
@@ -36,22 +100,77 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
     return () => document.removeEventListener('keydown', onKey)
   }, [open])
 
+  const list = data?.enabled ? data : null
+
+  async function openPanel() {
+    setOpen(true)
+    setShowPhone(false)
+    setNewIds(new Set())
+    if (!list) return
+    // Freshest list first, then opening the panel = seen (the dots stay while it is open).
+    const d = await refresh()
+    if (!d?.enabled) return
+    const unread = d.items.filter((i) => i.unread)
+    if (unread.length === 0) return
+    setNewIds(new Set(unread.map((i) => i.id)))
+    setData({ ...d, unread: 0, items: d.items.map((i) => ({ ...i, unread: false })) })
+    void markBellRead(unread.map((i) => i.id))
+    void closePhoneNotifications(new Set(unread.map((i) => i.tag)))
+  }
+
   function setHidden(v: boolean) {
     try { if (v) localStorage.setItem(NOT_HERE_KEY, '1'); else localStorage.removeItem(NOT_HERE_KEY) } catch { /* ignore */ }
     setNotHere(v)
   }
 
-  const dot = alertsNeedAttention(state, notHere)
+  function go(item: BellItem) {
+    void closePhoneNotifications(new Set([item.tag]))
+    // A full page load on purpose: /n/<id> is a server route that checks the state right now and redirects.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/n/${item.id}`)
+  }
+
+  const phoneDot = alertsNeedAttention(state, notHere)
+  const badge = list ? badgeText(list.unread) : null
   // "Pas sur cet appareil" only makes sense while notifications are off but possible here.
   const canHide = state === 'ready' || state === 'ios-install' || state === 'denied'
+  const label = badge ? `${B.label}, ${badge} ${E.unreadLabel}${list && list.unread > 1 ? 's' : ''}` : phoneDot ? B.labelOff : B.label
+
+  const todo = list?.items.filter((i) => i.state === 'todo') ?? []
+  const rest = list?.items.filter((i) => i.state !== 'todo') ?? []
+  const now = loadedAt
+
+  const row = (i: BellItem) => (
+    <li key={i.id}>
+      <button type="button" onClick={() => go(i)} data-testid="bell-item"
+        className={`w-full text-left flex items-start gap-2 rounded-lg px-2 py-2 min-h-[48px] hover:bg-gray-50 ${i.state === 'done' ? 'opacity-70' : ''}`}>
+        <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${newIds.has(i.id) ? 'bg-blue-600' : 'bg-transparent'}`} aria-hidden />
+        <span className="flex-1 min-w-0">
+          <span className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-gray-900 truncate">{i.title}</span>
+            {i.state === 'todo' && <span className="shrink-0 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-900 px-2 py-0.5">{E.todoChip}</span>}
+            {i.state === 'done' && i.done && <span className="shrink-0 text-[11px] font-medium rounded-full bg-gray-100 text-gray-700 px-2 py-0.5">{E.done[i.done]}</span>}
+          </span>
+          <span className="block text-xs text-gray-600 whitespace-pre-line line-clamp-2">{i.body}</span>
+          <span className="block text-[11px] text-gray-400 mt-0.5">{ago(i.createdAt, now)}</span>
+        </span>
+        <ChevronRight className="w-4 h-4 mt-1 text-gray-300 shrink-0" aria-hidden />
+      </button>
+    </li>
+  )
 
   return (
     <div className="relative shrink-0">
-      <button ref={buttonRef} type="button" onClick={() => setOpen((o) => !o)}
-        aria-label={dot ? B.labelOff : B.label} aria-expanded={open} aria-haspopup="dialog"
+      <button ref={buttonRef} type="button" onClick={() => (open ? setOpen(false) : void openPanel())}
+        aria-label={label} aria-expanded={open} aria-haspopup="dialog"
         className={dark ? 'relative p-2 rounded-lg text-white/70' : 'relative p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors'}>
         <Bell className={dark ? 'w-5 h-5' : 'w-4 h-4'} />
-        {dot && <span data-testid="bell-dot" className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`} aria-hidden />}
+        {badge ? (
+          <span data-testid="bell-badge" aria-hidden
+            className={`absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-[18px] text-center ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`}>{badge}</span>
+        ) : phoneDot && (
+          <span data-testid="bell-dot" className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`} aria-hidden />
+        )}
       </button>
 
       {open && (
@@ -59,15 +178,30 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
           {/* Tap outside closes. */}
           <button type="button" aria-hidden tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
           <div ref={panelRef} role="dialog" aria-label={B.panelTitle} tabIndex={-1}
-            className="absolute right-0 top-full mt-2 z-50 text-left text-gray-900 w-[min(92vw,360px)] max-h-[75dvh] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl p-4 space-y-3 outline-none">
+            className="absolute right-0 top-full mt-2 z-50 text-left text-gray-900 w-[min(92vw,380px)] max-h-[75dvh] overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl p-4 space-y-3 outline-none">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-gray-900">{B.panelTitle}</h2>
               <button type="button" onClick={() => setOpen(false)} aria-label={B.close} className="p-1.5 -m-1.5 rounded-lg text-gray-500 hover:bg-gray-100">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <PushCard bare />
-            {canHide && (notHere ? (
+
+            {/* This phone: the full card while it needs attention (or without the list), else one quiet line. */}
+            {!list || phoneDot || showPhone ? (
+              <div className={list ? 'rounded-lg border border-gray-200 p-3' : ''}>
+                <PushCard bare />
+                {list && showPhone && !phoneDot && (
+                  <button type="button" onClick={() => setShowPhone(false)} className="mt-2 text-xs underline text-gray-600">{E.hide}</button>
+                )}
+              </div>
+            ) : state === 'on' ? (
+              <p className="text-xs text-gray-500">
+                {E.thisPhone} : <span className="text-green-700 font-medium">{E.phoneOn} ✓</span>{' '}
+                <button type="button" onClick={() => setShowPhone(true)} className="underline text-gray-700">{E.manage}</button>
+              </p>
+            ) : null}
+
+            {canHide && (!list || phoneDot || notHere) && (notHere ? (
               <p className="text-xs text-gray-500">
                 {B.notHereOn}{' '}
                 <button type="button" onClick={() => setHidden(false)} className="underline font-medium text-gray-700">{B.notHereUndo}</button>
@@ -78,6 +212,24 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
                 <span className="block">{B.notHereHint}</span>
               </div>
             ))}
+
+            {list && (
+              <div className="space-y-3">
+                {todo.length > 0 && (
+                  <section aria-label={E.todo}>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-800 mb-1">{E.todo} ({todo.length})</h3>
+                    <ul className="space-y-0.5">{todo.map(row)}</ul>
+                  </section>
+                )}
+                {rest.length > 0 && (
+                  <section aria-label={E.recent}>
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">{E.recent}</h3>
+                    <ul className="space-y-0.5">{rest.map(row)}</ul>
+                  </section>
+                )}
+                {list.items.length === 0 && <p className="text-sm text-gray-500">{E.empty}</p>}
+              </div>
+            )}
           </div>
         </>
       )}

@@ -733,3 +733,40 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   and whenever the app comes back to the screen (someone may have changed the phone's notification settings).
   The Today banner now also disappears the moment notifications are turned on from the bell.
 - No switch, no migration: it replaces a confusing link and adds no message to anyone.
+
+### 4.35 Notification list in the header bell (option, off by default)
+
+- Owner's request 2026-12-08 (step C after 4.34). **Off by default** (owner's decision): Réglages → Salon →
+  **Liste des notifications (cloche)** (`businesses.notif_center`, migration 064). Off = the bell stays the 4.34
+  bell and phone notifications open exactly the old pages.
+- **What is listed:** only what the phone already receives, written at the moment it is sent (`notifyShop`,
+  `lib/shop-events.ts`, table `shop_events`, same title and text): Nouveau RDV en ligne · Demande de déplacement ·
+  Déplacement accepté/refusé automatiquement · Ce client a terminé ? · Réservations inhabituelles (owner only).
+  Not the test notification. Written even when the switch is off or the phone has no notifications, so turning
+  it on shows the last 7 days. Last 7 days, 30 at most.
+- **Who sees what:** the owner sees every event; a barber sees the ones sent to his phone (his clients, plus
+  events for the whole shop), never owner-only ones. Each person has their own "seen" (`shop_event_reads`).
+- **Number on the bell** = events this person has not seen. Opening the panel = seen (they keep a blue dot
+  while the panel stays open). Tapping the phone notification also marks it seen.
+- **"À traiter"** at the top: a move request still waiting, a visit still open after "Ce client a terminé ?"
+  (up to 12 h after its end). The state is **never stored**: it is read from the appointment each time the list
+  opens (and every minute, when the app comes back, and the instant a notification arrives while it is open).
+  Once handled, by anyone or by the automatic choice, the item moves down to "Récentes" with a grey label:
+  Acceptée · Refusée · Acceptée/Refusée automatiquement · Expirée · Clôturé · Annulé · Absent · Supprimé.
+  Items are never removed by handling; they leave after 7 days.
+- **A tap (bell or phone) always goes through `/n/<id>`**, a server link that checks, at that moment, who is
+  signed in, that the event is theirs, and the appointment's current state (rules `lib/barbershop-events.ts`):
+  - still to do → the action screen: owner Aujourd'hui move card / "à quelle heure a-t-il fini ?"; barber
+    `/moi` move card (with the "gérer les rendez-vous" right; without it, his day + "Le salon va accepter ou
+    refuser") / closing question on `/moi?close=`;
+  - already handled → the day of the visit (owner Agenda, barber `/moi`) with a note "Déjà traité : …" shown
+    once (`components/barbershop/done-notice.tsx`, `?done=` removed from the address right away);
+  - information → the day of the visit; deleted visit → today, "Ce rendez-vous n'existe plus";
+  - signed out → login; another shop's or someone else's event → their home screen. Never an error page.
+  - Also guarded on arrival: Aujourd'hui and `/moi` open the closing question only if the visit is still open.
+- **Phone notification bar:** when the list sees an event already seen or handled, it removes that event's
+  notification from this phone's bar (same tag). A handled move also replaces its notification on the phones
+  (same tag as the request). Pushes cannot be withdrawn from a phone that stays closed: the `/n/` check above is
+  what makes a late tap safe.
+- Not done (later, owner 2026-12-08): actions history and a monthly report to download. The events kept in
+  `shop_events` are the base for it.
