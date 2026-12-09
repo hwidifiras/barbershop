@@ -100,6 +100,8 @@ export const fr = {
     onlineOffTitle: 'Réservation en ligne indisponible',
     onlineOffBody: 'Ce salon prend les clients sans rendez-vous. Passez directement au salon ou appelez.',
     poweredBy: 'Propulsé par',
+    makerAsk: 'Vous êtes barbier ? Le même outil pour votre salon',
+    makerWhatsApp: 'WhatsApp {phone}',
     // existing appointment (hint while typing the number + "do you already have an appointment?")
     haveApptHint: 'Vous avez déjà un rendez-vous cette semaine',
     haveApptHintTap: 'Touchez pour le voir',
