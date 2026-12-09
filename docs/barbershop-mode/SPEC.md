@@ -836,8 +836,11 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   it on shows the last 7 days. Last 7 days, 30 at most.
 - **Who sees what:** the owner sees every event; a barber sees the ones sent to his phone (his clients, plus
   events for the whole shop), never owner-only ones. Each person has their own "seen" (`shop_event_reads`).
-- **Number on the bell** = events this person has not seen. Opening the panel = seen (they keep a blue dot
-  while the panel stays open). Tapping the phone notification also marks it seen.
+- **Number on the bell** = events this person has not seen **plus** items still "À traiter", counted once
+  (`bellBadge`). **Red** while something is new; **orange** once everything is seen but something is still waiting,
+  so the bell stays marked until the move is answered or the visit closed (owner's decision 2026-12-09). Opening
+  the panel = seen (they keep a blue dot while the panel stays open). Tapping the phone notification also marks it
+  seen.
 - **"À traiter"** at the top: a move request still waiting, a visit still open after "Ce client a terminé ?"
   (up to 12 h after its end). The state is **never stored**: it is read from the appointment each time the list
   opens (and every minute, when the app comes back, and the instant a notification arrives while it is open).

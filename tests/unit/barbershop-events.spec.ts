@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { badgeText, canSee, eventStatus, eventTarget, isNoticeCode, sortBellItems, withMoves, type EventAppt, type Person } from '@/lib/barbershop-events'
+import { badgeText, bellBadge, canSee, eventStatus, eventTarget, isNoticeCode, sortBellItems, withMoves, type EventAppt, type Person } from '@/lib/barbershop-events'
 
 const TZ = 'Africa/Tunis' // UTC+1
 const now = new Date('2026-12-08T14:00:00Z') // 15:00 in Tunis
@@ -149,5 +149,21 @@ describe('sortBellItems (bell order)', () => {
     ])
     expect(todo.map((i) => i.id)).toEqual(['close', 'moveOld', 'moveNew'])
     expect(rest.map((i) => i.id)).toEqual(['new1', 'done1', 'old'])
+  })
+})
+
+describe('bellBadge (number on the bell)', () => {
+  it('nothing new and nothing waiting: no number', () => {
+    expect(bellBadge([{ unread: false, state: 'done' }, { unread: false, state: 'info' }])).toBeNull()
+  })
+  it('something new: red, counts new + waiting once', () => {
+    expect(bellBadge([{ unread: true, state: 'todo' }, { unread: true, state: 'info' }, { unread: false, state: 'todo' }]))
+      .toEqual({ text: '3', count: 3, tone: 'new' })
+  })
+  it('all seen but a move still waiting: orange, stays until handled', () => {
+    expect(bellBadge([{ unread: false, state: 'todo' }, { unread: false, state: 'done' }])).toEqual({ text: '1', count: 1, tone: 'todo' })
+  })
+  it('caps at 9+', () => {
+    expect(bellBadge(Array.from({ length: 12 }, () => ({ unread: false, state: 'todo' })))?.text).toBe('9+')
   })
 })

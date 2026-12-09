@@ -8,6 +8,7 @@ phase, how it was verified, and confirmation that non-barbershop types are unaff
 
 - Owner's decision: the bell list is on for everyone, even people who did not turn on phone notifications. The "Liste des notifications (cloche)" switch is gone from Réglages → Salon; phone-notification taps always go through `/n/<id>`. The **Activer** button in Réglages → Notifications is unchanged.
 - Still safe before migration 064: the list only appears once the `shop_events` table exists.
+- The bell number also counts what is still **À traiter**: red while something is new, **orange** once all is seen but a move or a closing is still waiting; it goes away only when handled (`bellBadge`, `lib/barbershop-events.ts`, `components/barbershop/alerts-bell.tsx`, tests).
 - Files: `lib/shop-events.ts`, `components/settings/barbershop-shop-card.tsx`, `lib/barbershop-fr.ts`, SPEC 4.35, HANDOFF.
 
 ## 2026-12-09 — WhatsApp messages to clients, off by default (SPEC 4.36)

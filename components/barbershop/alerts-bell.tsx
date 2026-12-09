@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { Bell, ChevronRight, X } from 'lucide-react'
 import { fr } from '@/lib/barbershop-fr'
 import { alertsNeedAttention } from '@/lib/barbershop-push'
-import { badgeText, sortBellItems } from '@/lib/barbershop-events'
+import { bellBadge, sortBellItems } from '@/lib/barbershop-events'
 import { PushCard, usePushState } from '@/components/settings/push-card'
 import { loadBell, markBellRead, type BellData, type BellItem } from './bell-actions'
 
@@ -145,10 +145,13 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
   }
 
   const phoneDot = alertsNeedAttention(state, notHere)
-  const badge = list ? badgeText(list.unread) : null
+  const mark = list ? bellBadge(list.items) : null
+  const badge = mark?.text ?? null
   // "Pas sur cet appareil" only makes sense while notifications are off but possible here.
   const canHide = state === 'ready' || state === 'ios-install' || state === 'denied'
-  const label = badge ? `${B.label}, ${badge} ${E.unreadLabel}${list && list.unread > 1 ? 's' : ''}` : phoneDot ? B.labelOff : B.label
+  const label = mark
+    ? (mark.tone === 'new' ? `${B.label}, ${badge} ${E.unreadLabel}${mark.count > 1 ? 's' : ''}` : `${B.label}, ${badge} ${E.todoChip.toLowerCase()}`)
+    : phoneDot ? B.labelOff : B.label
 
   const { todo, rest } = sortBellItems(list?.items ?? [])
   const now = loadedAt
@@ -179,8 +182,8 @@ export function AlertsBell({ dark = false }: { dark?: boolean } = {}) {
         className={dark ? 'relative p-2 rounded-lg text-white/70' : 'relative p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors'}>
         <Bell className={dark ? 'w-5 h-5' : 'w-4 h-4'} />
         {badge ? (
-          <span data-testid="bell-badge" aria-hidden
-            className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-bold leading-4 text-center ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`}>{badge}</span>
+          <span data-testid="bell-badge" data-tone={mark?.tone} aria-hidden
+            className={`absolute -top-1 -right-1.5 min-w-[16px] h-4 px-1 rounded-full ${mark?.tone === 'todo' ? 'bg-amber-500' : 'bg-red-600'} text-white text-[10px] font-bold leading-4 text-center ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`}>{badge}</span>
         ) : phoneDot && (
           <span data-testid="bell-dot" className={`absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ${dark ? 'ring-[#0e0e0f]' : 'ring-white'}`} aria-hidden />
         )}

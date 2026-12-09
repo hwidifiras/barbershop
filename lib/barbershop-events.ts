@@ -140,6 +140,16 @@ export function badgeText(unread: number): string | null {
   return unread > 9 ? '9+' : String(unread)
 }
 
+/** Number on the bell (owner's decision 2026-12-09): everything not seen yet plus everything still "à traiter",
+ *  counted once. Red while something is new; orange once all is seen but something is still waiting, so the bell
+ *  stays marked until the move is answered or the visit closed. */
+export function bellBadge(items: { unread: boolean; state: string }[]): { text: string; tone: 'new' | 'todo'; count: number } | null {
+  const count = items.filter((i) => i.unread || i.state === 'todo').length
+  const text = badgeText(count)
+  if (!text) return null
+  return { text, count, tone: items.some((i) => i.unread) ? 'new' : 'todo' }
+}
+
 /** Most urgent first among things still to do: a client waiting to be closed, then move requests. */
 const TODO_RANK: Partial<Record<EventKind, number>> = { close_nudge: 0, move_request: 1 }
 
