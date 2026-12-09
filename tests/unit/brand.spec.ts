@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { CONTACT_WHATSAPP, makerWhatsAppLink } from '@/lib/brand'
+import { SALES_WHATSAPP, makerWhatsAppLink } from '@/lib/brand'
 
 describe('makerWhatsAppLink (booking page footer)', () => {
+  it('uses the sales number 58 874 825', () => {
+    expect(SALES_WHATSAPP).toBe('https://wa.me/21658874825')
+  })
+
   it('opens our WhatsApp with a message naming the shop', () => {
     const url = makerWhatsAppLink('Nouri milano')
-    expect(url.startsWith(`${CONTACT_WHATSAPP}?text=`)).toBe(true)
+    expect(url.startsWith(`${SALES_WHATSAPP}?text=`)).toBe(true)
     const text = decodeURIComponent(url.split('?text=')[1])
     expect(text).toContain('Nouri milano')
     expect(text).toContain('pour mon salon')
