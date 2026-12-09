@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — Contact numbers: WhatsApp 58 874 825 everywhere, two numbers for calls
+
+- Owner's decision: the official WhatsApp is **+216 58 874 825**; for phone calls both **58 874 825** and **26 19 22 19** are shown (each taps to call).
+- Home page footer, Conditions and Confidentialité pages, booking page footer. `lib/brand.ts`: `WHATSAPP_PHONE`, `WHATSAPP_LINK`, `CALL_PHONES` (replace `CONTACT_PHONE`/`CONTACT_WHATSAPP` and `SALES_*`). Test `tests/unit/brand.spec.ts`. No migration.
+
 ## 2026-12-09 — Booking page footer: WhatsApp contact for other barbers
 
 - Owner's request (growth): barbers who open a shop's public booking page can contact We Discipline. The footer now reads "Propulsé par H J’aime · We Discipline" and, under it, a small link "Vous êtes barbier ? Le même outil pour votre salon · WhatsApp +216 58 874 825" (owner's sales number, `SALES_PHONE`; the landing/terms pages keep `CONTACT_PHONE`).
