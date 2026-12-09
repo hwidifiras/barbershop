@@ -22,8 +22,12 @@ topic (SPEC section + code); read only what the task needs.
   move answers / cancellation / reminder / delay / "Revenez", opt-in boxes on the booking page, spam protection
   (automatic pause, STOP), monthly budget + usage bar. Tested on the test database with Meta's free test number;
   Nouri milano's own Meta account to be connected next (owner, 2026-12-10).
-- Next (discussed, not built): simpler "Encaisser" screen from Aujourd'hui (the full cash register is confusing
-  there: item hidden, client asked again, no way back); later: actions history + monthly report to download
+- #12 "Encaisser" sheet for the owner on Aujourd'hui and the Agenda instead of the full Caisse (SPEC 4.37, no
+  migration, no switch: it replaces the old page): client and lines filled, Montant reçu, Tout en kridi; owner tools
+  "Changer la prestation" (started visits) and "+ Remise". Tested at 390 px on the demo shop 2026-12-09.
+- Next, in order (owner's list 2026-12-09, one at a time): "Non encaissés" page (delay = shop setting); owner
+  changes the service of a booking (freed time not reopened online); owner edits after the fact; client marks.
+  Later: actions history + monthly report to download
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
@@ -45,8 +49,9 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 9 | `feat/alerts-bell` | Header bell: red dot while this phone doesn't get notifications, tap to turn them on (SPEC 4.34). Step B | — |
 | 10 | `feat/notif-center` | Notification list in the bell, always on (no switch); every tap checks the state at that moment (SPEC 4.35) | 064 (safe if late: list hidden) |
 | 11 | `feat/whatsapp` | WhatsApp messages to clients, off by default; own number per salon, spam protection, budget (SPEC 4.36) | **065 before merging** |
+| 12 | `feat/encaisser-sheet` | Owner's Encaisser sheet instead of the full Caisse (SPEC 4.37) | — |
 
-**`release/tonight` merges 1-11 together**: its preview is the reference of what production will be (the owner
+**`release/tonight` merges 1-12 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
 `release/tonight` again.
 
