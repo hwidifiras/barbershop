@@ -778,7 +778,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
       <footer className={styles.footer}>
         <div>{L.poweredBy} {BRAND} · {MAKER}</div>
         <a className={styles.footerLink} href={makerWhatsAppLink(business.name)} target="_blank" rel="noopener noreferrer">
-          <MessageCircle size={14} aria-hidden /> {L.makerAsk} · {fmt(L.makerWhatsApp, { phone: CONTACT_PHONE })}
+          <span>{L.makerAsk}</span>
+          <span className={styles.footerPhone}><MessageCircle size={14} aria-hidden /> {fmt(L.makerWhatsApp, { phone: CONTACT_PHONE })}</span>
         </a>
       </footer>
     </div>
