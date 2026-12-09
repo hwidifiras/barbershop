@@ -521,6 +521,7 @@ export const fr = {
     cancel: 'Annuler',
     done: 'Encaissé : {amount}',
     doneKridi: 'Encaissé : {amount} · kridi {kridi}',
+    doneAllKridi: 'Tout en kridi : {kridi}',
     errors: {
       not_allowed: 'Action non autorisée.',
       already: 'Ce rendez-vous est déjà encaissé.',
