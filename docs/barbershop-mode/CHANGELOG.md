@@ -4,6 +4,13 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — Booking page footer: WhatsApp contact for other barbers
+
+- Owner's request (growth): barbers who open a shop's public booking page can contact We Discipline. The footer now reads "Propulsé par H J’aime · We Discipline" and, under it, a small link "Vous êtes barbier ? Le même outil pour votre salon · WhatsApp +216 58 874 825" (owner's sales number, `SALES_PHONE`; the landing/terms pages keep `CONTACT_PHONE`).
+- The link opens WhatsApp (`SALES_WHATSAPP`, `lib/brand.ts`) with a ready message that names the shop, so the owner knows which page the contact came from (`makerWhatsAppLink`, test `tests/unit/brand.spec.ts`).
+- Small and grey, at the very bottom: it does not get in the way of clients booking. No migration, no database change.
+- Files: `lib/brand.ts`, `lib/barbershop-fr.ts`, `app/book/[slug]/barber-booking.tsx`, `barber-booking.module.css`.
+
 ## 2026-12-09 — Notification list in the bell: always on, switch removed (SPEC 4.35)
 
 - Owner's decision: the bell list is on for everyone, even people who did not turn on phone notifications. The "Liste des notifications (cloche)" switch is gone from Réglages → Salon; phone-notification taps always go through `/n/<id>`. The **Activer** button in Réglages → Notifications is unchanged.
