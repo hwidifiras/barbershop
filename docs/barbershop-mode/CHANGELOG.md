@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — Encaisser sheet: "Sme77" (forgive the rest, no kridi) (SPEC 4.37)
+
+- Owner's request: a **Sme77** checkbox in the owner's Encaisser sheet. It appears only when a lower amount is typed; checked, the missing part is forgiven instead of becoming kridi. Typed 0 + Sme77 = offert. Walk-ins without a client file can now pay less with Sme77.
+- The forgiven amount is kept on the sale: migration **066** `transactions.forgiven` (additive, default 0, never negative). Applied in barber-test 2026-12-09; production before publishing #12. Ordinary sales never send the column.
+- Files: `lib/barbershop-charge.ts` (`planCharge` `forgive`), `app/(dashboard)/dashboard/charge-actions.ts`, `components/barbershop/charge-sheet.tsx`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`, `supabase/migrations/066_sale_forgiven.sql`, tests in `tests/unit/barbershop-charge.spec.ts` (8 new).
+
 ## 2026-12-09 — Contact numbers: WhatsApp 58 874 825 everywhere, two numbers for calls
 
 - Owner's decision: the official WhatsApp is **+216 58 874 825**; for phone calls both **58 874 825** and **26 19 22 19** are shown (each taps to call).

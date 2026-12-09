@@ -929,6 +929,13 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   them): **Changer la prestation** (main service + supplements, same rules as the booking page, price recalculated)
   only once the visit has started, so the agenda time never changes here; the visit is updated to what was really
   done (service, price, lines). **+ Remise**: between 0 and the total.
+- **Sme77** (owner's request 2026-12-09, "forgive"): a checkbox that appears only when the owner **typed** an amount
+  below what is due (an empty box still means "paid in full"). Checked, the missing part is forgiven: it is **not**
+  written as kridi (the client's old kridi is untouched), the orange "Reste en kridi" becomes "Sme77 : X (pas de
+  kridi)" and "Tout en kridi" hides. A typed **0** + Sme77 = **offert** ("Valider · offert"). It also lets a walk-in
+  without a client file pay less (kridi is impossible there). The sale keeps the forgiven amount in
+  `transactions.forgiven` (migration **066**, 0 for every other sale) so a month report or the client page can count
+  it later; the code only sends that column on a Sme77 sale. Owner only, like Remise.
 - **Products:** "Ajouter un produit (caisse complète)" appears only when the shop has the products module on. The full
   Caisse stays unchanged in Recettes for walk-in sales.
 - **Server decides** (`app/(dashboard)/dashboard/charge-actions.ts`, maths in `lib/barbershop-charge.ts`, tested):

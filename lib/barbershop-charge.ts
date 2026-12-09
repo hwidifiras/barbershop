@@ -34,6 +34,9 @@ export type ChargeError = 'bad_discount' | 'no_kridi'
 /**
  * The money of one sale. `discount` and `received` are what the owner typed ('' = none / everything paid).
  * `allKridi` = "Tout en kridi". Kridi needs a client file (`canKridi`).
+ * `forgive` = "Sme77": what is missing after a typed amount is forgiven, never written as kridi. It only acts on an
+ * amount the owner typed below what is due (an empty box means "paid in full", so nothing to forgive); a typed 0
+ * makes the visit "offert". "Tout en kridi" wins over it (the sheet never sends both).
  */
 export function planCharge(input: {
   total: number
@@ -41,15 +44,18 @@ export function planCharge(input: {
   received: string
   allKridi: boolean
   canKridi: boolean
-}): { ok: true; discount: number; due: number; received: number; kridi: number } | { ok: false; error: ChargeError } {
+  forgive?: boolean
+}): { ok: true; discount: number; due: number; received: number; kridi: number; forgiven: number } | { ok: false; error: ChargeError } {
   const total = round3(Math.max(0, input.total))
   const typed = input.discount.trim()
   const discount = typed === '' ? 0 : round3(Number(typed.replace(',', '.')))
   if (!Number.isFinite(discount) || discount < 0 || discount > total) return { ok: false, error: 'bad_discount' }
   const due = round3(total - discount)
   const split = input.allKridi ? { received: 0, kridi: due } : splitPayment(due, input.received)
-  if (split.kridi > 0 && !input.canKridi) return { ok: false, error: 'no_kridi' }
-  return { ok: true, discount, due, received: split.received, kridi: split.kridi }
+  const forgiven = !input.allKridi && input.forgive ? split.kridi : 0
+  const kridi = round3(split.kridi - forgiven)
+  if (kridi > 0 && !input.canKridi) return { ok: false, error: 'no_kridi' }
+  return { ok: true, discount, due, received: split.received, kridi, forgiven }
 }
 
 /**

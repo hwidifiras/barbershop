@@ -33,6 +33,7 @@ export function ChargeSheet({ appointmentId, money, timeOf, onClose, onPaid }: {
   const [changing, setChanging] = useState(false)
   const [mainId, setMainId] = useState('')
   const [extras, setExtras] = useState<string[]>([])
+  const [forgive, setForgive] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -54,7 +55,11 @@ export function ChargeSheet({ appointmentId, money, timeOf, onClose, onPaid }: {
 
   const total = preview ? preview.totalPrice : data?.total ?? 0
   const canKridi = !!data?.client
-  const plan = planCharge({ total, discount: showDiscount ? discount : '', received, allKridi: false, canKridi: true })
+  const money0 = { total, discount: showDiscount ? discount : '', received, allKridi: false, canKridi: true }
+  // Sme77 is offered only when a typed amount is below what is due (empty box = paid in full).
+  const short = (() => { const b = planCharge(money0); return b.ok && b.kridi > 0 })()
+  const sme77 = forgive && short
+  const plan = planCharge({ ...money0, forgive: sme77 })
 
   function startChange() {
     if (!data) return
@@ -73,11 +78,18 @@ export function ChargeSheet({ appointmentId, money, timeOf, onClose, onPaid }: {
     setBusy(true); setError(null)
     const r = await chargeAsOwner({
       id: data.id, received: allKridi ? '' : received, discount: showDiscount ? discount : '', allKridi,
+      forgive: !allKridi && sme77,
       ...(changing && main ? { change: { serviceId: main.id, extras } } : {}),
     })
     setBusy(false)
     if (!r.ok) { setError(C.errors[r.error]); return }
-    onPaid(r.kridi > 0 && r.received === 0 ? fmt(C.doneAllKridi, { kridi: money(r.kridi) }) : r.kridi > 0 ? fmt(C.doneKridi, { amount: money(r.received), kridi: money(r.kridi) }) : fmt(C.done, { amount: money(r.received) }))
+    onPaid(
+      r.forgiven > 0 && r.received === 0 ? fmt(C.doneOffered, { forgiven: money(r.forgiven) })
+        : r.forgiven > 0 ? fmt(C.doneForgiven, { amount: money(r.received), forgiven: money(r.forgiven) })
+          : r.kridi > 0 && r.received === 0 ? fmt(C.doneAllKridi, { kridi: money(r.kridi) })
+            : r.kridi > 0 ? fmt(C.doneKridi, { amount: money(r.received), kridi: money(r.kridi) })
+              : fmt(C.done, { amount: money(r.received) }),
+    )
   }
 
   return (
@@ -180,13 +192,27 @@ export function ChargeSheet({ appointmentId, money, timeOf, onClose, onPaid }: {
                 {canKridi ? fmt(C.rest, { amount: money(plan.kridi) }) : C.noKridi}
               </p>
             )}
+            {plan.ok && plan.forgiven > 0 && (
+              <p className="text-sm font-semibold text-gray-600" data-testid="charge-forgiven">{fmt(C.forgiven, { amount: money(plan.forgiven) })}</p>
+            )}
+            {short && (
+              <label className="flex items-center gap-3 min-h-[44px] rounded-xl border border-gray-200 px-3 py-2 cursor-pointer">
+                <input type="checkbox" checked={forgive} onChange={(e) => setForgive(e.target.checked)} className="h-5 w-5 accent-[#0e0e0f]" />
+                <span className="leading-tight">
+                  <span className="block text-sm font-bold text-gray-900">{C.forgive}</span>
+                  <span className="block text-xs text-gray-500">{C.forgiveHint}</span>
+                </span>
+              </label>
+            )}
             {!plan.ok && <p className="text-sm text-red-600">{C.errors[plan.error]}</p>}
 
             <button type="button" disabled={busy || !plan.ok || (plan.kridi > 0 && !canKridi) || (changing && !main)} onClick={() => void submit(false)}
               className="w-full min-h-[52px] rounded-xl bg-[#0e0e0f] text-white text-base font-bold disabled:opacity-40">
-              {plan.ok && plan.due === 0 ? C.payFree : fmt(C.pay, { amount: money(plan.ok ? plan.received : total) })}
+              {plan.ok && plan.due === 0 ? C.payFree
+                : plan.ok && plan.forgiven > 0 && plan.received === 0 ? C.payOffered
+                  : fmt(C.pay, { amount: money(plan.ok ? plan.received : total) })}
             </button>
-            {canKridi && plan.ok && plan.due > 0 && (
+            {canKridi && plan.ok && plan.due > 0 && !sme77 && (
               <button type="button" disabled={busy || (changing && !main)} onClick={() => void submit(true)}
                 className="w-full min-h-[48px] rounded-xl border border-orange-300 text-orange-700 text-base font-semibold disabled:opacity-40">
                 {C.allKridi}
