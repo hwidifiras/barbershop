@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { BRAND, COMPANY, CONTACT_PHONE, CONTACT_WHATSAPP, MAKER } from '@/lib/brand'
+import { BRAND, COMPANY, CALL_PHONES, WHATSAPP_LINK, WHATSAPP_PHONE, MAKER } from '@/lib/brand'
 
 export const metadata: Metadata = { title: `Confidentialité — ${BRAND}` }
 
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
       ))}
       <section>
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Contact</h2>
-        <p>{MAKER}, un produit de {COMPANY}. WhatsApp : <a href={CONTACT_WHATSAPP} className="underline">{CONTACT_PHONE}</a></p>
+        <p>{MAKER}, un produit de {COMPANY}. WhatsApp : <a href={WHATSAPP_LINK} className="underline">{WHATSAPP_PHONE}</a> · Tél. : {CALL_PHONES.map((p, i) => <span key={p.href}>{i > 0 ? ' / ' : ''}<a href={p.href} className="underline">{p.label}</a></span>)}</p>
       </section>
     </div>
   )

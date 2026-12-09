@@ -18,7 +18,7 @@ import {
   type CartOffer, type CartService,
 } from '@/lib/barbershop-cart'
 import { fr, fmt } from '@/lib/barbershop-fr'
-import { BRAND, MAKER, SALES_PHONE, makerWhatsAppLink } from '@/lib/brand'
+import { BRAND, MAKER, WHATSAPP_PHONE, makerWhatsAppLink } from '@/lib/brand'
 import { bookingWindow, DAYS_AHEAD } from '@/lib/barbershop-booking-window'
 import { bricolage, dmSans } from '@/lib/landing-fonts'
 import styles from './barber-booking.module.css'
@@ -821,7 +821,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         <div>{L.poweredBy} {BRAND} · {MAKER}</div>
         <a className={styles.footerLink} href={makerWhatsAppLink(business.name)} target="_blank" rel="noopener noreferrer">
           <span>{L.makerAsk}</span>
-          <span className={styles.footerPhone}><MessageCircle size={14} aria-hidden /> {fmt(L.makerWhatsApp, { phone: SALES_PHONE })}</span>
+          <span className={styles.footerPhone}><MessageCircle size={14} aria-hidden /> {fmt(L.makerWhatsApp, { phone: WHATSAPP_PHONE })}</span>
         </a>
       </footer>
     </div>

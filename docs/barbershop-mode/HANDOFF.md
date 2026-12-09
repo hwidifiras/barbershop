@@ -16,7 +16,8 @@ topic (SPEC section + code); read only what the task needs.
   main `8474623`). Migration **064 applied in production 2026-12-09 ~07:13** (owner), list active.
 - Booking page footer: "Vous êtes barbier ? Le même outil pour votre salon · WhatsApp +216 58 874 825" (owner's
   sales number, message names the shop). Published alone 2026-12-09 evening, owner's request, main `343c8e2`, no
-  migration. Home/terms pages still show the old contact 26 19 22 19 (ask the owner before changing).
+  migration. Then (main `b242f51`): WhatsApp is 58 874 825 everywhere (home, Conditions, Confidentialité); for
+  calls both 58 874 825 and 26 19 22 19 are shown (`lib/brand.ts`).
 
 **On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
 - #2 tell the client after a move answer (no switch yet: needs one before it can go live, owner wants new things off).
