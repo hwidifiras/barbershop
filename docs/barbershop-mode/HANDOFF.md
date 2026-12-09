@@ -17,7 +17,7 @@ topic (SPEC section + code); read only what the task needs.
 - #3 grants 060 · #4 rhythm presets (059) · #6 times as tabs, off (061) · #7 automatic WhatsApp reminders, off (062).
 - #9 bell = "are notifications on for this phone?" (no switch: it only replaces the old bell link). On phones the
   bell is in the black top bar; on computers next to the page title.
-- #10 notification list in the bell, **off** by default (064): 7 days, "À traiter" first (closing before moves,
+- #10 notification list in the bell, **always on** for everyone, no switch (owner 2026-12-09; appears once 064 runs): 7 days, "À traiter" first (closing before moves,
   longest waiting first), then newest first; panel under the top bar, 60 % high, scrolls; every tap goes through
   `/n/<id>` and checks the state at that moment ("Déjà traité" note, never an error). Also fixes a barber's tapped
   notification losing which client it was about. Owner tested on his phone 2026-12-08.
@@ -46,7 +46,7 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 7 | `feat/auto-reminders` | Automatic WhatsApp reminders, ready but off for every shop (SPEC 4.32) | **062 before merging** |
 | 8 | `feat/close-popup` | "Ce client a terminé ?" pop-up on /moi and Aujourd'hui, off by default (SPEC 4.33) | 063 (safe if late) |
 | 9 | `feat/alerts-bell` | Header bell: red dot while this phone doesn't get notifications, tap to turn them on (SPEC 4.34). Step B | — |
-| 10 | `feat/notif-center` | Notification list in the bell, off by default; every tap checks the state at that moment (SPEC 4.35) | 064 (safe if late: off) |
+| 10 | `feat/notif-center` | Notification list in the bell, always on (no switch); every tap checks the state at that moment (SPEC 4.35) | 064 (safe if late: list hidden) |
 | 11 | `feat/whatsapp` | WhatsApp messages to clients, off by default; own number per salon, spam protection, budget (SPEC 4.36) | **065 before merging** |
 
 **`release/tonight` merges 1-11 together**: its preview is the reference of what production will be (the owner

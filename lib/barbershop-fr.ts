@@ -666,8 +666,6 @@ export const fr = {
     autoRemindersOff: 'Rappels WhatsApp automatiques : service sur demande (numéro WhatsApp Business du salon). Les rappels en un clic restent dans Aujourd’hui.',
     closePopup: 'Rappel « Ce client a terminé ? »',
     closePopupHint: '5 min après la fin prévue d’un rendez-vous encore ouvert, une fenêtre demande Terminé ou Encaisser, sur Aujourd’hui et sur le téléphone des barbiers.',
-    notifCenter: 'Liste des notifications (cloche)',
-    notifCenterHint: 'La cloche en haut garde les notifications des 7 derniers jours : réservations en ligne, demandes de déplacement, « Ce client a terminé ? ». Ce qui reste à faire est en haut jusqu’à ce que ce soit réglé.',
     barberLinkTitle: 'Liens par barbier',
     barberLinkHint: 'Chaque barbier peut mettre son propre lien dans sa bio.',
     mode: 'Mode barbershop',

@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — Notification list in the bell: always on, switch removed (SPEC 4.35)
+
+- Owner's decision: the bell list is on for everyone, even people who did not turn on phone notifications. The "Liste des notifications (cloche)" switch is gone from Réglages → Salon; phone-notification taps always go through `/n/<id>`. The **Activer** button in Réglages → Notifications is unchanged.
+- Still safe before migration 064: the list only appears once the `shop_events` table exists.
+- Files: `lib/shop-events.ts`, `components/settings/barbershop-shop-card.tsx`, `lib/barbershop-fr.ts`, SPEC 4.35, HANDOFF.
+
 ## 2026-12-09 — WhatsApp messages to clients, off by default (SPEC 4.36)
 
 - Réglages → Notifications → **WhatsApp : messages aux clients**: connect the salon's own number (Meta), main switch, modes Essentiel / Complet / Marketing ciblé, one switch per message (confirmation, move accepted/refused, cancellation, reminder X h before, big delay, "Revenez"), monthly budget with usage bar, spam protection with "Reprendre", test send, last messages.
