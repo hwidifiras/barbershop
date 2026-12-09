@@ -38,7 +38,7 @@ export interface ChargeData {
 }
 
 export type LoadResult = { ok: true; data: ChargeData } | { ok: false; error: 'not_allowed' | 'already' | 'closed' | 'failed' }
-export type ChargeResult = { ok: true; received: number; kridi: number } | { ok: false; error: 'not_allowed' | 'already' | 'closed' | 'bad_discount' | 'no_kridi' | 'bad_service' | 'failed' }
+export type ChargeResult = { ok: true; received: number; kridi: number; forgiven: number } | { ok: false; error: 'not_allowed' | 'already' | 'closed' | 'bad_discount' | 'no_kridi' | 'bad_service' | 'failed' }
 
 const uuid = z.string().uuid()
 const OPEN = ['pending', 'confirmed', 'completed']
@@ -129,6 +129,8 @@ const Input = z.object({
   discount: z.string().max(12),
   received: z.string().max(12),
   allKridi: z.boolean(),
+  /** "Sme77": what is missing after the typed amount is forgiven, not written as kridi. */
+  forgive: z.boolean().optional(),
   /** "Changer la prestation": the service really done, plus supplements. Omitted = what was booked. */
   change: z.object({ serviceId: uuid, extras: z.array(uuid).max(10) }).optional(),
 })
@@ -169,13 +171,15 @@ export async function chargeAsOwner(input: unknown): Promise<ChargeResult> {
     lines = sale.lines
   }
 
-  const plan = planCharge({ total, discount: p.data.discount, received: p.data.received, allKridi: p.data.allKridi, canKridi: !!v.client_id })
+  const plan = planCharge({ total, discount: p.data.discount, received: p.data.received, allKridi: p.data.allKridi, canKridi: !!v.client_id, forgive: p.data.forgive === true })
   if (!plan.ok) return { ok: false, error: plan.error }
 
   // Same shape as the full Caisse: full prices in `items`, money really received in `amount`.
   const { data: tx, error } = await db.from('transactions').insert({
     business_id: business.id, appointment_id: v.id, client_id: v.client_id, employee_id: v.employee_id,
     amount: plan.received, payment_method: 'cash', status: 'completed', items: lines as unknown as Json,
+    // Migration 066. Only sent on a Sme77 sale, so ordinary sales never depend on the new column.
+    ...(plan.forgiven > 0 ? { forgiven: plan.forgiven } : {}),
   }).select('id').single()
   // Migration 058: one completed sale per visit (double tap, a barber at the same time).
   if (error?.code === '23505') return { ok: false, error: 'already' }
@@ -213,5 +217,5 @@ export async function chargeAsOwner(input: unknown): Promise<ChargeResult> {
   if (paidErr) console.error('[charge] mark paid:', paidErr.message)
   revalidatePath('/dashboard')
   revalidatePath('/booking')
-  return { ok: true, received: plan.received, kridi: plan.kridi }
+  return { ok: true, received: plan.received, kridi: plan.kridi, forgiven: plan.forgiven }
 }

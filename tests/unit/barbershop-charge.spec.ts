@@ -30,16 +30,16 @@ describe('bookedSale', () => {
 describe('planCharge', () => {
   const base = { total: 20, discount: '', received: '', allKridi: false, canKridi: true }
   it('nothing typed: everything paid', () => {
-    expect(planCharge(base)).toEqual({ ok: true, discount: 0, due: 20, received: 20, kridi: 0 })
+    expect(planCharge(base)).toEqual({ ok: true, discount: 0, due: 20, received: 20, kridi: 0, forgiven: 0 })
   })
   it('less received: the rest is kridi', () => {
-    expect(planCharge({ ...base, received: '15' })).toEqual({ ok: true, discount: 0, due: 20, received: 15, kridi: 5 })
+    expect(planCharge({ ...base, received: '15' })).toEqual({ ok: true, discount: 0, due: 20, received: 15, kridi: 5, forgiven: 0 })
   })
   it('more received than due: capped (no change counted as takings)', () => {
     expect(planCharge({ ...base, received: '50' })).toMatchObject({ received: 20, kridi: 0 })
   })
   it('discount lowers what is due, comma accepted', () => {
-    expect(planCharge({ ...base, discount: '2,5' })).toEqual({ ok: true, discount: 2.5, due: 17.5, received: 17.5, kridi: 0 })
+    expect(planCharge({ ...base, discount: '2,5' })).toEqual({ ok: true, discount: 2.5, due: 17.5, received: 17.5, kridi: 0, forgiven: 0 })
   })
   it('discount above the total or negative is refused', () => {
     expect(planCharge({ ...base, discount: '21' })).toEqual({ ok: false, error: 'bad_discount' })
@@ -47,15 +47,43 @@ describe('planCharge', () => {
     expect(planCharge({ ...base, discount: 'abc' })).toEqual({ ok: false, error: 'bad_discount' })
   })
   it('full discount: free, nothing received, no kridi', () => {
-    expect(planCharge({ ...base, discount: '20' })).toEqual({ ok: true, discount: 20, due: 0, received: 0, kridi: 0 })
+    expect(planCharge({ ...base, discount: '20' })).toEqual({ ok: true, discount: 20, due: 0, received: 0, kridi: 0, forgiven: 0 })
   })
   it('"Tout en kridi": nothing received', () => {
-    expect(planCharge({ ...base, allKridi: true, received: '20' })).toEqual({ ok: true, discount: 0, due: 20, received: 0, kridi: 20 })
+    expect(planCharge({ ...base, allKridi: true, received: '20' })).toEqual({ ok: true, discount: 0, due: 20, received: 0, kridi: 20, forgiven: 0 })
   })
   it('kridi without a client file is refused', () => {
     expect(planCharge({ ...base, canKridi: false, received: '10' })).toEqual({ ok: false, error: 'no_kridi' })
     expect(planCharge({ ...base, canKridi: false, allKridi: true })).toEqual({ ok: false, error: 'no_kridi' })
     expect(planCharge({ ...base, canKridi: false })).toMatchObject({ ok: true, kridi: 0 })
+  })
+})
+
+describe('planCharge with Sme77 (forgive the rest, no kridi)', () => {
+  const base = { total: 20, discount: '', received: '', allKridi: false, canKridi: true, forgive: true }
+  it('15 received of 20: 5 forgiven, nothing in kridi', () => {
+    expect(planCharge({ ...base, received: '15' })).toEqual({ ok: true, discount: 0, due: 20, received: 15, kridi: 0, forgiven: 5 })
+  })
+  it('empty box means paid in full: nothing to forgive', () => {
+    expect(planCharge(base)).toEqual({ ok: true, discount: 0, due: 20, received: 20, kridi: 0, forgiven: 0 })
+  })
+  it('typed 0: offert, everything forgiven', () => {
+    expect(planCharge({ ...base, received: '0' })).toEqual({ ok: true, discount: 0, due: 20, received: 0, kridi: 0, forgiven: 20 })
+  })
+  it('walk-in without a client file: allowed, since nothing goes to kridi', () => {
+    expect(planCharge({ ...base, canKridi: false, received: '15' })).toMatchObject({ ok: true, kridi: 0, forgiven: 5 })
+  })
+  it('works after a remise: forgiven is counted on what is still due', () => {
+    expect(planCharge({ ...base, discount: '2', received: '15' })).toEqual({ ok: true, discount: 2, due: 18, received: 15, kridi: 0, forgiven: 3 })
+  })
+  it('paid in full or more: nothing forgiven', () => {
+    expect(planCharge({ ...base, received: '25' })).toMatchObject({ received: 20, kridi: 0, forgiven: 0 })
+  })
+  it('"Tout en kridi" wins: the debt is kept', () => {
+    expect(planCharge({ ...base, allKridi: true })).toEqual({ ok: true, discount: 0, due: 20, received: 0, kridi: 20, forgiven: 0 })
+  })
+  it('a bad remise is still refused', () => {
+    expect(planCharge({ ...base, discount: '30', received: '0' })).toEqual({ ok: false, error: 'bad_discount' })
   })
 })
 

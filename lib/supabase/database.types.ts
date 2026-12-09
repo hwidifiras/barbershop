@@ -693,6 +693,7 @@ export type Database = {
           items: Json
           receipt_number: string | null
           created_at: string
+          forgiven: number
         }
         Insert: {
           id?: string
@@ -706,6 +707,7 @@ export type Database = {
           items?: Json
           receipt_number?: string | null
           created_at?: string
+          forgiven?: number
         }
         Update: {
           id?: string
@@ -719,6 +721,7 @@ export type Database = {
           items?: Json
           receipt_number?: string | null
           created_at?: string
+          forgiven?: number
         }
         Relationships: [
           {
