@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
+import { AlertsBell } from '@/components/barbershop/alerts-bell'
+import { DoneNotice } from '@/components/barbershop/done-notice'
+import { usePhoneLayout, useShellMode } from '@/components/layout/shell-mode'
 
 interface HeaderProps {
   title: string
@@ -15,6 +18,9 @@ export function Header({ title, actions }: HeaderProps) {
   // instead of stretching the sticky header (and, on this app's fixed-shell
   // layout, the page's actual horizontal scroll container) wider than the
   // viewport. See settings-tabs.tsx for the same pattern.
+  const barbershop = useShellMode() === 'barbershop'
+  // Barbershop on a phone: the bell lives in the black top bar (BarberShell), not here.
+  const phone = usePhoneLayout()
   const actionsRef = useRef<HTMLDivElement>(null)
   const [actionsOverflow, setActionsOverflow] = useState(false)
 
@@ -30,8 +36,9 @@ export function Header({ title, actions }: HeaderProps) {
   }, [actions])
 
   return (
-    // shrink-0: the header is a child of the layout's scrolling flex column; without it a long page (the
-    // client list) squeezed the header below its 56px height and its buttons spilled over the border.
+    <>
+    {/* shrink-0: the header is a child of the layout's scrolling flex column; without it a long page (the
+        client list) squeezed the header below its 56px height and its buttons spilled over the border. */}
     <header className="h-14 shrink-0 border-b border-gray-200 bg-white flex items-center px-4 md:px-6 gap-4 sticky top-0 z-10">
       <h1 className="text-base font-semibold text-gray-900 flex-1">{title}</h1>
       {actions && (
@@ -47,10 +54,14 @@ export function Header({ title, actions }: HeaderProps) {
           )}
         </div>
       )}
-      {/* A full page load, so the tab also changes when already on Settings. */}
-      <a href="/settings?tab=notifications" aria-label="Notifications" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
-        <Bell className="w-4 h-4" />
-      </a>
+      {barbershop ? (phone === false && <AlertsBell />) : (
+        // Legacy screens: a full page load, so the tab also changes when already on Settings.
+        <a href="/settings?tab=notifications" aria-label="Notifications" className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors shrink-0">
+          <Bell className="w-4 h-4" />
+        </a>
+      )}
     </header>
+    {barbershop && <DoneNotice />}
+    </>
   )
 }

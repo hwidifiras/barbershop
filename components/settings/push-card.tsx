@@ -35,37 +35,69 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.register('/sw.js', { scope: '/' })
 }
 
-function usePush() {
+/** Fired after this phone turns notifications on or off, so every bell, banner and card on screen re-checks. */
+const PUSH_CHANGED = 'bb-push-changed'
+function announceChange() {
+  try { window.dispatchEvent(new Event(PUSH_CHANGED)) } catch { /* ignore */ }
+}
+
+/** Where this phone stands, without asking anything. 'on' also returns the subscription endpoint. */
+async function readState(): Promise<{ state: Exclude<State, 'loading'>; endpoint: string | null; sub: PushSubscription | null }> {
+  const support = detect()
+  if (support !== 'ready') return { state: support, endpoint: null, sub: null }
+  if (!PUBLIC_KEY) return { state: 'not_configured', endpoint: null, sub: null }
+  if (Notification.permission !== 'granted') return { state: 'ready', endpoint: null, sub: null }
+  try {
+    const sub = await (await registration()).pushManager.getSubscription()
+    return sub ? { state: 'on', endpoint: sub.endpoint, sub } : { state: 'ready', endpoint: null, sub: null }
+  } catch {
+    return { state: 'ready', endpoint: null, sub: null }
+  }
+}
+
+/**
+ * This phone's notification state, kept fresh: re-read after a change made anywhere on the page (bell,
+ * banner, card) and when the person comes back to the app (they may have changed the phone's settings).
+ */
+export function usePushState(opts: { heal?: boolean } = {}) {
   const [state, setState] = useState<State>('loading')
   const [endpoint, setEndpoint] = useState<string | null>(null)
+  const heal = opts.heal === true
 
   useEffect(() => {
     let cancelled = false
-    ;(async () => {
-      const support = detect()
-      if (support !== 'ready') return setState(support)
-      if (!PUBLIC_KEY) return setState('not_configured')
-      if (Notification.permission !== 'granted') return setState('ready')
-      try {
-        const sub = await (await registration()).pushManager.getSubscription()
-        if (cancelled) return
-        if (!sub) return setState('ready')
-        setEndpoint(sub.endpoint)
-        setState('on')
-        // Heals a row lost on the server (for example after "Désactiver" on another phone of the same account).
-        savePushSubscription(sub.toJSON(), navigator.userAgent).catch(() => {})
-      } catch {
-        if (!cancelled) setState('ready')
-      }
-    })()
-    return () => { cancelled = true }
-  }, [])
+    let healed = false
+    async function check() {
+      const r = await readState()
+      if (cancelled) return
+      setState(r.state)
+      setEndpoint(r.endpoint)
+      // Heals a row lost on the server (for example after "Désactiver" on another phone of the same account).
+      if (heal && r.sub && !healed) { healed = true; savePushSubscription(r.sub.toJSON(), navigator.userAgent).catch(() => {}) }
+    }
+    function onVisible() { if (document.visibilityState === 'visible') void check() }
+    void check()
+    window.addEventListener(PUSH_CHANGED, check)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      window.removeEventListener(PUSH_CHANGED, check)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [heal])
+
+  return { state, endpoint, setState, setEndpoint }
+}
+
+function usePush() {
+  const { state, endpoint, setState, setEndpoint } = usePushState({ heal: true })
 
   const enable = useCallback(async (): Promise<boolean> => {
     // Asked first, straight from the tap: iPhone only shows the question in response to a tap.
     const permission = await Notification.requestPermission()
     if (permission !== 'granted') {
       setState(permission === 'denied' ? 'denied' : 'ready')
+      announceChange()
       return false
     }
     const reg = await registration()
@@ -75,8 +107,9 @@ function usePush() {
     if (!saved.ok) return false
     setEndpoint(sub.endpoint)
     setState('on')
+    announceChange()
     return true
-  }, [])
+  }, [setEndpoint, setState])
 
   const disable = useCallback(async () => {
     const sub = await (await registration()).pushManager.getSubscription()
@@ -86,12 +119,14 @@ function usePush() {
     }
     setEndpoint(null)
     setState('ready')
-  }, [])
+    announceChange()
+  }, [setEndpoint, setState])
 
   return { state, endpoint, enable, disable }
 }
 
-export function PushCard() {
+/** `bare`: no frame of its own (inside the bell's panel). */
+export function PushCard({ bare = false }: { bare?: boolean } = {}) {
   const { state, endpoint, enable, disable } = usePush()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -115,7 +150,7 @@ export function PushCard() {
   if (state === 'loading') return null
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3" aria-labelledby="push-title">
+    <section className={bare ? 'space-y-3' : 'bg-white rounded-xl border border-gray-200 p-5 space-y-3'} aria-labelledby="push-title">
       <div className="flex items-start gap-3">
         <Bell className="w-5 h-5 mt-0.5 text-gray-700 shrink-0" aria-hidden />
         <div>
@@ -166,30 +201,19 @@ const DISMISS_KEY = 'push-banner-dismissed-until'
 
 /** Today screen: a one-line nudge until this phone receives notifications. Hidden for 7 days on "Plus tard". */
 export function PushBanner() {
-  const [show, setShow] = useState(false)
+  const { state } = usePushState()
+  // Read once on the client. Safe for hydration: nothing shows while the state is still 'loading'.
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === 'undefined') return true
+    try { return Date.now() < Number(localStorage.getItem(DISMISS_KEY) ?? 0) } catch { return false /* storage blocked: show it */ }
+  })
 
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      try {
-        const until = Number(localStorage.getItem(DISMISS_KEY) ?? 0)
-        if (Date.now() < until) return
-      } catch { /* storage blocked: show the banner anyway */ }
-      const support = detect()
-      if (support === 'unsupported' || support === 'denied' || !PUBLIC_KEY) return
-      if (support === 'ready' && Notification.permission === 'granted') {
-        const sub = await (await registration()).pushManager.getSubscription().catch(() => null)
-        if (sub) return
-      }
-      if (!cancelled) setShow(true)
-    })()
-    return () => { cancelled = true }
-  }, [])
-
+  // Hidden as soon as this phone is set up (also when it was turned on from the bell), and where nothing can be done here.
+  const show = !dismissed && (state === 'ready' || state === 'ios-install')
   if (!show) return null
   function later() {
     try { localStorage.setItem(DISMISS_KEY, String(Date.now() + 7 * 24 * 3600_000)) } catch { /* ignore */ }
-    setShow(false)
+    setDismissed(true)
   }
   return (
     <div className="rounded-lg border border-blue-200 bg-blue-50 text-blue-950 px-3 py-2.5 text-sm flex items-center gap-3">

@@ -712,3 +712,71 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   comes back. Nothing is changed without a tap.
 - Rules: `lib/barbershop-close-reminder.ts` (tests `barbershop-close-reminder.spec.ts`); UI
   `components/barbershop/close-popup.tsx`.
+
+### 4.34 Header bell = "are notifications on for this phone?"
+
+- Owner's report 2026-12-08: the bell at the top of every screen "does nothing beside sending the user to the
+  notifications settings" (a leftover Pronto link). Step B of two: the bell now tells the truth about this
+  phone; step C (later) adds a real list of recent shop events inside the same panel.
+- Where: on phones, the black top bar (next to the shop name, `BarberShell`) and the black top bar of the
+  barber's `/moi`; on computers, the page Header (owner's feedback 2026-12-08: the bell must be in the top bar,
+  not in the page title row). Legacy
+  (non-barbershop) screens keep the old link (`components/layout/shell-mode.tsx` tells the Header which shell
+  it is in).
+- **Red dot** (`alertsNeedAttention`, `lib/barbershop-push.ts`) while this phone *could* receive "Nouveau RDV"
+  but does not: not asked yet / subscription missing (`ready`), iPhone in Safari not from the home screen
+  (`ios-install`), or blocked in the phone's settings (`denied`). No dot when on, while checking, when the
+  browser cannot do it at all, or when the site has no push key.
+- Tap = small panel with the same card as Réglages → Notifications: **Activer** right there (then the test
+  notification), the iPhone steps, the "blocked" explanation, or "Activées ✓" with Test / Désactiver.
+- **"Pas sur cet appareil"** (for a shop computer, say) hides the dot on this device only (localStorage
+  `bb_alerts_not_here`); "Réafficher" undoes it. The bell itself stays.
+- Always in step: the bell, the Today banner and the settings card re-check after any change made on the page
+  and whenever the app comes back to the screen (someone may have changed the phone's notification settings).
+  The Today banner now also disappears the moment notifications are turned on from the bell.
+- No switch, no migration: it replaces a confusing link and adds no message to anyone.
+
+### 4.35 Notification list in the header bell (always on)
+
+- Owner's request 2026-12-08 (step C after 4.34). **Always on, for every shop and every person, no switch**
+  (owner's decision 2026-12-09, replacing the first "off by default" switch): the list works whether or not that
+  person turned on phone notifications. Turning phone notifications on stays the **Activer** button in
+  Réglages → Notifications (and the 4.34 red dot). Only before migration 064 runs (table missing) does the bell
+  stay the plain 4.34 bell. `businesses.notif_center` (064) is no longer read.
+- **What is listed:** only what the phone already receives, written at the moment it is sent (`notifyShop`,
+  `lib/shop-events.ts`, table `shop_events`, same title and text): Nouveau RDV en ligne · Demande de déplacement ·
+  Déplacement accepté/refusé automatiquement · Ce client a terminé ? · Réservations inhabituelles (owner only).
+  Not the test notification. Written even when the switch is off or the phone has no notifications, so turning
+  it on shows the last 7 days. Last 7 days, 30 at most.
+- **Who sees what:** the owner sees every event; a barber sees the ones sent to his phone (his clients, plus
+  events for the whole shop), never owner-only ones. Each person has their own "seen" (`shop_event_reads`).
+- **Number on the bell** = events this person has not seen **plus** items still "À traiter", counted once
+  (`bellBadge`). **Red** while something is new; **orange** once everything is seen but something is still waiting,
+  so the bell stays marked until the move is answered or the visit closed (owner's decision 2026-12-09). Opening
+  the panel = seen (they keep a blue dot while the panel stays open). Tapping the phone notification also marks it
+  seen.
+- **"À traiter"** at the top: a move request still waiting, a visit still open after "Ce client a terminé ?"
+  (up to 12 h after its end). The state is **never stored**: it is read from the appointment each time the list
+  opens (and every minute, when the app comes back, and the instant a notification arrives while it is open).
+  Once handled, by anyone or by the automatic choice, the item moves down to "Récentes" with a grey label:
+  Acceptée · Refusée · Acceptée/Refusée automatiquement · Expirée · Clôturé · Annulé · Absent · Supprimé.
+  Items are never removed by handling; they leave after 7 days.
+- **Order and size** (owner 2026-12-08): "À traiter" first, a client to close before move requests, the one
+  waiting longest first; then the rest newest first (`sortBellItems`). The panel opens just under the bar the bell is
+  in (never over it), at most 60 % of the screen high (3-4 notifications), and scrolls.
+- **A tap (bell or phone) always goes through `/n/<id>`**, a server link that checks, at that moment, who is
+  signed in, that the event is theirs, and the appointment's current state (rules `lib/barbershop-events.ts`):
+  - still to do → the action screen: owner Aujourd'hui move card / "à quelle heure a-t-il fini ?"; barber
+    `/moi` move card (with the "gérer les rendez-vous" right; without it, his day + "Le salon va accepter ou
+    refuser") / closing question on `/moi?close=`;
+  - already handled → the day of the visit (owner Agenda, barber `/moi`) with a note "Déjà traité : …" shown
+    once (`components/barbershop/done-notice.tsx`, `?done=` removed from the address right away);
+  - information → the day of the visit; deleted visit → today, "Ce rendez-vous n'existe plus";
+  - signed out → login; another shop's or someone else's event → their home screen. Never an error page.
+  - Also guarded on arrival: Aujourd'hui and `/moi` open the closing question only if the visit is still open.
+- **Phone notification bar:** when the list sees an event already seen or handled, it removes that event's
+  notification from this phone's bar (same tag). A handled move also replaces its notification on the phones
+  (same tag as the request). Pushes cannot be withdrawn from a phone that stays closed: the `/n/` check above is
+  what makes a late tap safe.
+- Not done (later, owner 2026-12-08): actions history and a monthly report to download. The events kept in
+  `shop_events` are the base for it.

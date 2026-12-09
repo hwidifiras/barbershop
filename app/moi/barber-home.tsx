@@ -3,7 +3,7 @@
 // The barber's phone screen (SPEC 4.24): his day, Terminé / Encaisser / Absent, a client without booking,
 // and what the owner switched on. Every change goes through app/moi/actions.ts, which checks the rights.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, LogOut, Plus, X } from 'lucide-react'
@@ -12,6 +12,8 @@ import { previewSelection, toggleAddOn, type CartService } from '@/lib/barbersho
 import { needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 import { PushCard } from '@/components/settings/push-card'
+import { AlertsBell } from '@/components/barbershop/alerts-bell'
+import { DoneNotice } from '@/components/barbershop/done-notice'
 import { splitPayment } from '@/lib/kridi'
 import { formatCurrency } from '@/lib/utils'
 import { formatPhone, whatsappNumber } from '@/lib/phone'
@@ -39,9 +41,11 @@ type Sheet =
 /** Time of a tap (event handlers only). */
 const tapTime = () => Date.now()
 
-export function BarberHome({ closePopup = false, business, barberName, rights, accent, ymd, today, prev, next, visits, services, owed, takings, absences }: {
+export function BarberHome({ closePopup = false, openClose = null, business, barberName, rights, accent, ymd, today, prev, next, visits, services, owed, takings, absences }: {
   /** SPEC 4.33: pop-up switched on in Réglages → Salon (off by default). */
   closePopup?: boolean
+  /** SPEC 4.35: tapped "Ce client a terminé ?" (/n/<id> → /moi?close=<visit>): opens the closing question once. */
+  openClose?: string | null
   business: { name: string; currency: string; timezone: string }
   barberName: string
   rights: Rights
@@ -92,6 +96,16 @@ export function BarberHome({ closePopup = false, business, barberName, rights, a
     else setSheet({ type: 'pay', visit })
   }
 
+  // Only while the visit is still open: if it was closed meanwhile, nothing opens (the list shows it closed).
+  const handledClose = useRef<string | null>(null)
+  useEffect(() => {
+    if (!openClose || handledClose.current === openClose) return
+    const v = visits.find((x) => x.id === openClose && (x.status === 'pending' || x.status === 'confirmed'))
+    handledClose.current = openClose
+    if (v) queueMicrotask(() => close(v, 'charge'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openClose, visits])
+
   const nameOf = (v: MyVisit) => v.clients?.name ?? T.walkInClient
   const primary = 'min-h-[48px] rounded-xl text-sm font-bold disabled:opacity-50'
   const secondary = 'min-h-[44px] rounded-lg border border-gray-300 text-sm font-semibold text-gray-800 disabled:opacity-50'
@@ -103,10 +117,12 @@ export function BarberHome({ closePopup = false, business, barberName, rights, a
           <div className="text-[15px] font-semibold truncate">{business.name}</div>
           <div className="text-xs text-white/60 truncate">{barberName}</div>
         </div>
+        <AlertsBell dark />
         <button type="button" aria-label={M.signOut} className="p-2 text-white/70"
           onClick={async () => { await createClient().auth.signOut(); router.push('/login'); router.refresh() }}><LogOut className="w-5 h-5" /></button>
       </header>
 
+      <DoneNotice />
       <main className="max-w-lg mx-auto p-4 pb-28 space-y-3">
         {error && !sheet && <p role="alert" className="text-sm rounded-lg border border-red-200 bg-red-50 text-red-700 px-3 py-2">{error}</p>}
 

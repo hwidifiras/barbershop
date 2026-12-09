@@ -4,6 +4,27 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — Notification list in the bell: always on, switch removed (SPEC 4.35)
+
+- Owner's decision: the bell list is on for everyone, even people who did not turn on phone notifications. The "Liste des notifications (cloche)" switch is gone from Réglages → Salon; phone-notification taps always go through `/n/<id>`. The **Activer** button in Réglages → Notifications is unchanged.
+- Still safe before migration 064: the list only appears once the `shop_events` table exists.
+- The bell number also counts what is still **À traiter**: red while something is new, **orange** once all is seen but a move or a closing is still waiting; it goes away only when handled (`bellBadge`, `lib/barbershop-events.ts`, `components/barbershop/alerts-bell.tsx`, tests).
+- Files: `lib/shop-events.ts`, `components/settings/barbershop-shop-card.tsx`, `lib/barbershop-fr.ts`, SPEC 4.35, HANDOFF.
+
+## 2026-12-08 — Notification list in the bell, off by default (SPEC 4.35)
+
+- With Réglages → Salon → **Liste des notifications (cloche)** on, the bell shows the last 7 days of phone notifications (new online bookings, move requests, automatic move answers, "Ce client a terminé ?", unusual bookings) with a number for unseen ones. **À traiter** stays on top until really handled (read live from the visit), then shows "Acceptée", "Clôturé", etc.
+- Every tap (bell or phone) goes through `/n/<id>`: checks the state at that moment, opens the action screen only if there is still something to do, otherwise the day with "Déjà traité : …". Barbers land on their own screen (fixes a tapped barber notification losing which client it was about). Seen/handled notifications are cleared from the phone's bar.
+- **Migration 064** (`shop_events`, `shop_event_reads`, `businesses.notif_center`), server only, additive. Safe either way: before 064 the phone notifications go out as before and the switch stays off.
+- Files: `lib/barbershop-events.ts`, `lib/shop-events.ts`, `app/n/[id]/route.ts`, `components/barbershop/bell-actions.ts`, `components/barbershop/alerts-bell.tsx`, `components/barbershop/done-notice.tsx`, `components/layout/header.tsx`, `app/sw.ts`, `app/api/book/route.ts`, `app/api/cron/barber-nudge/route.ts`, `lib/barbershop-move.ts`, `app/moi/page.tsx`, `app/moi/barber-home.tsx`, `app/(dashboard)/dashboard/today-view.tsx`, settings tabs + shop card, `lib/barbershop-fr.ts`, `database.types.ts`, test `barbershop-events.spec.ts`.
+
+## 2026-12-08 — Header bell shows whether this phone gets notifications (SPEC 4.34)
+
+- The bell at the top of the screens was only a link to Réglages → Notifications. It now shows a **red dot** while this phone can receive "Nouveau RDV" but doesn't yet, and a tap opens a small panel to turn notifications on right there (iPhone steps / "blocked" help included). "Pas sur cet appareil" hides the dot on that device. Also on the barber's /moi top bar.
+- The Today banner, the settings card and the bell stay in step (re-check after a change and when the app comes back to the screen).
+- No migration, no switch. Legacy (non-barbershop) screens keep the old link.
+- Files: `components/barbershop/alerts-bell.tsx` (new), `components/layout/shell-mode.tsx` (new), `components/layout/header.tsx`, `app/(dashboard)/layout.tsx`, `app/moi/barber-home.tsx`, `components/settings/push-card.tsx`, `lib/barbershop-push.ts`, `lib/barbershop-fr.ts`, test `barbershop-push.spec.ts`.
+
 ## 2026-12-07 — "Ce client a terminé ?" pop-up (SPEC 4.33)
 
 - On the barber's phone (/moi) and on Aujourd'hui: 5 minutes after a visit's planned end, if it is still open, a pop-up asks "Ali a terminé ?" with Terminé / Encaisser / Plus tard (10 min). Keeps the queue, the delay estimate and the takings right.
