@@ -32,6 +32,7 @@ import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays, needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 import { ClosePopup } from '@/components/barbershop/close-popup'
+import { ChargeSheet } from '@/components/barbershop/charge-sheet'
 
 const T = fr.today
 
@@ -207,13 +208,20 @@ export function TodayView({
     router.refresh()
   }
 
+  // SPEC 4.37: Encaisser opens the sheet on this page (the full Caisse stays in Recettes).
+  const [chargeId, setChargeId] = useState<string | null>(null)
+  const [paidIds, setPaidIds] = useState<Set<string>>(new Set())
+  const [paidNote, setPaidNote] = useState<string | null>(null)
   function charge(a: TodayAppointment) {
-    const p = new URLSearchParams({ bookingId: a.id })
-    if (a.client_id) p.set('clientId', a.client_id)
-    if (a.service_id) p.set('serviceId', a.service_id)
-    if (a.employee_id) p.set('staffId', a.employee_id)
-    p.set('from', 'today')
-    router.push(`/pos?${p.toString()}`)
+    setError(null)
+    setChargeId(a.id)
+  }
+  function charged(id: string, message: string) {
+    setChargeId(null)
+    setPaidIds((s) => new Set(s).add(id))
+    setAppts((l) => l.map((a) => (a.id === id ? { ...a, status: 'paid' } : a)))
+    setPaidNote(message)
+    router.refresh()
   }
 
   /** Terminé / Encaisser: asks when the client really finished if the tap is late (SPEC 4.19). */
@@ -425,6 +433,14 @@ export function TodayView({
 
         <PushBanner />
 
+        {paidNote && (
+          <div role="status" className="flex items-center gap-3 rounded-lg bg-[#0e0e0f] text-white px-3 py-2">
+            <Check className="w-4 h-4 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1 text-sm">{paidNote}</span>
+            <button type="button" onClick={() => setPaidNote(null)} aria-label={fr.charge.cancel} className="shrink-0 p-2 -mr-2"><X className="w-4 h-4" /></button>
+          </div>
+        )}
+
         {undo && (
           <div role="status" className="flex items-center gap-3 rounded-lg bg-[#0e0e0f] text-white px-3 py-2">
             <span className="min-w-0 flex-1 text-sm">{undo.text}</span>
@@ -476,6 +492,7 @@ export function TodayView({
           // Today's list is live (this screen's own taps); older days come from the server.
           const todayIds = new Set(appts.map((a) => a.id))
           const list = [...unpaid.filter((a) => !todayIds.has(a.id)), ...appts.filter((a) => a.status === 'completed')]
+            .filter((a) => !paidIds.has(a.id))
             .filter((a) => !barberId || a.employee_id === barberId)
           if (list.length === 0) return null
           return (
@@ -674,10 +691,15 @@ export function TodayView({
 
       {/* Walk-in sheet */}
       {/* SPEC 4.33: "Ce client a terminé ?" once a visit's time is over (the barber filter applies); hidden while a sheet is open. */}
-      <ClosePopup active={closePopup && !endAsk && !sheet && !postponeId} busy={busy !== null} timezone={tz}
+      <ClosePopup active={closePopup && !endAsk && !sheet && !postponeId && !chargeId} busy={busy !== null} timezone={tz}
         visits={forBarber.map((a) => ({ id: a.id, status: a.status, starts_at: a.starts_at, ends_at: a.ends_at, client: clientOf(a), barber: barbers.length > 1 ? barberName(a.employee_id) : null }))}
         onFinish={(id) => { const a = appts.find((x) => x.id === id); if (a) closeVisit(a, 'finish') }}
         onCharge={(id) => { const a = appts.find((x) => x.id === id); if (a) closeVisit(a, 'charge') }} />
+
+      {chargeId && (
+        <ChargeSheet appointmentId={chargeId} money={money} timeOf={(iso) => `${formatInBusinessTimezone(iso, tz, 'date', 'fr')} · ${timeOf(iso)}`}
+          onClose={() => setChargeId(null)} onPaid={(m) => charged(chargeId, m)} />
+      )}
 
       {endAsk && (
         <EndTimeSheet clientName={clientOf(endAsk.appt)} endsAt={endAsk.appt.ends_at} nowMs={endAsk.at} timezone={tz}

@@ -21,6 +21,7 @@ import { FAB_POSITION } from '@/lib/barbershop-theme'
 import { shortName } from '@/lib/barbershop-name'
 import { needsEndTimeQuestion } from '@/lib/barbershop-delay'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
+import { ChargeSheet } from '@/components/barbershop/charge-sheet'
 import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { AbsenceSheet } from './absence-sheet'
 import type { PostponeTarget } from './postpone-sheet'
@@ -238,13 +239,12 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
     return { what, when }
   }
 
+  // SPEC 4.37: Encaisser opens the sheet on this page (the full Caisse stays in Recettes).
+  const [chargeId, setChargeId] = useState<string | null>(null)
   function charge(a: AgendaAppointment) {
-    const p = new URLSearchParams({ bookingId: a.id })
-    if (a.client_id) p.set('clientId', a.client_id)
-    if (a.service_id) p.set('serviceId', a.service_id)
-    if (a.employee_id) p.set('staffId', a.employee_id)
-    p.set('from', 'agenda')
-    router.push(`/pos?${p.toString()}`)
+    setOpenId(null)
+    setError(null)
+    setChargeId(a.id)
   }
 
   return (
@@ -531,6 +531,11 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
             )}
           </div>
         </div>
+      )}
+      {chargeId && (
+        <ChargeSheet appointmentId={chargeId} money={money} timeOf={(iso) => `${formatInBusinessTimezone(iso, tz, 'date', 'fr')} · ${timeOf(iso)}`}
+          onClose={() => setChargeId(null)}
+          onPaid={() => { const id = chargeId; setChargeId(null); setAppts((l) => l.map((x) => (x.id === id ? { ...x, status: 'paid' } : x))); router.refresh() }} />
       )}
       {endAsk && (
         <EndTimeSheet clientName={clientOf(endAsk.appt)} endsAt={endAsk.appt.ends_at} nowMs={endAsk.at} timezone={tz}
