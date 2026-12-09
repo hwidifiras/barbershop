@@ -11,16 +11,13 @@ topic (SPEC section + code); read only what the task needs.
 - #1 2 ✓: clients never see how many visits are done. **On.**
 - #8 "Ce client a terminé ?" pop-up: code live, **off** (switch in Réglages → Salon). Migration 063 given to the
   owner; until it runs the switch cannot be saved (stays off, nothing breaks).
+- #9 bell = "are notifications on for this phone?" and #10 notification list in the bell, **always on**, number
+  red for new / orange while something is still "À traiter" (published alone 2026-12-09 morning, owner's request,
+  main `8474623`). The list appears once the owner runs **064** in production; before that, only the red dot.
 
 **On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
 - #2 tell the client after a move answer (no switch yet: needs one before it can go live, owner wants new things off).
 - #3 grants 060 · #4 rhythm presets (059) · #6 times as tabs, off (061) · #7 automatic WhatsApp reminders, off (062).
-- #9 bell = "are notifications on for this phone?" (no switch: it only replaces the old bell link). On phones the
-  bell is in the black top bar; on computers next to the page title.
-- #10 notification list in the bell, **always on** for everyone, no switch (owner 2026-12-09; appears once 064 runs): 7 days, "À traiter" first (closing before moves,
-  longest waiting first), then newest first; panel under the top bar, 60 % high, scrolls; every tap goes through
-  `/n/<id>` and checks the state at that moment ("Déjà traité" note, never an error). Also fixes a barber's tapped
-  notification losing which client it was about. Owner tested on his phone 2026-12-08.
 - #11 WhatsApp messages to clients, **off** by default (065, SPEC 4.36): own Meta number per salon, confirmation /
   move answers / cancellation / reminder / delay / "Revenez", opt-in boxes on the booking page, spam protection
   (automatic pause, STOP), monthly budget + usage bar. Tested on the test database with Meta's free test number;
