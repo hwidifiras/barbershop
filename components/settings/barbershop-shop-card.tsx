@@ -62,7 +62,6 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [showDelay, setShowDelay] = useState(business.show_delay_estimate ?? false)
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
   const [closePopup, setClosePopup] = useState(business.close_popup ?? false)
-  const [notifCenter, setNotifCenter] = useState(business.notif_center ?? false)
   const [fixedSlots, setFixedSlots] = useState(business.fixed_slots ?? false)
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
@@ -346,16 +345,6 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         }} />
       </div>
 
-      {/* SPEC 4.35: notification list in the header bell. Off by default. */}
-      <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
-        <div>
-          <div className="text-sm font-medium text-gray-900">{S.notifCenter}</div>
-          <p className="text-xs text-gray-500 mt-0.5">{S.notifCenterHint}</p>
-        </div>
-        <Toggle checked={notifCenter} label={S.notifCenter} disabled={busy === 'notifcenter'} onChange={async (v) => {
-          if (await save({ notif_center: v }, 'notifcenter')) setNotifCenter(v)
-        }} />
-      </div>
 
       {status}
     </section>

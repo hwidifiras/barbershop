@@ -12,12 +12,13 @@ import { getAuthUser } from '@/lib/auth-user'
 import { getBusinessForOwner } from '@/lib/business'
 import type { EventKind, Person } from '@/lib/barbershop-events'
 
-/** Is the shop's notification list on (businesses.notif_center, migration 064)? Missing column or error = off. */
+/** Is the notification list available? Always on for every shop (owner's decision 2026-12-09); only off while
+ *  migration 064 has not run (table missing), so the bell then stays the plain 4.34 bell.
+ *  `businesses.notif_center` is no longer read (kept in the database, unused). */
 export async function notifCenterOn(db: SupabaseClient, businessId: string): Promise<boolean> {
   try {
-    const { data, error } = await db.from('businesses').select('notif_center').eq('id', businessId).maybeSingle()
-    if (error || !data) return false
-    return (data as { notif_center?: boolean | null }).notif_center === true
+    const { error } = await db.from('shop_events').select('id', { head: true, count: 'exact' }).eq('business_id', businessId).limit(1)
+    return !error
   } catch {
     return false
   }
@@ -48,8 +49,8 @@ export async function notifyShop(businessId: string, payload: PushPayload, opts:
       body: payload.body,
     }).select('id').single()
     if (error) console.error('[events] record:', error.message)
-    // Off = exactly the old link, so a shop that did not turn the list on sees no change.
-    else if (data && (await notifCenterOn(db, businessId))) url = `/n/${data.id}`
+    // The event was written, so the list exists: a tap goes through /n/<id> (checks the state at that moment).
+    else if (data) url = `/n/${data.id}`
   } catch (e) {
     console.error('[events] record:', e instanceof Error ? e.message : e)
   }

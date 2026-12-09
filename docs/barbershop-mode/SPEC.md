@@ -736,11 +736,13 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   The Today banner now also disappears the moment notifications are turned on from the bell.
 - No switch, no migration: it replaces a confusing link and adds no message to anyone.
 
-### 4.35 Notification list in the header bell (option, off by default)
+### 4.35 Notification list in the header bell (always on)
 
-- Owner's request 2026-12-08 (step C after 4.34). **Off by default** (owner's decision): Réglages → Salon →
-  **Liste des notifications (cloche)** (`businesses.notif_center`, migration 064). Off = the bell stays the 4.34
-  bell and phone notifications open exactly the old pages.
+- Owner's request 2026-12-08 (step C after 4.34). **Always on, for every shop and every person, no switch**
+  (owner's decision 2026-12-09, replacing the first "off by default" switch): the list works whether or not that
+  person turned on phone notifications. Turning phone notifications on stays the **Activer** button in
+  Réglages → Notifications (and the 4.34 red dot). Only before migration 064 runs (table missing) does the bell
+  stay the plain 4.34 bell. `businesses.notif_center` (064) is no longer read.
 - **What is listed:** only what the phone already receives, written at the moment it is sent (`notifyShop`,
   `lib/shop-events.ts`, table `shop_events`, same title and text): Nouveau RDV en ligne · Demande de déplacement ·
   Déplacement accepté/refusé automatiquement · Ce client a terminé ? · Réservations inhabituelles (owner only).

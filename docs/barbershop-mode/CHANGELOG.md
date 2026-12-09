@@ -4,6 +4,12 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — Notification list in the bell: always on, switch removed (SPEC 4.35)
+
+- Owner's decision: the bell list is on for everyone, even people who did not turn on phone notifications. The "Liste des notifications (cloche)" switch is gone from Réglages → Salon; phone-notification taps always go through `/n/<id>`. The **Activer** button in Réglages → Notifications is unchanged.
+- Still safe before migration 064: the list only appears once the `shop_events` table exists.
+- Files: `lib/shop-events.ts`, `components/settings/barbershop-shop-card.tsx`, `lib/barbershop-fr.ts`, SPEC 4.35, HANDOFF.
+
 ## 2026-12-08 — Notification list in the bell, off by default (SPEC 4.35)
 
 - With Réglages → Salon → **Liste des notifications (cloche)** on, the bell shows the last 7 days of phone notifications (new online bookings, move requests, automatic move answers, "Ce client a terminé ?", unusual bookings) with a number for unseen ones. **À traiter** stays on top until really handled (read live from the visit), then shows "Acceptée", "Clôturé", etc.
