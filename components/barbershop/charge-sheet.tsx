@@ -77,7 +77,7 @@ export function ChargeSheet({ appointmentId, money, timeOf, onClose, onPaid }: {
     })
     setBusy(false)
     if (!r.ok) { setError(C.errors[r.error]); return }
-    onPaid(r.kridi > 0 ? fmt(C.doneKridi, { amount: money(r.received), kridi: money(r.kridi) }) : fmt(C.done, { amount: money(r.received) }))
+    onPaid(r.kridi > 0 && r.received === 0 ? fmt(C.doneAllKridi, { kridi: money(r.kridi) }) : r.kridi > 0 ? fmt(C.doneKridi, { amount: money(r.received), kridi: money(r.kridi) }) : fmt(C.done, { amount: money(r.received) }))
   }
 
   return (
