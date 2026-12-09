@@ -4,6 +4,11 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-09 — "Encaisser" sheet for the owner, instead of the full Caisse (SPEC 4.37)
+
+- Aujourd'hui (row, "À encaisser" box, "Ce client a terminé ?") and the Agenda: Encaisser opens a sheet on the same page: client and lines already filled, Total, Montant reçu, Encaisser / Tout en kridi. Owner tools: "Changer la prestation" (started visits only, price recalculated by the server, the visit records what was really done) and "+ Remise". "Ajouter un produit" (full Caisse) only when the products module is on.
+- No migration. Server action `app/(dashboard)/dashboard/charge-actions.ts` (owner session, own shop, one sale per visit), maths `lib/barbershop-charge.ts` + `tests/unit/barbershop-charge.spec.ts`, sheet `components/barbershop/charge-sheet.tsx`, `today-view.tsx`, `agenda-view.tsx`, `lib/barbershop-fr.ts`. Barbers' /moi and the full Caisse unchanged.
+
 ## 2026-12-09 — Notification list in the bell: always on, switch removed (SPEC 4.35)
 
 - Owner's decision: the bell list is on for everyone, even people who did not turn on phone notifications. The "Liste des notifications (cloche)" switch is gone from Réglages → Salon; phone-notification taps always go through `/n/<id>`. The **Activer** button in Réglages → Notifications is unchanged.

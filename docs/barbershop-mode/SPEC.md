@@ -780,3 +780,24 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   what makes a late tap safe.
 - Not done (later, owner 2026-12-08): actions history and a monthly report to download. The events kept in
   `shop_events` are the base for it.
+
+### 4.37 "Encaisser" sheet for the owner (Aujourd'hui and Agenda)
+
+- Owner's request 2026-12-08/09: "Encaisser" used to open the full Caisse (`/pos`), built for shops selling many
+  items: a "Services" tab inviting wrong choices, the charged line in a tiny scroll box, the client asked again, the
+  bottom bar jumping to Recettes. Now **Encaisser opens a sheet on the page itself** (Aujourd'hui, the "À encaisser"
+  box, "Ce client a terminé ?", the Agenda): `components/barbershop/charge-sheet.tsx`.
+- **Shows:** client (name, number, "Doit déjà … en kridi"), time and barber, the booked lines with prices (an offer's
+  difference as its own line), Total, Montant reçu (empty = everything paid; less = the rest is kridi), **Encaisser**
+  and **Tout en kridi** (only with a client file). Annuler stays on the page.
+- **Owner tools** (only the owner reaches Aujourd'hui and the Agenda; barbers keep their own /moi pay sheet, without
+  them): **Changer la prestation** (main service + supplements, same rules as the booking page, price recalculated)
+  only once the visit has started, so the agenda time never changes here; the visit is updated to what was really
+  done (service, price, lines). **+ Remise**: between 0 and the total.
+- **Products:** "Ajouter un produit (caisse complète)" appears only when the shop has the products module on. The full
+  Caisse stays unchanged in Recettes for walk-in sales.
+- **Server decides** (`app/(dashboard)/dashboard/charge-actions.ts`, maths in `lib/barbershop-charge.ts`, tested):
+  owner's session and shop, visit open (pending / confirmed / terminé), not already paid (and migration 058's one-sale
+  rule against a double tap or a barber paying at the same time), prices from the database. Sale written like the
+  full Caisse: full prices in `items`, money received in `amount`; kridi in `client_ledger` (sale marked refunded if
+  that fails); visit set to paid.
