@@ -13,7 +13,7 @@ topic (SPEC section + code); read only what the task needs.
   owner; until it runs the switch cannot be saved (stays off, nothing breaks).
 - #9 bell = "are notifications on for this phone?" and #10 notification list in the bell, **always on**, number
   red for new / orange while something is still "À traiter" (published alone 2026-12-09 morning, owner's request,
-  main `8474623`). The list appears once the owner runs **064** in production; before that, only the red dot.
+  main `8474623`). Migration **064 applied in production 2026-12-09 ~07:13** (owner), list active.
 
 **On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
 - #2 tell the client after a move answer (no switch yet: needs one before it can go live, owner wants new things off).
@@ -27,7 +27,7 @@ topic (SPEC section + code); read only what the task needs.
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
-059, 060, 061, 062, (063 if not yet), 064, 065.
+059, 060, 061, 062, (063 if not yet), 065. (064 already done 2026-12-09.)
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
