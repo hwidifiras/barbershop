@@ -412,7 +412,7 @@ If it fits none of these places, it is version 2.
 | B-N8 | Alert when booking fails | ⬜ | | |
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
-| **S1** | Fixed categories | 💬 | | 9 categories OK, Anoir merge OK (2026-12-10); waiting for OK on the S1 description |
+| **S1** | Fixed categories | 🧪 | feat/service-categories · **068** (before merging) | Built + tested on test 2026-12-10; conversion script for Nouri + Daly tested on copies; waiting for owner's test |
 | S2 | Time types Express / Prestation | ⬜ | | |
 | S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
@@ -432,5 +432,12 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10: **S1 on test.** Branch `feat/service-categories` (commit 632d4cb), migration 068 applied in barber-test,
+  preview built. Checks: tsc, vitest 440, node 42, i18n. Copies of Nouri milano and Daly coiff in barber-test
+  (`copie-nouri`, `copie-daly`, services only). Booking page before: "Barbe · Coupes · Soin · Autres" (identical to
+  today) → after the script: "Coupes · Barbe & rasage · Soins visage · Enfants". The script refuses when a service is not in its
+  list (tested). Réglages: list of 9, "Choisissez une catégorie." without one, "À classer" on old services, saved
+  then deleted a test service. To publish: 068 first (owner), then the code, then the conversion script (owner).
+  Publishes after Push B (the branch starts from release/tonight).
 - 2026-12-10: owner's answers: start with S1; the 9 categories as listed; Dali's protein + coupe = cut inside the last 30 min (1 h 30 in all); Anoir's "Soin" + "Soins" merged and "Coupe enfants" moved under Enfants: yes.
 - 2026-12-10: plan written (§1–§9) and the progress book opened. The owner agreed to work through the scope on test.
