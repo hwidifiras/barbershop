@@ -4,6 +4,19 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-11 — Release: Push B (#3 #4 #6 #7 #8) + S2
+
+- Published together at the owner's "publish" (night of 2026-12-10/11): 060 grants (#3), shop rhythm presets with
+  durations from the rhythm (#4, SPEC 4.30), times as tabs option, off (#6, SPEC 4.31), automatic WhatsApp reminders,
+  off (#7, SPEC 4.32), the close pop-up switch can now be saved (#8, migration 063), service type in one question (S2,
+  SPEC 4.40).
+- **Not in this release** (still on test only): #2 tell the client after a move answer (needs its switch) and #11
+  WhatsApp messages to clients (waits for Nouri milano's Meta account, migration 065 not run in production). Built as
+  `release/push-b-s2` = `release/tonight` with those two reverted.
+- Migrations 059, 060, 061, 062, 063 run by the owner in production first (all additive; empty rhythm = the "1 heure"
+  rule Nouri milano and Daly coiff already use). Checks: tsc, vitest 421, node tests 41, i18n; preview at 390 px: online
+  times on the copies of both real shops identical to the tested preview, S2 Réglages tests passed.
+
 ## 2026-12-10 — Service type in one question (SPEC 4.40, SCOPE §6 step S2)
 
 - Réglages → Prestations: "Comment le client le réserve ?" Prestation de base / Extra ou seul / Extra seulement replaces
