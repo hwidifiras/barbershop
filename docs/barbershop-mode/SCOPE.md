@@ -412,9 +412,9 @@ If it fits none of these places, it is version 2.
 | B-N8 | Alert when booking fails | ⬜ | | |
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
-| **S1** | Fixed categories | 💬 | | Q6, Q9 |
+| **S1** | Fixed categories | 💬 | | 9 categories OK, Anoir merge OK (2026-12-10); waiting for OK on the S1 description |
 | S2 | Time types Express / Prestation | ⬜ | | |
-| S3 | "Avec temps de pose" (protein) | 💬 | | Q7 |
+| S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
 | S6 | Sign-up catalogue | ⬜ | | |
@@ -432,4 +432,5 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10: owner's answers: start with S1; the 9 categories as listed; Dali's protein + coupe = cut inside the last 30 min (1 h 30 in all); Anoir's "Soin" + "Soins" merged and "Coupe enfants" moved under Enfants: yes.
 - 2026-12-10: plan written (§1–§9) and the progress book opened. The owner agreed to work through the scope on test.
