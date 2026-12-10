@@ -986,6 +986,8 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
 - **Sign-up:** the starter services come sorted (Coupe, Coupe + Barbe → Coupes; Barbe, Rasage → Barbe & rasage;
   Coupe enfant → Enfants).
 - **Existing shops** are converted once by a guarded script the owner runs after the code is live (Nouri milano:
-  "Soin" + "Soins" → Soins visage, "Coupe enfants" → Enfants, owner's OK 2026-12-10). Times and prices never change.
+  "Soin" + "Soins" → Soins visage, "Coupe enfants" → Enfants, Brushing → Coiffage as for Daly coiff; owner's OK
+  2026-12-10 "if Anoir isn't harmed"). Only the headings change: the code that computes times, prices and booking rules
+  never reads the category. An undo script puts the old typed categories back (tested: the page is then pixel-identical).
 - A shop can still create its own service with its own name inside a category. A new category is added by us (one
   line in the list and the database check), never by a shop.
