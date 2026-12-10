@@ -4,6 +4,14 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-10 — "Non encaissés" page: unpaid visits never vanish (SPEC 4.38)
+
+- Owner's request: "Terminé, pas encaissé" visits stay N days in Aujourd'hui's "À encaisser" box (Réglages → Salon, 2 days by default), then wait on a new page **Non encaissés** (Plus menu, with a count; link under the box) until handled, instead of disappearing after 7 days.
+- Second part of the page, **Pas clôturés**: visits of an earlier day nobody marked (still confirmed / pending), with Encaisser / Absent / Annuler (undo on the banner).
+- One button "Encaisser" for Terminé visits (the Encaisser sheet covers kridi, Sme77, offert). Owner only.
+- Migration **067** `businesses.unpaid_days` (additive, default 2, 1..30; the code uses 2 before it runs). Applied in barber-test 2026-12-10.
+- Files: `lib/barbershop-unpaid.ts` (+ tests), `app/(dashboard)/non-encaisses/` (page, list, actions), `barber-today.tsx`, `today-view.tsx`, `app/(dashboard)/layout.tsx`, `components/layout/barber-shell.tsx`, `components/settings/barbershop-shop-card.tsx`, settings page/tabs, `charge-actions.ts` (refreshes the page), `proxy.ts` (route protected), `lib/barbershop-fr.ts`, `database.types.ts`.
+
 ## 2026-12-09 — Encaisser sheet: "Sme77" (forgive the rest, no kridi) (SPEC 4.37)
 
 - Owner's request: a **Sme77** checkbox in the owner's Encaisser sheet. It appears only when a lower amount is typed; checked, the missing part is forgiven instead of becoming kridi. Typed 0 + Sme77 = offert. Walk-ins without a client file can now pay less with Sme77.

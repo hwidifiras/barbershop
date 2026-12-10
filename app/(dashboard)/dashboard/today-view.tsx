@@ -69,8 +69,10 @@ interface Props {
   tomorrowLabel: string
   /** Today's absences / closures (SPEC 4.20). */
   timeOff?: TimeOff[]
-  /** Finished ("Terminé") but not paid, last 7 days. */
+  /** Finished ("Terminé") but not paid, the shop's last N days (SPEC 4.38). */
   unpaid?: TodayAppointment[]
+  /** How many wait on the Non encaissés page (older Terminé + Pas clôturés). */
+  olderUnpaid?: number
   /** Loyal clients' dates still to be placed. */
   toReplace?: number
 }
@@ -92,7 +94,7 @@ const REFRESH_EVERY_MS = 60_000
 
 export function TodayView({
   business, ymd, nowMs, accent, barbers, services, hours, hasHours, initialAppts, revenueToday, kridiToday = 0, lowStock,
-  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], toReplace = 0, closePopup = false,
+  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], olderUnpaid = 0, toReplace = 0, closePopup = false,
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -494,7 +496,13 @@ export function TodayView({
           const list = [...unpaid.filter((a) => !todayIds.has(a.id)), ...appts.filter((a) => a.status === 'completed')]
             .filter((a) => !paidIds.has(a.id))
             .filter((a) => !barberId || a.employee_id === barberId)
-          if (list.length === 0) return null
+          // SPEC 4.38: older ones wait on the Non encaissés page; a link even when this box is empty.
+          const older = olderUnpaid > 0 ? (
+            <Link href="/non-encaisses" className="flex items-center justify-between gap-2 min-h-[44px] text-sm font-semibold text-orange-900 underline underline-offset-2">
+              {fmt(T.olderUnpaid, { n: olderUnpaid })} <span aria-hidden>→</span>
+            </Link>
+          ) : null
+          if (list.length === 0) return older ? <section className="rounded-xl border border-orange-200 bg-orange-50 px-3">{older}</section> : null
           return (
             <section className="rounded-xl border-2 border-orange-300 bg-orange-50 p-3 space-y-2">
               <h2 className="text-sm font-bold text-orange-900">{fmt(T.toCharge, { n: list.length })}</h2>
@@ -507,6 +515,7 @@ export function TodayView({
                   <button type="button" onClick={() => charge(a)} className="min-h-[44px] px-4 rounded-lg bg-[#0e0e0f] text-white text-sm font-semibold">{T.charge}</button>
                 </div>
               ))}
+              {older}
             </section>
           )
         })()}

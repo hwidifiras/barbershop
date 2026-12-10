@@ -55,6 +55,7 @@ export type Database = {
           time_tabs: boolean
           auto_reminders: boolean
           close_popup: boolean
+          unpaid_days: number
           notif_center: boolean
           wa_enabled: boolean
           wa_settings: Json
@@ -120,6 +121,7 @@ export type Database = {
           time_tabs?: boolean
           auto_reminders?: boolean
           close_popup?: boolean
+          unpaid_days?: number
           notif_center?: boolean
           wa_enabled?: boolean
           wa_settings?: Json
@@ -185,6 +187,7 @@ export type Database = {
           time_tabs?: boolean
           auto_reminders?: boolean
           close_popup?: boolean
+          unpaid_days?: number
           notif_center?: boolean
           wa_enabled?: boolean
           wa_settings?: Json

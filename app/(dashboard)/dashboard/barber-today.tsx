@@ -8,6 +8,7 @@ import { decideMoveAsOwner } from './move-actions'
 import { addDaysYmd, dayRangeIso, localYmd } from '@/lib/barbershop-today'
 import { createServiceClient } from '@/lib/supabase/service'
 import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
+import { unpaidDaysOf, unpaidLimits, unpaidPageCount } from '@/lib/barbershop-unpaid'
 import { REMINDER_TYPE, remindable, reminderRef, type ReminderAppt } from '@/lib/barbershop-reminders'
 import { AUTO_REMINDER_TYPE } from '@/lib/barbershop-auto-reminders'
 import { accentFor } from '@/lib/barbershop-theme'
@@ -33,6 +34,8 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const ymd = localYmd(new Date(nowMs), tz)
   const { from, to } = dayRangeIso(ymd, tz)
   const inventoryOn = (business.enabled_modules ?? []).includes('inventory')
+  // SPEC 4.38: "À encaisser" keeps the shop's last N days (setting, default 2); older ones wait on Non encaissés.
+  const { boxFrom } = unpaidLimits(nowMs, await unpaidDaysOf(supabase, business.id), tz)
 
   const [apptRes, barbersRes, servicesRes, hoursRes, revenueRes, ledgerRes, stockRes, offRes, unpaidRes] = await Promise.all([
     // SPEC 4.26: a time held for a move request is not a visit yet (it is shown in the requests card).
@@ -47,9 +50,9 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       : Promise.resolve({ data: [] as { quantity: number; low_stock_threshold: number }[] }),
     // Today's absences / closures (SPEC 4.20).
     supabase.from('time_off').select('id, employee_id, starts_at, ends_at, note').eq('business_id', business.id).lt('starts_at', to).gt('ends_at', from),
-    // "Terminé" but never paid: kept in sight for 7 days ("À encaisser").
+    // "Terminé" but never paid, last N days ("À encaisser"). Older ones: the Non encaissés page (SPEC 4.38).
     supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).eq('status', 'completed')
-      .gte('starts_at', new Date(nowMs - 7 * 24 * 60 * 60 * 1000).toISOString()).lt('starts_at', to).order('starts_at'),
+      .gte('starts_at', boxFrom).lt('starts_at', to).order('starts_at'),
   ])
 
   // Money really received today: sales (their received part) plus kridi repayments; kridi given is shown apart.
@@ -117,6 +120,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       timeOff={offRes.data ?? []}
       toReplace={toReplace}
       unpaid={(unpaidRes.data ?? []) as unknown as TodayAppointment[]}
+      olderUnpaid={await unpaidPageCount(supabase, { id: business.id, timezone: business.timezone }, nowMs)}
     />
     </>
   )

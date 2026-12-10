@@ -217,5 +217,6 @@ export async function chargeAsOwner(input: unknown): Promise<ChargeResult> {
   if (paidErr) console.error('[charge] mark paid:', paidErr.message)
   revalidatePath('/dashboard')
   revalidatePath('/booking')
+  revalidatePath('/non-encaisses')
   return { ok: true, received: plan.received, kridi: plan.kridi, forgiven: plan.forgiven }
 }

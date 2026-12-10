@@ -943,3 +943,25 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   rule against a double tap or a barber paying at the same time), prices from the database. Sale written like the
   full Caisse: full prices in `items`, money received in `amount`; kridi in `client_ledger` (sale marked refunded if
   that fails); visit set to paid.
+### 4.38 "Non encaissés" page (owner)
+
+- Owner's request 2026-12-09 (Ahmed, "Terminé" on 7 Dec, never paid): "À encaisser" lines vanished after 7 days and
+  that money never reached Recettes. Now nothing vanishes: older lines wait on their own page until handled.
+- **Aujourd'hui → "À encaisser"** keeps the shop's last **N days** (today counts as day 1). N is a shop setting in
+  Réglages → Salon: Aujourd'hui seulement / 2 / 3 / 7 jours, **2 by default** (`businesses.unpaid_days`, migration
+  **067**, 1..30; read apart, 2 when missing). Under the box (or alone when the box is empty): "Plus anciens : X non
+  encaissé(s) →".
+- **Page `/non-encaisses`** (`app/(dashboard)/non-encaisses/`), also in the **Plus** menu (and the desktop sidebar)
+  with an orange count. Not in the bell (owner's decision). Total at the top ("4 visite(s) · 80 TND"), then:
+  - **Terminé, pas encaissé**: status `completed` older than the box. Button **Encaisser** only: it opens the owner's
+    Encaisser sheet (4.37), which covers paid, part kridi, Tout en kridi, Sme77 and offert (0 + Sme77). The planned
+    "Offert / pas payé" button was dropped (owner, 2026-12-10): Sme77 does it, and one button means no wrong tap.
+  - **Pas clôturés**: visits of an earlier day (ended before today) still `pending` / `confirmed`: nobody marked
+    anything. Buttons **Encaisser**, **Absent**, **Annuler** (one tap, "Annuler" on the banner puts it back; refused
+    if that time was taken meanwhile). Held move requests (`move_state = requested`) are left to the move system.
+    Cancelling an old visit never messages the client (WhatsApp only tells about visits still to come).
+  - Grouped by day, newest first; up to 300 per part (a note says so beyond).
+- **Owner only** (owner's decision): barbers keep /moi and the "Ce client a terminé ?" reminder. Server actions
+  (`actions.ts`) check the owner's session and shop, that the visit's time is over and its status (all or nothing
+  against a tap elsewhere). Rules in `lib/barbershop-unpaid.ts`, tested (`tests/unit/barbershop-unpaid.spec.ts`).
+

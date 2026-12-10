@@ -31,13 +31,16 @@ topic (SPEC section + code); read only what the task needs.
   "Changer la prestation" (started visits) and "+ Remise". Tested at 390 px on the demo shop 2026-12-09.
   + **Sme77** checkbox (owner, 2026-12-09): a typed lower amount is forgiven instead of kridi; typed 0 = offert;
   amount kept in `transactions.forgiven` (**migration 066**, applied in barber-test).
-- Next, in order (owner's list 2026-12-09, one at a time): "Non encaissés" page (delay = shop setting); owner
+- #13 "Non encaissés" page (SPEC 4.38, **migration 067**, applied in barber-test): "À encaisser" keeps the last N days
+  (Réglages → Salon, 2 by default), older unpaid "Terminé" visits wait on the page (Plus menu, with a count) with
+  Encaisser; second part "Pas clôturés" (earlier days still confirmed) with Encaisser / Absent / Annuler. Owner only.
+- Next, in order (owner's list 2026-12-09, one at a time): owner
   changes the service of a booking (freed time not reopened online); owner edits after the fact; client marks.
   Later: actions history + monthly report to download
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
-059, 060, 061, 062, 063, 065, 066. (064 already done 2026-12-09; 063 checked not yet run on 2026-12-09.)
+059, 060, 061, 062, 063, 065, 066, 067. (064 already done 2026-12-09; 063 checked not yet run on 2026-12-09.)
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
@@ -56,12 +59,13 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 10 | `feat/notif-center` | Notification list in the bell, always on (no switch); every tap checks the state at that moment (SPEC 4.35) | 064 (safe if late: list hidden) |
 | 11 | `feat/whatsapp` | WhatsApp messages to clients, off by default; own number per salon, spam protection, budget (SPEC 4.36) | **065 before merging** |
 | 12 | `feat/encaisser-sheet` | Owner's Encaisser sheet instead of the full Caisse, with Sme77 (SPEC 4.37) | **066 before merging** |
+| 13 | `feat/unpaid-page` | "Non encaissés" page + "Pas clôturés", delay setting (SPEC 4.38) | 067 (safe if late: 2 days) |
 
-**`release/tonight` merges 1-12 together**: its preview is the reference of what production will be (the owner
+**`release/tonight` merges 1-13 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
 `release/tonight` again.
 
-Steps: owner runs 059, 060, 061, 062, 063, 065, 066 in production (all additive; the code reads 059/061/062, so they must be live first) → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
+Steps: owner runs 059, 060, 061, 062, 063, 065, 066, 067 in production (all additive; the code reads 059/061/062, so they must be live first) → squash-merge `release/tonight` into `main` → check `/book/anoirmadhioub` shows "Nouri milano" and Settings →
 Salon shows "1 heure" for him. Rollback: Vercel Instant Rollback. More fixes may join the queue before tonight.
 
 **Decisions of 2026-12-06:** clients never see how many visits are done (2 ✓ whatever the number) · the client is
