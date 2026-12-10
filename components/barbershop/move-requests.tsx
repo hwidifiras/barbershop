@@ -41,8 +41,7 @@ export function MoveRequests({ rows, timezone, autoAction, decide, wrapClass }: 
     if (!r.ok) setError(r.error === 'already' ? M.already : M.failed)
     else {
       const row = rows.find((x) => x.id === id)
-      // Only when the number can be used: otherwise there is nothing to tap and the card would stay empty.
-      if (row && tellLinks(row.clientPhone, '')) setTold({ row, accepted: accept })
+      if (row?.clientPhone) setTold({ row, accepted: accept })
     }
     router.refresh()
   }
