@@ -18,6 +18,8 @@ topic (SPEC section + code); read only what the task needs.
   sales number, message names the shop). Published alone 2026-12-09 evening, owner's request, main `343c8e2`, no
   migration. Then (main `b242f51`): WhatsApp is 58 874 825 everywhere (home, Conditions, Confidentialité); for
   calls both 58 874 825 and 26 19 22 19 are shown (`lib/brand.ts`).
+- #12 Encaisser sheet with Sme77 + #13 Non encaissés page: **published 2026-12-10 ~08:20 Tunis** (owner's request,
+  main `0237154`). Migrations **066 + 067 applied in production 2026-12-10 ~08:16** (owner).
 
 **On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
 - #2 tell the client after a move answer (no switch yet: needs one before it can go live, owner wants new things off).
@@ -40,7 +42,7 @@ topic (SPEC section + code); read only what the task needs.
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
-059, 060, 061, 062, 063, 065, 066, 067. (064 already done 2026-12-09; 063 checked not yet run on 2026-12-09.)
+059, 060, 061, 062, 063, 065. (064 done 2026-12-09; 066 + 067 done 2026-12-10; 063 not yet run.)
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
