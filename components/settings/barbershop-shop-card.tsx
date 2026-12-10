@@ -10,13 +10,15 @@ import QRCode from 'qrcode'
 import { Check, Copy, Download, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { choiceOf, patchFor, type Rhythm, type RhythmChoice } from '@/lib/barbershop-rhythm'
+import { RhythmTabs } from '@/components/barbershop/rhythm-tabs'
 import { UNPAID_DAYS_CHOICES, UNPAID_DAYS_DEFAULT } from '@/lib/barbershop-unpaid'
 
 const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; auto_reminders?: boolean; wa_ready?: boolean; fixed_slots?: boolean; rhythm?: unknown; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -62,9 +64,11 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [online, setOnline] = useState(business.online_booking_enabled)
   const [showDelay, setShowDelay] = useState(business.show_delay_estimate ?? false)
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
+  const [timeTabs, setTimeTabs] = useState(business.time_tabs ?? false)
+  const [autoRem, setAutoRem] = useState(business.auto_reminders ?? false)
+  const [rhythm, setRhythm] = useState<RhythmChoice | 'custom'>(choiceOf(business.fixed_slots, business.rhythm))
   const [closePopup, setClosePopup] = useState(business.close_popup ?? false)
   const [unpaidDays, setUnpaidDays] = useState(business.unpaid_days ?? UNPAID_DAYS_DEFAULT)
-  const [fixedSlots, setFixedSlots] = useState(business.fixed_slots ?? false)
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
   const [moveMinutes, setMoveMinutes] = useState(business.move_auto_minutes ?? 120)
@@ -82,7 +86,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; auto_reminders?: boolean; fixed_slots?: boolean; rhythm?: Rhythm | null; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -314,15 +318,14 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         }} />
       </div>
 
-      {/* SPEC 4.21: online times on the hourly grid. Off by default. */}
-      <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
-        <div>
-          <div className="text-sm font-medium text-gray-900">{S.fixedSlots}</div>
-          <p className="text-xs text-gray-500 mt-0.5">{S.fixedSlotsHint}</p>
+      {/* SPEC 4.21 / 4.30: "Rythme du salon", how online times are offered. Libre = no grid (the old switch off). */}
+      <div className="pt-4 mt-4 border-t border-gray-100">
+        <div className="text-sm font-medium text-gray-900">{S.rhythmTitle}</div>
+        <p className="text-xs text-gray-500 mt-0.5">{S.rhythmHint}</p>
+        <div className="mt-2">
+          <RhythmTabs value={rhythm} disabled={busy === 'grid'}
+            onPick={async (c) => { if (await save(patchFor(c), 'grid')) { setRhythm(c); router.refresh() } }} />
         </div>
-        <Toggle checked={fixedSlots} label={S.fixedSlots} disabled={busy === 'grid'} onChange={async (v) => {
-          if (await save({ fixed_slots: v }, 'grid')) setFixedSlots(v)
-        }} />
       </div>
 
       {/* SPEC 4.17: public "En ce moment au salon" on the booking page. Off by default. */}
@@ -335,6 +338,32 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
           if (await save({ show_public_queue: v }, 'floor')) setShowFloor(v)
         }} />
       </div>
+
+      {/* SPEC 4.31: times as Matin / Après-midi / Soir tabs on the booking page. Off by default. */}
+      <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
+        <div>
+          <div className="text-sm font-medium text-gray-900">{S.timeTabs}</div>
+          <p className="text-xs text-gray-500 mt-0.5">{S.timeTabsHint}</p>
+        </div>
+        <Toggle checked={timeTabs} label={S.timeTabs} disabled={busy === 'tabs'} onChange={async (v) => {
+          if (await save({ time_tabs: v }, 'tabs')) setTimeTabs(v)
+        }} />
+      </div>
+
+      {/* SPEC 4.32: automatic WhatsApp reminders, only once the shop's WhatsApp Business account is set up. */}
+      {business.wa_ready ? (
+        <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
+          <div>
+            <div className="text-sm font-medium text-gray-900">{S.autoReminders}</div>
+            <p className="text-xs text-gray-500 mt-0.5">{S.autoRemindersHint}</p>
+          </div>
+          <Toggle checked={autoRem} label={S.autoReminders} disabled={busy === 'autorem'} onChange={async (v) => {
+            if (await save({ auto_reminders: v }, 'autorem')) setAutoRem(v)
+          }} />
+        </div>
+      ) : (
+        <p className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500">{S.autoRemindersOff}</p>
+      )}
 
       {/* SPEC 4.33: "Ce client a terminé ?" pop-up on Aujourd'hui and the barbers' phones. Off by default. */}
       <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">

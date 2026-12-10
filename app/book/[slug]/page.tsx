@@ -17,6 +17,7 @@ import barberStyles from './barber-booking.module.css'
 import { bookingCheckpoints, queueNow, type Checkpoint } from '@/lib/barbershop-delay'
 import { dayRangeIso } from '@/lib/barbershop-today'
 import type { FloorBarber } from './queue-strip'
+import { resolveRhythm } from '@/lib/barbershop-rhythm'
 
 export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
   const params = await props.params;
@@ -83,7 +84,7 @@ export default async function PublicBookingPage(props: {
   // Public data — brand_color included for warm/premium design
   const { data: business } = await supabase
     .from('businesses')
-    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate, fixed_slots, booking_opens_on, booking_default_barber, onboarding_completed')
+    .select('id, name, type, phone, logo_url, currency, slug, timezone, address, brand_color, barbershop_mode, online_booking_enabled, show_public_queue, show_delay_estimate, fixed_slots, booking_opens_on, booking_default_barber, onboarding_completed, rhythm, time_tabs')
     .eq('slug', params.slug)
     .maybeSingle()
 
@@ -130,7 +131,7 @@ export default async function PublicBookingPage(props: {
         .order('name'),
       supabase
         .from('employees')
-        .select('id, name, avatar_url, created_at')
+        .select('id, name, avatar_url, created_at, rhythm')
         .eq('business_id', business.id)
         .eq('is_active', true)
         .order('name'),
@@ -180,7 +181,9 @@ export default async function PublicBookingPage(props: {
         floor={floor}
         slotDelays={delays}
         fixedSlots={!!business.fixed_slots}
+        rhythms={Object.fromEntries((bBarbers ?? []).map((b) => [b.id, resolveRhythm(business.rhythm, b.rhythm)]))}
         opensOn={business.booking_opens_on ?? null}
+        timeTabs={!!business.time_tabs}
       />
     )
   }

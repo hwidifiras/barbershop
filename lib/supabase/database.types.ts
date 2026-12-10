@@ -52,12 +52,15 @@ export type Database = {
           online_booking_enabled: boolean
           show_delay_estimate: boolean
           show_public_queue: boolean
+          time_tabs: boolean
+          auto_reminders: boolean
           close_popup: boolean
           unpaid_days: number
           notif_center: boolean
           fixed_slots: boolean
           booking_opens_on: string | null
           booking_default_barber: string | null
+          rhythm: Json | null
           move_auto_action: string
           move_auto_minutes: number
           notification_language: string | null
@@ -107,12 +110,15 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          time_tabs?: boolean
+          auto_reminders?: boolean
           close_popup?: boolean
           unpaid_days?: number
           notif_center?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
+          rhythm?: Json | null
           move_auto_action?: string
           move_auto_minutes?: number
           notification_language?: string | null
@@ -162,12 +168,15 @@ export type Database = {
           online_booking_enabled?: boolean
           show_delay_estimate?: boolean
           show_public_queue?: boolean
+          time_tabs?: boolean
+          auto_reminders?: boolean
           close_popup?: boolean
           unpaid_days?: number
           notif_center?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
           booking_default_barber?: string | null
+          rhythm?: Json | null
           move_auto_action?: string
           move_auto_minutes?: number
           notification_language?: string | null
@@ -197,6 +206,7 @@ export type Database = {
           days_off: number[]
           access_login: string | null
           access_rights: Json
+          rhythm: Json | null
           created_at: string
         }
         Insert: {
@@ -212,6 +222,7 @@ export type Database = {
           days_off?: number[]
           access_login?: string | null
           access_rights?: Json
+          rhythm?: Json | null
           created_at?: string
         }
         Update: {
@@ -227,6 +238,7 @@ export type Database = {
           days_off?: number[]
           access_login?: string | null
           access_rights?: Json
+          rhythm?: Json | null
           created_at?: string
         }
         Relationships: [

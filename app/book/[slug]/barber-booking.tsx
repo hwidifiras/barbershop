@@ -12,9 +12,7 @@ import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
 import { buildGCalUrl } from '@/lib/gcal'
 import { computeEffectiveHours, type DayHours } from '@/lib/booking-availability'
-import {
-  computeBarberSlots, groupByDayPart, minutesInTimezone, unionSlots, type BookedRange,
-} from '@/lib/barbershop-slots'
+import { computeBarberSlots, groupByDayPart, minutesInTimezone, unionSlots, type BookedRange, shownPart, partsWithSlots, type DayPart } from '@/lib/barbershop-slots'
 import {
   addOnsFor, includedIdsOf, isOfferValidOn, offerBarberIds, pickBarberFor, previewSelection, startingServices, toggleAddOn,
   type CartOffer, type CartService,
@@ -29,7 +27,10 @@ import { ShopFloor, type FloorBarber } from './queue-strip'
 import { slotDelayMin, type Checkpoint } from '@/lib/barbershop-delay'
 import { zonedDateTime } from '@/lib/barbershop-today'
 import { gridSlots, type GridBusy } from '@/lib/barbershop-grid'
+import type { Rhythm } from '@/lib/barbershop-rhythm'
 import { groupByCategory } from '@/lib/barbershop-categories'
+
+const NO_RHYTHMS: Record<string, Rhythm> = {}
 
 type Service = CartService & { description: string | null; category: string | null; category_key?: string | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
@@ -55,6 +56,10 @@ interface Props {
   slotDelays?: { ymd: string; byBarber: Record<string, Checkpoint[] | null> } | null
   /** SPEC 4.21: online times on the hourly grid (+ x:45 for 15-min visits, soin overflow). */
   fixedSlots?: boolean
+  /** Grid rhythm per barber id (SPEC 4.30); a missing barber uses the default rhythm. */
+  rhythms?: Record<string, Rhythm>
+  /** SPEC 4.31: show Matin / Après-midi / Soir as tabs (one part at a time). Off by default. */
+  timeTabs?: boolean
   /** SPEC 4.25: online booking opens on this date (YYYY-MM-DD); earlier days are not offered. */
   opensOn?: string | null
 }
@@ -84,7 +89,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, opensOn = null }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, rhythms = NO_RHYTHMS, opensOn = null, timeTabs = false }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const tz = business.timezone ?? 'UTC'
@@ -108,6 +113,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   const [step, setStep] = useState<Step>('pick')
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
+  const [pickedPart, setPickedPart] = useState<DayPart | null>(null) // SPEC 4.31 tab the client chose
   const [slots, setSlots] = useState<string[]>([])
   const [next, setNext] = useState<{ date: string; time: string; slots: string[] } | null>(null)
   const [loading, setLoading] = useState(false)
@@ -155,7 +161,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         const list = gridSlots({
           open: toMin(dayHours.open_time), close: toMin(dayHours.close_time),
           breakStart: dayHours.break_start ? toMin(dayHours.break_start) : null, breakEnd: dayHours.break_end ? toMin(dayHours.break_end) : null,
-        }, busy, durationMin, { nowMinutes })
+        }, busy, durationMin, { nowMinutes, rhythm: rhythms[id] })
         perBarber[id] = list
         return list
       }
@@ -173,7 +179,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     }))
     return { slots: unionSlots(lists), perBarber }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [business.id, tz, today, workingHours, fixedSlots])
+  }, [business.id, tz, today, workingHours, fixedSlots, rhythms])
 
   // Entering the time step: jump to the first date that has a free slot (saves taps).
   const beginTime = useCallback(async (durationMin: number, bId: string, o: CartOffer | null) => {
@@ -327,6 +333,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         if (body?.error === 'no_staff_available') { setError(L.errorNoStaff); return }
         // Audit fix 4: the chosen barber was removed or deactivated while the page was open.
         if (body?.error === 'barber_unavailable') { setError(L.errorBarberGone); reset(); router.refresh(); return }
+        // SPEC 4.30: the shop's rhythm changed while the page was open: reload its rules, then pick again.
+        if (body?.error === 'grid_changed') { setError(L.errorGridChanged); reset(); router.refresh(); return }
         const shopCall = business.phone ? fmt(L.weekCall, { phone: business.phone }) : ''
         if (body?.error === 'existing_appointment' && body.existing) { setMoveAsk(body.existing); return }
         if (body?.error === 'move_pending') { setError(`${L.weekPending} ${shopCall}`.trim()); return }
@@ -415,6 +423,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     d === today ? L.today : d === addDays(today, 1) ? L.tomorrow : frDate(d, { weekday: 'long', day: 'numeric', month: 'long' })
   const whenLabel = date && time ? `${frDate(date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${time}` : ''
   const parts = groupByDayPart(slots)
+  const tabs = timeTabs ? partsWithSlots(parts) : []
+  const tab = timeTabs ? shownPart(parts, pickedPart, time) : null
   const phoneDigits = (business.phone ?? '').replace(/[^\d+]/g, '')
   const canWhatsapp = /^(\+|00)\d{8,}$/.test(phoneDigits)
   const hasDiscount = selection.listTotal > selection.totalPrice
@@ -640,17 +650,28 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
             )}
 
             {!loading && next && !time && (
-              <button className={styles.next} onClick={() => { setDate(next.date); setSlots(next.slots); setDayBarbers(perBarberByDate.current[next.date] ?? {}); setTime(next.time) }}>
+              <button className={styles.next} onClick={() => { setDate(next.date); setSlots(next.slots); setDayBarbers(perBarberByDate.current[next.date] ?? {}); setTime(next.time); setPickedPart(null) }}>
                 {L.nextAvailable} : <b>{dayLabel(next.date)} · {next.time}</b>
               </button>
             )}
 
             {!loading && slots.length === 0 && <p className={styles.muted} style={{ marginTop: 16 }}>{L.noSlots}</p>}
 
-            {!loading && (['morning', 'afternoon', 'evening'] as const).map((part) =>
+            {!loading && timeTabs && tabs.length > 1 && (
+              <div className={styles.partTabs} role="tablist" aria-label={L.chooseTime}>
+                {tabs.map((p) => (
+                  <button key={p} type="button" role="tab" aria-selected={tab === p} className={styles.partTab}
+                    onClick={() => setPickedPart(p)}>
+                    {L[p]} <span className={styles.partCount}>{parts[p].length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {!loading && (['morning', 'afternoon', 'evening'] as const).filter((part) => !timeTabs || part === tab).map((part) =>
               parts[part].length ? (
                 <div key={part}>
-                  <h3 className={styles.h3}>{L[part]}</h3>
+                  {!timeTabs && <h3 className={styles.h3}>{L[part]}</h3>}
                   <div className={styles.slots}>
                     {parts[part].map((s) => {
                       const late = slotDelay(date, s).min

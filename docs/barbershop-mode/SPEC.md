@@ -584,6 +584,45 @@ bookings (Agenda, Aujourd'hui) are not limited.
 The chosen barber must also be an active barber of the shop (audit fix 4); otherwise `barber_unavailable` and the
 page reloads the barbers.
 
+### 4.30 Shop rhythm: presets for online timing (barbershop only)
+
+Decided 2026-12-06 with the owner. Problem: every barber types free durations (25, 40, 50 min), which produce odd
+online times and late days. A shop picks a **rhythm** instead, and durations follow it. No code per shop.
+
+- **A rhythm = 3 numbers** (`lib/barbershop-rhythm.ts`): `slot` (minutes between online start times),
+  `expressMax` (a visit this short, booked alone, starts in the margin at the end of a slot; 0 = none) and
+  `overflowMax` (how far a visit may run past its slot and still hold one slot; 0 = never). The grid rules of 4.21
+  read them instead of fixed numbers.
+- **Per shop** (`businesses.rhythm`, migration 059). **Per barber** is possible but hidden (`employees.rhythm`, not
+  shown in the app): the booking page and `/api/book` already compute each barber's times separately, so a barber's
+  own rhythm wins over the shop's, and "Premier disponible" still works. Nothing stored = 60 / 15 / 30, the rule of
+  4.21, so existing shops (Nouri milano) do not change.
+- **Presets:** **1 heure** (60 / 15 / 30: full cut 45 min, barbe / brushing / cire 15 min at x:45, soin 30 min),
+  **30 min** and **20 min** (a start time every 30 or 20 min for every service, no express, no overflow; a longer
+  service takes several slots), **Libre** (no grid: `fixed_slots` off, the free mode).
+- **"Rythme du salon" (step B):** four tabs (`components/barbershop/rhythm-tabs.tsx`) with the description of the
+  picked one and an example morning from 10:00 (a 45-min cut and a 15-min beard, from the real grid rules). In
+  Settings → Salon it replaces the old "Créneaux fixes" switch and saves at once (`choiceOf` / `patchFor`:
+  1 heure stores `rhythm` NULL, 30 / 20 min store the numbers, Libre only sets `fixed_slots` false). In the first
+  setup it sits on the services step, **1 heure preselected**, saved with the shop. A rhythm set by support that
+  matches no preset shows "Rythme personnalisé".
+- **Locked durations (step C, done):** in a preset, a service's duration is picked from the preset's sizes instead
+  of typed (`sizesFor`, `components/barbershop/duration-sizes.tsx`): **1 heure** Court 15 (barbe, brushing, cire) /
+  Soin 30 / Long 45 (coupe complète); **30 min** 30 / 60 / 90; **20 min** 20 / 40 / 60 (1, 2 or 3 slots). Libre and a
+  custom rhythm keep the typed duration. Settings → Services: saving a duration that does not fit is refused and the
+  list marks such a service "(hors rythme)"; existing durations are never changed by themselves. First setup:
+  picking a rhythm sets each starter service's duration (1 heure: coupe / coupe + barbe / enfant 45, barbe /
+  rasage 15; 30 / 20 min: one slot, coupe + barbe two). Nouri milano's services (15 / 45 / 30 / 15 / 45) all fit 1 heure.
+- Changing rhythm only affects new online bookings; existing appointments never move; the barber's own bookings
+  stay free.
+- A booking page left open while the owner changes the rhythm shows the old times; the server refuses such a time
+  with `grid_changed` and the page reloads the shop's rules ("Le salon vient de changer ses horaires en ligne…").
+  Found in a preview test, 2026-12-06.
+
+Steps: **A** rhythm stored per shop / barber and used by the grid (done, no visible change) · **B** "Rythme du
+salon" tabs at onboarding and in Settings → Salon (done) · **C** service sizes (done) · **D** (later) per-barber rhythm
+in the app.
+
 ## 5. What stays standard for everyone else
 
 All screens listed in section 4 keep their current code path for non-barbershop types.
@@ -695,6 +734,50 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 
 | 2026-11-23 | **Audit of phase 2** found and fixed: stale list (now auto-refreshes), overdue bookings counted as remaining, walk-ins unable to take supplements, dead-end sheet with no services; cancelled bookings hidden by default; Escape closes sheets. | 4.2 |
 
+### 4.31 Times as tabs on the booking page (option, off by default)
+
+- Owner's request 2026-12-06: with a 20 or 30 min rhythm the time list gets long on a phone.
+- Réglages → Salon → **Heures en onglets** (`businesses.time_tabs`, migration 061, default off).
+- On: the time step shows three tabs, Matin (before 12:00) / Après-midi (12:00–16:59) / Soir (17:00+), each with
+  its number of free times; only the chosen tab's times are listed. Parts without free times get no tab; with only
+  one part, no tabs at all. It opens on the first part with times, keeps the client's tab while it still has times,
+  and jumps to the right tab after "Prochaine disponibilité".
+- Off (default): unchanged, one list with Matin / Après-midi / Soir headings.
+- Display only: the server checks times exactly as before. Rules: `lib/barbershop-slots.ts` (`partsWithSlots`,
+  `shownPart`), tests `tests/unit/barbershop-time-tabs.spec.ts`.
+
+### 4.32 Automatic WhatsApp reminders the evening before (option, off by default)
+
+- Owner's decision 2026-12-06: build it ready, switch it on only for a salon that asks (and pays for its own
+  WhatsApp Business number). The free one-tap reminders on Aujourd'hui (`reminders-card.tsx`) stay for everyone.
+- Switch: Réglages → Salon → **Rappels WhatsApp automatiques** (`businesses.auto_reminders`, migration 062).
+  It appears only when the shop has `meta_whatsapp_phone_number_id`, `meta_whatsapp_access_token` and
+  `wa_template_reminder` filled; otherwise one line says "service sur demande".
+- When: the 5-minute job (`/api/cron/barber-nudge`) sends, the day before, between **18:00 and 21:00** shop time,
+  one message per visit of tomorrow (pending/confirmed, not a waiting move request, usable phone).
+- Never twice: visits already reminded by hand are skipped; the mark (`notification_log`, type `reminder_auto`,
+  ref = visit id + time) is written before sending. A moved visit gets a new reminder for its new time. A failed
+  send is marked `reminder_auto_failed`, not retried, and shows as "not reminded" in Aujourd'hui so the barber
+  can send it by hand. Errors are logged without the token.
+- Message: an approved Meta template (category **utility**, language fr) with 4 variables: {{1}} name,
+  {{2}} day, {{3}} time, {{4}} shop. Suggested text: "Bonjour {{1}}, petit rappel : vous avez rendez-vous demain,
+  {{2}}, à {{3}} chez {{4}}. À bientôt !"
+- Rules: `lib/barbershop-auto-reminders.ts` (tests `barbershop-auto-reminders.spec.ts`); sending:
+  `lib/barbershop-auto-reminders-run.ts`, `sendWhatsAppBody` in `lib/whatsapp.ts`.
+- **Setting up a salon that asks** (about 1–3 days, mostly Meta's checks):
+  1. The salon gets a phone number used only for WhatsApp Business API (it can't stay in the normal WhatsApp app).
+  2. Meta Business account → WhatsApp → add the number, verify the business, add a payment card (Meta bills the
+     salon or us directly).
+  3. Create the template above (utility, French), wait for approval (minutes to a day).
+  4. Create a permanent system-user token.
+  5. The owner fills the 4 fields for that shop in Supabase (guarded SQL from Claude), then the salon turns the
+     switch on.
+- **Cost** (Meta list prices from 1 Oct 2026; Tunisia is in "Rest of Africa"): utility template ≈ **$0.004 per
+  delivered reminder** (≈ 0.013 TND). Via Twilio: + $0.005 Twilio fee per message (≈ $0.009 in all). Worst case a
+  busy shop, 40 visits a day × 30 days = 1,200 reminders a month: ≈ **$5 (≈ 15 TND) direct with Meta**, ≈ $11
+  (≈ 35 TND) via Twilio. SMS through Twilio to Tunisia is ≈ $0.28–0.54 per SMS (≈ $340–650 a month for the same
+  shop), so SMS is not offered. Re-check the prices when a salon asks; they change.
+
 ### 4.33 "Ce client a terminé ?" pop-up (barber phone and Aujourd'hui)
 
 - Owner's request 2026-12-07: barbers forget to close visits, which makes the queue, the delay and the takings
@@ -781,6 +864,55 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
 - Not done (later, owner 2026-12-08): actions history and a monthly report to download. The events kept in
   `shop_events` are the base for it.
 
+### 4.36 WhatsApp messages to clients (option, off by default)
+
+- Owner's decisions 2026-12-09: each salon sends from its **own** WhatsApp Business number and its own Meta
+  account (Nouri milano first); everything off by default; a spam protection that stops sending by itself before
+  Meta limits the number. Built and tested on the test database with Meta's free test number first.
+- Where: Réglages → Notifications → **WhatsApp : messages aux clients** (owner only,
+  `components/settings/whatsapp-card.tsx`, actions `whatsapp-actions.ts`). Migration **065**.
+- **Connection** (once): Phone number ID, access token, app secret are typed in the card; the token and the secret
+  are never sent back to the browser ("enregistré ✓"). The card shows the webhook address
+  (`/api/wa/hook/<shop id>`) and a verify token to paste in Meta; subscribe the webhook to `messages` and
+  `phone_number_quality_update`. "Vérifier la connexion" asks Meta for the number's name and quality.
+- **Main switch** `businesses.wa_enabled` (only once connected) and per message (`businesses.wa_settings`, read by
+  `parseWaSettings`, defaults filled in). Modes: **Essentiel** (confirmation, changes, cancellation, reminder),
+  **Complet** (+ delay), **Marketing ciblé** (+ "Revenez").
+- **Messages** (approved Meta templates, French; names and suggested texts in `WA_TEMPLATES` /
+  `WA_TEMPLATE_TEXT`, listed in the card):
+  | Message | Template | When |
+  |---|---|---|
+  | Rendez-vous confirmé | `hj_confirmation` | right after a booking (any source but the night "client fidèle" generator; not move requests) |
+  | Changement accepté / refusé | `hj_deplacement_accepte` / `_refuse` | when the barber, owner or automatic choice answers (refused: the kept visit's time) |
+  | Rendez-vous annulé | `hj_annulation` | a visit still to come cancelled in the agenda (not a refused move request, not an old visit replaced by a move) |
+  | Rappel | `hj_rappel` | 1/2/3/6/12/24 h before or the evening before (18–21 h); a reminder due at night goes the evening before; none if booked inside the window; none if already reminded by hand |
+  | Retard important | `hj_retard` | once per visit, when the estimated delay (SPEC 4.16) reaches 15–60 min, for visits 20 min–3 h away |
+  | Revenez (marketing) | `hj_revenez` | days since last visit ≥ the client's average gap + grace days; ≥ N visits; no coming booking; ≤ 120 days; once per absence; daily maximum |
+- **Clients' consent**: two boxes on the booking page, never pre-ticked: "Recevoir ma confirmation et mes rappels sur
+  WhatsApp" (`clients.wa_optin`) and, under it, "offres du salon … STOP" (`clients.wa_marketing`). An unticked box
+  changes nothing; ticking again gives an "injoignable" number another chance.
+- **Number check**: a delivered message marks the client `wa_status = ok`; Meta error **131026** marks him
+  `unreachable` (no more messages until he ticks the box again). 131026 is not proof of a fake number (old app,
+  terms not accepted…). Undelivered messages are not charged.
+- **Spam protection** (`businesses.wa_pause`): quality 🟡 / event FLAGGED → marketing stopped; 🔴 / DOWNGRADE →
+  only confirmations, changes and cancellations. Checked about once an hour (`quality_rating`) and on Meta's
+  webhook; the owner's phone is told. Only the owner's **Reprendre** lifts it. STOP / ARRÊT (also ستوب) or Meta
+  error 131050 → never marketing again (START undoes it). Reminders, changes, cancellations and marketing only
+  between 9 h and 20 h. Other replies are forwarded to the owner's phone as a notification (an API number has no
+  chat app).
+- **Cost**: each message is stored in `wa_messages` (kind, Meta id, status, cost). The card shows the month's
+  messages by kind, the estimated cost in $ and ≈ DT, and a bar against the **monthly budget**; marketing stops when
+  the budget is reached, booking messages never stop for money. Prices editable in `wa_settings`
+  (defaults $0.004 utility, $0.0225 marketing).
+- **Never twice**: a row is claimed first (unique shop + `dedupe_key`), then sent. Runs every 5 min in the
+  `barber-nudge` job, right after a booking / move answer / barber cancellation, and on the card's "Vérifier les
+  envois maintenant" (the test database has no scheduled job). The older evening reminder (4.32) skips shops on
+  this feature.
+- Test: "Envoyer un test" sends Meta's `hello_world` or any template with sample values to a typed number (with
+  Meta's test number, only its registered test recipients receive).
+- Rules `lib/barbershop-wa.ts` (tests `barbershop-wa.spec.ts`), sending `lib/barbershop-wa-run.ts`, webhook
+  `app/api/wa/hook/[businessId]/route.ts` (signature `lib/barbershop-wa-sign.ts`).
+
 ### 4.37 "Encaisser" sheet for the owner (Aujourd'hui and Agenda)
 
 - Owner's request 2026-12-08/09: "Encaisser" used to open the full Caisse (`/pos`), built for shops selling many
@@ -856,3 +988,27 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
   never reads the category. An undo script puts the old typed categories back (tested: the page is then pixel-identical).
 - A shop can still create its own service with its own name inside a category. A new category is added by us (one
   line in the list and the database check), never by a shop.
+
+### 4.40 How a client books a service: one question (barbershop only)
+
+- SCOPE.md §6 step S2, owner's OK 2026-12-10. Réglages → Prestations asks **"Comment le client le réserve ?"** with three
+  choices instead of "Type Principale / Supplément" + "Réservable seul":
+  | On screen | Stored (unchanged columns) | Examples |
+  |---|---|---|
+  | **Prestation de base** | `kind = 'main'` | Coupe, Coupe enfant |
+  | **Extra ou seul** | `kind = 'supplement'`, `bookable_alone = true` | Barbe, Brushing, Soin visage |
+  | **Extra seulement** | `kind = 'supplement'`, `bookable_alone = false` | Masque, Wax |
+- **No migration, no booking-page change**: the three choices are what the two columns already mean (the booking rules
+  only read `bookable_alone` on a supplement, so a base service's old value does not matter). Existing services show
+  under the new names.
+- **Durations**: with a rhythm preset, an extra may always last **15 min** ("Court") on top of the rhythm's sizes
+  (30 min rhythm: 15 / 30 / 60 / 90; 20 min: 15 / 20 / 40 / 60; "1 heure" unchanged 15 / 30 / 45). A base service keeps the
+  rhythm's sizes. Online, a 15-min extra alone takes one slot start; coupe 30 + barbe 15 = 45 min holds the next start too
+  (grid rules SPEC 4.21 / 4.30 unchanged). "Libre": typed as before. A duration outside the sizes stays marked "hors rythme"
+  (Dali's Protéine pro 75 min until step S3).
+- "Inclut déjà" (base) and "Un seul choix avec" (extras) are folded under **Plus d'options** (opened by itself when the
+  service already uses one).
+- An extra turned into a base service is removed from the "Inclut déjà" of other services; a grey note names them.
+- A shop whose active services have "Extra seulement" but no base service gets an orange warning (nothing to add them to).
+- Changing a type never changes existing bookings. Rules `lib/barbershop-service-type.ts` (tests
+  `barbershop-service-type.spec.ts`), screen `components/settings/barbershop-services.tsx`.

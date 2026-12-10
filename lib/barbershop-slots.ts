@@ -80,3 +80,19 @@ export function groupByDayPart(slots: string[]): Record<DayPart, string[]> {
   slots.forEach((s) => g[dayPartOf(s)].push(s))
   return g
 }
+
+/** Parts of the day that have at least one free time, in day order (SPEC 4.31 tabs). */
+export function partsWithSlots(g: Record<DayPart, string[]>): DayPart[] {
+  return (['morning', 'afternoon', 'evening'] as const).filter((p) => g[p].length > 0)
+}
+
+/**
+ * Which tab to show: the one the client picked if it still has times, else the part of the chosen time,
+ * else the first part with times. Null when the day has no free time.
+ */
+export function shownPart(g: Record<DayPart, string[]>, picked: DayPart | null, time: string): DayPart | null {
+  const avail = partsWithSlots(g)
+  if (picked && avail.includes(picked)) return picked
+  if (time && avail.includes(dayPartOf(time))) return dayPartOf(time)
+  return avail[0] ?? null
+}

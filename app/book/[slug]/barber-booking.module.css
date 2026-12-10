@@ -82,6 +82,15 @@
 .dom { font-size: 20px; font-weight: 700; }
 
 /* Slots */
+/* SPEC 4.31: Matin / Après-midi / Soir tabs (option). */
+.partTabs { display: flex; gap: 6px; margin-top: 16px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.partTab {
+  flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted, #9a9a9a);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.partTab[aria-selected='true'] { background: var(--accent); color: #111; }
+.partCount { font-size: 12px; font-weight: 700; opacity: 0.7; }
+.partTabs + div .slots { margin-top: 12px; }
 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .slot {
   min-height: 48px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px;

@@ -28,7 +28,8 @@ you did not make), `git pull origin main`, then read `docs/barbershop-mode/HANDO
 6. **Preview deployments use the test database** `barber-test` (`bkttylirsxgqmivgppgg`), production uses
    `barber-managment`. Test write flows on a preview, never on we-discipline.com. Never point Preview
    settings back at production, and never add scheduled jobs (pg_cron) to `barber-test`: they would call the
-   live site. Every new migration runs in `barber-test` first, then in production (owner runs both).
+   live site. Every new migration runs in `barber-test` first (Claude may run SQL there itself, owner's decision
+   2026-12-06; check first that it is the test project), then in production (owner runs it).
 7. **No `next build` on the owner's PC** (low memory). Use `npx tsc --noEmit` and the tests locally; let
    Vercel's preview build check the build.
 8. **Report in plain, simple language.** The owner is not very technical: say what changes for the shop,
@@ -84,10 +85,11 @@ you did not make), `git pull origin main`, then read `docs/barbershop-mode/HANDO
 | What | Where |
 |---|---|
 | Rules for AI sessions (this file) | `CLAUDE.md` |
-| Current state, priorities, known risks | `docs/barbershop-mode/HANDOFF.md` |
+| Topic index: SPEC section + code per feature | `docs/barbershop-mode/README.md` |
+| Current state, priorities, known risks | `docs/barbershop-mode/HANDOFF.md` | (§0 release queue)
 | Phase table at a glance | `docs/barbershop-mode/STATUS.md` |
 | Product behaviour, decisions (the "why") | `docs/barbershop-mode/SPEC.md` |
-| Every change, newest first | `docs/barbershop-mode/CHANGELOG.md` |
+| Every change, newest first | `docs/barbershop-mode/CHANGELOG.md` (older: `changelog/`) |
 | Original Pronto docs (legacy, not barbershop) | `README.md`, `CONTRIBUTING.md`, `docs/README.*.md` |
 
 ## 6. Known traps

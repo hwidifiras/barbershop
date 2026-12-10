@@ -10,6 +10,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
 import { unpaidDaysOf, unpaidLimits, unpaidPageCount } from '@/lib/barbershop-unpaid'
 import { REMINDER_TYPE, remindable, reminderRef, type ReminderAppt } from '@/lib/barbershop-reminders'
+import { AUTO_REMINDER_TYPE } from '@/lib/barbershop-auto-reminders'
 import { accentFor } from '@/lib/barbershop-theme'
 import { TodayView, type TodayAppointment } from './today-view'
 
@@ -73,7 +74,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   // notification_log is readable by the server only; limited to this shop and these bookings.
   const { data: marks } = refs.size
     ? await createServiceClient().from('notification_log').select('ref_id')
-        .eq('business_id', business.id).eq('type', REMINDER_TYPE).in('ref_id', [...refs.keys()])
+        .eq('business_id', business.id).in('type', [REMINDER_TYPE, AUTO_REMINDER_TYPE]).in('ref_id', [...refs.keys()])
     : { data: [] as { ref_id: string }[] }
   const remindedIds = (marks ?? []).map((m) => refs.get(m.ref_id)).filter((id): id is string => !!id)
   const tomorrowLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })

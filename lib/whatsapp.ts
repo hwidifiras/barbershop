@@ -57,6 +57,26 @@ export async function sendWhatsAppMessage(
   }
 }
 
+// ─── Send a ready-made body (template messages, SPEC 4.32) ──────────────────
+/** Posts a Cloud API message body (e.g. reminderTemplateBody). Never logs the token. */
+export async function sendWhatsAppBody(
+  body: Record<string, unknown>,
+  credentials: { phoneNumberId: string; accessToken: string },
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const res = await fetch(`${BASE}/${encodeURIComponent(credentials.phoneNumberId)}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credentials.accessToken}` },
+      body: JSON.stringify(body),
+    })
+    if (res.ok) return { ok: true }
+    const json = await res.json().catch(() => null)
+    return { ok: false, error: String(json?.error?.message ?? `http_${res.status}`).slice(0, 200) }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message.slice(0, 200) : 'network' }
+  }
+}
+
 // ─── Шаблоны сообщений (plain text, без HTML) ────────────────────────────────
 
 export function tplBookingConfirmation(opts: {
