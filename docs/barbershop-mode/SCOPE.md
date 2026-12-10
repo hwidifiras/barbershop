@@ -413,7 +413,7 @@ If it fits none of these places, it is version 2.
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
-| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🧪 | feat/service-types · no migration | On test 2026-12-10, owner could not sign in yet; publish with/after Push B; SPEC 4.40; needs Push B (rhythm sizes) to go live |
+| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | ✅ | feat/service-types · no migration | Owner tested 2026-12-10 (after the sign-in help); publish with/after Push B; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
@@ -432,6 +432,10 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10 ~23:00: **S2 tested by the owner** on the preview. Read-only check for publishing: Nouri milano has no base
+  service marked "réservable seul", all 7 durations fit "1 heure" (15/30/45), his "Inclut déjà" (Coupe Complet 2, Coupe
+  cheveux 1) are kept and shown under "Plus d'options". Daly coiff: only Protéine pro 75 is "hors rythme" (comes from Push B,
+  not S2).
 - 2026-12-10 ~22:40: ~~S2 tested by the owner~~ correction: the owner could not sign in on the preview yet (sign-in "doesn't respond"); found: Google sign-in is not set up on barber-test, and the error message appears at the top of the form. Earlier note kept for the live check: Live check (read-only): production still `3c029e2` (S1);
   Nouri milano's and Daly coiff's 14 services unchanged; online bookings still coming in after S1 (Nouri 9 in 24 h, last
   22:31 Tunis; Daly 4). S2 waits for Push B to be published.
