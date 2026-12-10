@@ -413,7 +413,7 @@ If it fits none of these places, it is version 2.
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
-| S2 | Time types Express / Prestation | ⬜ | | |
+| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🔨 | feat/service-types · no migration | Owner OK 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
@@ -432,6 +432,10 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10 ~22:00: **S2 agreed and built.** Change from the plan: "Express = 15 min" would have stopped Anoir's 30-min
+  Soin de visage from being booked alone or added, so type and duration became two separate questions. Same stored
+  columns (no migration, booking pages unchanged). Unit tests incl. Nouri's and Dali's real service lists, the 30-min grid
+  case (coupe 30 + barbe 15 holds the next start). Preview test next.
 - 2026-12-10 ~21:40: **S1 live.** Owner asked to publish now. Clean S1-only branch on top of the live version (release/s1-categories),
   checks + preview test passed. Owner ran 068 (checked), code published (main `3c029e2`), live pages checked unchanged,
   then owner ran the sorting script: Nouri "Coupes · Barbe & rasage · Coiffage · Soins visage · Enfants", Daly "Coupes ·
