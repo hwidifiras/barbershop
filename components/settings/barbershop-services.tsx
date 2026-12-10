@@ -10,7 +10,8 @@ import { Pencil, Trash2, Plus, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
 import { fr, fmt } from '@/lib/barbershop-fr'
-import { fitsRhythm, sizesFor, type RhythmChoice } from '@/lib/barbershop-rhythm'
+import { type RhythmChoice } from '@/lib/barbershop-rhythm'
+import { SERVICE_TYPES, fitsType, includesToClean, missingBase, sizesForType, typeFields, typeOf, type ServiceType } from '@/lib/barbershop-service-type'
 import { DurationSizes } from '@/components/barbershop/duration-sizes'
 import { SERVICE_CATEGORIES, categoryLabel, categoryPatch, isCategoryKey } from '@/lib/barbershop-categories'
 
@@ -61,29 +62,31 @@ const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:
 const label = 'text-xs font-medium text-gray-500'
 
 export function BarbershopServices({ businessId, currency, services: initServices, offers: initOffers, barbers, rhythm = 'libre' }: Props) {
-  const sizes = sizesFor(rhythm)
   const supabase = createClient()
   const money = (n: number) => formatCurrency(n, currency, 'fr-FR')
   const [services, setServices] = useState(initServices)
   const [offers, setOffers] = useState(initOffers)
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
   const nameOf = (id: string) => services.find((s) => s.id === id)?.name ?? '—'
 
   // ── services ──────────────────────────────────────────────────────────
   const emptySvc = {
-    id: '', name: '', description: '', price: '', duration: '30', category: '', kind: 'main', alone: false,
-    includes: [] as string[], groupChoice: '', newGroup: '',
+    id: '', name: '', description: '', price: '', duration: '30', category: '', type: 'base' as ServiceType,
+    includes: [] as string[], groupChoice: '', newGroup: '', more: false,
   }
   const [svcForm, setSvcForm] = useState<typeof emptySvc | null>(null)
   const [confirmDelSvc, setConfirmDelSvc] = useState<string | null>(null)
   const groups = Array.from(new Set(services.map((s) => s.exclusive_group?.trim()).filter(Boolean))) as string[]
-  const supplements = services.filter((s) => s.kind === 'supplement')
+  // Extras that a base service can "include" (never the service being edited itself).
+  const supplements = services.filter((s) => s.kind === 'supplement' && s.id !== svcForm?.id)
   const duplicateName = !!svcForm && svcForm.name.trim() !== '' &&
     services.some((s) => s.id !== svcForm.id && s.name.trim().toLowerCase() === svcForm.name.trim().toLowerCase())
 
   async function saveService() {
     if (!svcForm) return
+    setNote(null)
     const name = svcForm.name.trim()
     const price = num(svcForm.price || '0')
     const duration = Math.round(num(svcForm.duration || '0'))
@@ -91,21 +94,31 @@ export function BarbershopServices({ businessId, currency, services: initService
     // SPEC 4.39: a category from the fixed list is required (svcForm.category holds its code).
     if (!isCategoryKey(svcForm.category)) return setMsg(S.categoryRequired)
     if (!Number.isFinite(price) || price < 0 || !Number.isFinite(duration) || duration < 1) return setMsg(O.errorPrice)
-    if (!fitsRhythm(rhythm, duration)) return setMsg(fmt(S.offRhythmHint, { n: duration }))
+    if (!fitsType(rhythm, svcForm.type, duration)) return setMsg(fmt(S.offRhythmHint, { n: duration }))
     setBusy('svc'); setMsg(null)
     const group = svcForm.groupChoice === '__new__' ? svcForm.newGroup.trim() : svcForm.groupChoice
+    const fields = typeFields(svcForm.type)
     const row = {
       name, description: svcForm.description.trim() || null, price, duration_min: duration,
-      ...categoryPatch(svcForm.category), kind: svcForm.kind,
-      bookable_alone: svcForm.kind === 'supplement' ? svcForm.alone : false,
-      // "Inclut déjà" only makes sense on a main service; a group only on a supplement.
-      includes: svcForm.kind === 'main' ? svcForm.includes : [],
-      exclusive_group: svcForm.kind === 'supplement' && group ? group : null,
+      ...categoryPatch(svcForm.category), ...fields,
+      // "Inclut déjà" only makes sense on a base service; a group only on an extra.
+      includes: fields.kind === 'main' ? svcForm.includes : [],
+      exclusive_group: fields.kind === 'supplement' && group ? group : null,
     }
     if (svcForm.id) {
       const { data, error } = await supabase.from('services').update(row).eq('id', svcForm.id).select().single()
-      if (error || !data) setMsg(S.saveError)
-      else { setServices((l) => l.map((x) => (x.id === data.id ? { ...x, ...data, price: Number(data.price) } : x))); setSvcForm(null) }
+      if (error || !data) { setMsg(S.saveError); setBusy(null); return }
+      let next = services.map((x) => (x.id === data.id ? { ...x, ...data, price: Number(data.price) } : x))
+      // SPEC 4.40: an extra that became a base service can't stay "included" in another one.
+      const clean = fields.kind === 'main' ? includesToClean(next, data.id) : []
+      const cleaned: string[] = []
+      for (const c of clean) {
+        const { error: e2 } = await supabase.from('services').update({ includes: c.includes }).eq('id', c.id)
+        if (!e2) { cleaned.push(c.id); next = next.map((x) => (x.id === c.id ? { ...x, includes: c.includes } : x)) }
+      }
+      setServices(next); setSvcForm(null)
+      if (cleaned.length) setNote(fmt(S.includesCleaned, { names: cleaned.map((id) => next.find((x) => x.id === id)?.name ?? '—').join(', ') }))
+      if (cleaned.length < clean.length) setMsg(S.saveError)
     } else {
       const { data, error } = await supabase.from('services').insert({ ...row, business_id: businessId }).select().single()
       if (error || !data) setMsg(S.saveError)
@@ -203,6 +216,7 @@ export function BarbershopServices({ businessId, currency, services: initService
   return (
     <div className="space-y-6">
       {msg && <p role="alert" className="text-sm rounded-lg border border-red-200 bg-red-50 text-red-700 px-3 py-2">{msg}</p>}
+      {note && <p role="status" data-testid="svc-note" className="text-sm rounded-lg border border-gray-200 bg-gray-50 text-gray-700 px-3 py-2">{note}</p>}
 
       {/* ── Services ─────────────────────────────────────────────── */}
       <section className="bg-white rounded-xl border border-gray-200 p-5">
@@ -231,12 +245,28 @@ export function BarbershopServices({ businessId, currency, services: initService
                 </select>
                 {svcForm.id && !isCategoryKey(svcForm.category) && <p className="text-xs text-amber-700 mt-1">{S.categoryToSortHint}</p>}
               </div>
+            </div>
+            {/* SPEC 4.40: one question instead of Principale / Supplément / Réservable seul. */}
+            <div role="radiogroup" aria-label={S.typeTitle}>
+              <label className={label}>{S.typeTitle}</label>
+              <div className="mt-1 grid gap-2">
+                {SERVICE_TYPES.map((t) => (
+                  <button key={t} type="button" role="radio" aria-checked={svcForm.type === t} data-testid={`svc-type-${t}`}
+                    onClick={() => setSvcForm({ ...svcForm, type: t })}
+                    className={`text-left rounded-lg border px-3 py-2 ${svcForm.type === t ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-800'}`}>
+                    <div className="text-sm font-semibold">{S.types[t].name}</div>
+                    <div className={`text-xs mt-0.5 ${svcForm.type === t ? 'text-gray-200' : 'text-gray-500'}`}>{S.types[t].hint}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
               <div><label className={label}>{S.price}</label><input className={input} inputMode="decimal" value={svcForm.price} onChange={(e) => setSvcForm({ ...svcForm, price: e.target.value })} /></div>
-              {sizes ? (
+              {sizesForType(rhythm, svcForm.type) ? (
                 <div className="sm:col-span-2">
                   <label className={label}>{S.duration}</label>
-                  <DurationSizes sizes={sizes} label={S.duration} value={Math.round(num(svcForm.duration || '0'))} onChange={(m) => setSvcForm({ ...svcForm, duration: String(m) })} />
-                  {!fitsRhythm(rhythm, Math.round(num(svcForm.duration || '0')))
+                  <DurationSizes sizes={sizesForType(rhythm, svcForm.type)!} label={S.duration} value={Math.round(num(svcForm.duration || '0'))} onChange={(m) => setSvcForm({ ...svcForm, duration: String(m) })} />
+                  {!fitsType(rhythm, svcForm.type, Math.round(num(svcForm.duration || '0')))
                     ? <p className="text-xs text-amber-700 mt-1">{fmt(S.offRhythmHint, { n: svcForm.duration })}</p>
                     : <p className="text-xs text-gray-500 mt-1">{S.sizeHint}</p>}
                 </div>
@@ -246,13 +276,11 @@ export function BarbershopServices({ businessId, currency, services: initService
             </div>
             <div><label className={label}>{S.description}</label><input className={input} value={svcForm.description} onChange={(e) => setSvcForm({ ...svcForm, description: e.target.value })} /></div>
             <div>
-              <label className={label}>{S.kind}</label>
-              <div className="mt-1 flex gap-2">
-                <Chip on={svcForm.kind === 'main'} onClick={() => setSvcForm({ ...svcForm, kind: 'main' })}>{S.kindMain}</Chip>
-                <Chip on={svcForm.kind === 'supplement'} onClick={() => setSvcForm({ ...svcForm, kind: 'supplement' })}>{S.kindSupplement}</Chip>
-              </div>
+              <button type="button" aria-expanded={svcForm.more} onClick={() => setSvcForm({ ...svcForm, more: !svcForm.more })}
+                className="text-sm font-medium text-gray-600 underline underline-offset-2">{svcForm.more ? S.lessOptions : S.moreOptions}</button>
             </div>
-            {svcForm.kind === 'main' && (
+            {svcForm.more && (<>
+            {typeFields(svcForm.type).kind === 'main' && (
               <div>
                 <label className={label}>{S.includesTitle}</label>
                 {supplements.length === 0 ? (
@@ -272,7 +300,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                 )}
               </div>
             )}
-            {svcForm.kind === 'supplement' && (
+            {typeFields(svcForm.type).kind === 'supplement' && (
               <div>
                 <label className={label}>{S.groupTitle}</label>
                 <select className={input} value={svcForm.groupChoice} onChange={(e) => setSvcForm({ ...svcForm, groupChoice: e.target.value })}>
@@ -286,15 +314,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                 <p className="text-xs text-gray-400 mt-1">{S.groupHint}</p>
               </div>
             )}
-            {svcForm.kind === 'supplement' && (
-              <div className="flex items-start justify-between gap-4 rounded-lg bg-white border border-gray-200 p-3">
-                <div>
-                  <div className="text-sm font-medium text-gray-900">{S.aloneLabel}</div>
-                  <p className="text-xs text-gray-500 mt-0.5">{svcForm.alone ? S.aloneHintOn : S.aloneHintOff}</p>
-                </div>
-                <Toggle checked={svcForm.alone} label={S.aloneLabel} onChange={(v) => setSvcForm({ ...svcForm, alone: v })} />
-              </div>
-            )}
+            </>)}
             <div className="flex gap-2 pt-1">
               <button type="button" disabled={busy === 'svc'} onClick={() => void saveService()}
                 className="inline-flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-60">
@@ -306,6 +326,7 @@ export function BarbershopServices({ businessId, currency, services: initService
         )}
 
         {services.length === 0 && !svcForm && <p className="text-sm text-gray-500 mt-4">{S.empty}</p>}
+        {missingBase(services) && <p data-testid="svc-no-base" className="text-sm rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-3 py-2 mt-4">{S.noBase}</p>}
 
         <ul className="mt-4 divide-y divide-gray-100">
           {services.map((s) => (
@@ -313,12 +334,11 @@ export function BarbershopServices({ businessId, currency, services: initService
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium text-gray-900">{s.name}</span>
-                  {s.kind === 'supplement' && <span className="text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 px-2 py-0.5">{S.badgeSupplement}</span>}
-                  {s.kind === 'supplement' && s.bookable_alone && <span className="text-[11px] font-semibold rounded-full bg-gray-100 text-gray-700 px-2 py-0.5">{S.badgeAlone}</span>}
+                  {typeOf(s) !== 'base' && <span data-testid="svc-type-badge" className="text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 px-2 py-0.5">{S.types[typeOf(s)].name}</span>}
                   {!isCategoryKey(s.category_key) && <span data-testid="svc-to-sort" className="text-[11px] font-semibold rounded-full bg-orange-100 text-orange-800 px-2 py-0.5">{S.categoryToSort}</span>}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5">
-                  {fmt(S.minutes, { n: s.duration_min })}{!fitsRhythm(rhythm, s.duration_min) && <span className="ml-1 font-semibold text-amber-700">({S.offRhythm})</span>} · {money(Number(s.price))}{isCategoryKey(s.category_key) ? ` · ${categoryLabel(s.category_key)}` : s.category ? ` · ${s.category}` : ''}
+                  {fmt(S.minutes, { n: s.duration_min })}{!fitsType(rhythm, typeOf(s), s.duration_min) && <span className="ml-1 font-semibold text-amber-700">({S.offRhythm})</span>} · {money(Number(s.price))}{isCategoryKey(s.category_key) ? ` · ${categoryLabel(s.category_key)}` : s.category ? ` · ${s.category}` : ''}
                 </div>
                 {s.kind === 'main' && s.includes.length > 0 && (
                   <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeIncludes, { names: s.includes.map((id) => services.find((x) => x.id === id)?.name ?? '—').join(', ') })}</div>
@@ -339,7 +359,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                 </div>
               ) : (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', kind: s.kind, alone: s.bookable_alone, includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '' }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
+                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', type: typeOf(s), includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '', more: (s.includes ?? []).length > 0 || !!s.exclusive_group }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
                   <button type="button" aria-label={`${S.remove} ${s.name}`} onClick={() => setConfirmDelSvc(s.id)} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Trash2 className="w-4 h-4" /></button>
                 </div>
               )}

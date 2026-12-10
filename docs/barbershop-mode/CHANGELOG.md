@@ -4,6 +4,16 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-10 — Service type in one question (SPEC 4.40, SCOPE §6 step S2)
+
+- Réglages → Prestations: "Comment le client le réserve ?" Prestation de base / Extra ou seul / Extra seulement replaces
+  "Principale / Supplément" + "Réservable seul". Same columns (`kind`, `bookable_alone`), **no migration**, booking pages
+  unchanged. Extras may last 15 min in any rhythm preset. "Inclut déjà" / "Un seul choix" under "Plus d'options". Extra
+  turned base → removed from others' "Inclut déjà". Warning when "Extra seulement" services have no base.
+- Files: `lib/barbershop-service-type.ts` (new) + tests, `components/settings/barbershop-services.tsx`,
+  `components/barbershop/duration-sizes.tsx` ("Court" name for the extra 15 min), `lib/barbershop-fr.ts`.
+- Needs the rhythm sizes (Push B): publish with or after Push B. Non-barbershop screens untouched.
+
 ## 2026-12-10 — Fixed service categories (SPEC 4.39, SCOPE §6 step S1)
 
 - Owner's decision: categories are picked from a fixed list of 9 (Coupes · Barbe & rasage · Coiffage · Soins visage · Soins cheveux · Couleur · Épilation · Enfants · Mariage & événements), never typed. Réglages → Prestations: a list, required to save; services without one show "À classer".

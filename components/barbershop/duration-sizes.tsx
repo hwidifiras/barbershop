@@ -9,8 +9,14 @@ const S = fr.services
 
 function sizeName(sizes: number[], i: number): string {
   if (sizes[0] === 15 && sizes.length === 3 && sizes[2] === 45) return [S.sizeShort, S.sizeCare, S.sizeLong][i]
-  return i === 0 ? '' : fmt(S.sizeSlots, { n: i + 1 })
+  // SPEC 4.40: an extra gets 15 min in front of the slot sizes (15 / 30 / 60 / 90): "Court", then 1, 2, 3 slots.
+  const extra = sizes[0] === 15 && sizes.length === 4 ? 1 : 0
+  if (i < extra) return S.sizeShort
+  const j = i - extra
+  return j === 0 ? '' : fmt(S.sizeSlots, { n: j + 1 })
 }
+
+export { sizeName }
 
 export function DurationSizes({ sizes, value, onChange, label }: {
   sizes: number[]; value: number; onChange: (min: number) => void; label: string

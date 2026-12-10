@@ -991,3 +991,27 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
   never reads the category. An undo script puts the old typed categories back (tested: the page is then pixel-identical).
 - A shop can still create its own service with its own name inside a category. A new category is added by us (one
   line in the list and the database check), never by a shop.
+
+### 4.40 How a client books a service: one question (barbershop only)
+
+- SCOPE.md §6 step S2, owner's OK 2026-12-10. Réglages → Prestations asks **"Comment le client le réserve ?"** with three
+  choices instead of "Type Principale / Supplément" + "Réservable seul":
+  | On screen | Stored (unchanged columns) | Examples |
+  |---|---|---|
+  | **Prestation de base** | `kind = 'main'` | Coupe, Coupe enfant |
+  | **Extra ou seul** | `kind = 'supplement'`, `bookable_alone = true` | Barbe, Brushing, Soin visage |
+  | **Extra seulement** | `kind = 'supplement'`, `bookable_alone = false` | Masque, Wax |
+- **No migration, no booking-page change**: the three choices are what the two columns already mean (the booking rules
+  only read `bookable_alone` on a supplement, so a base service's old value does not matter). Existing services show
+  under the new names.
+- **Durations**: with a rhythm preset, an extra may always last **15 min** ("Court") on top of the rhythm's sizes
+  (30 min rhythm: 15 / 30 / 60 / 90; 20 min: 15 / 20 / 40 / 60; "1 heure" unchanged 15 / 30 / 45). A base service keeps the
+  rhythm's sizes. Online, a 15-min extra alone takes one slot start; coupe 30 + barbe 15 = 45 min holds the next start too
+  (grid rules SPEC 4.21 / 4.30 unchanged). "Libre": typed as before. A duration outside the sizes stays marked "hors rythme"
+  (Dali's Protéine pro 75 min until step S3).
+- "Inclut déjà" (base) and "Un seul choix avec" (extras) are folded under **Plus d'options** (opened by itself when the
+  service already uses one).
+- An extra turned into a base service is removed from the "Inclut déjà" of other services; a grey note names them.
+- A shop whose active services have "Extra seulement" but no base service gets an orange warning (nothing to add them to).
+- Changing a type never changes existing bookings. Rules `lib/barbershop-service-type.ts` (tests
+  `barbershop-service-type.spec.ts`), screen `components/settings/barbershop-services.tsx`.

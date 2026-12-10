@@ -875,7 +875,18 @@ export const fr = {
   },
   services: {
     title: 'Prestations',
-    hint: 'Les prestations principales sont réservées par vos clients. Les suppléments (cire, contour…) s\'ajoutent à une prestation.',
+    hint: 'Les prestations de base sont réservées seules. Les extras (barbe, brushing, cire…) s\'ajoutent à une prestation de base, ou se réservent seuls si vous le permettez.',
+    // SPEC 4.40: how a client books a service (one question instead of Principale / Supplément / Réservable seul).
+    typeTitle: 'Comment le client le réserve ?',
+    types: {
+      base: { name: 'Prestation de base', hint: 'Ex. Coupe, Coupe enfant. Réservée seule ; on peut y ajouter des extras.' },
+      extra_or_alone: { name: 'Extra ou seul', hint: 'Ex. Barbe, Brushing, Soin visage. Réservé seul, ou ajouté à une prestation de base.' },
+      extra_only: { name: 'Extra seulement', hint: 'Ex. Masque, Wax. Seulement ajouté à une prestation de base.' },
+    },
+    moreOptions: "Plus d'options",
+    lessOptions: "Moins d'options",
+    noBase: "Aucune prestation de base : vos « Extra seulement » ne peuvent pas être réservés. Ajoutez une prestation de base (ex. Coupe).",
+    includesCleaned: 'Devenue prestation de base, elle a été retirée de « Inclut déjà » de : {names}.',
     add: 'Ajouter une prestation',
     edit: 'Modifier',
     remove: 'Supprimer',
