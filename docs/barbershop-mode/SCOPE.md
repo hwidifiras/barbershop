@@ -412,7 +412,7 @@ If it fits none of these places, it is version 2.
 | B-N8 | Alert when booking fails | ⬜ | | |
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
-| **S1** | Fixed categories | 🧪 | feat/service-categories · **068** (before merging) | Built + tested on test 2026-12-10; conversion script for Nouri + Daly tested on copies; waiting for owner's test |
+| **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
 | S2 | Time types Express / Prestation | ⬜ | | |
 | S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
@@ -432,6 +432,11 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10 ~21:40: **S1 live.** Owner asked to publish now. Clean S1-only branch on top of the live version (release/s1-categories),
+  checks + preview test passed. Owner ran 068 (checked), code published (main `3c029e2`), live pages checked unchanged,
+  then owner ran the sorting script: Nouri "Coupes · Barbe & rasage · Coiffage · Soins visage · Enfants", Daly "Coupes ·
+  Barbe & rasage · Coiffage · Soins cheveux · Enfants"; service cards (names, times, prices) identical to before.
+  Undo: `S1-2-annuler-si-besoin.sql` (owner) + Vercel rollback.
 - 2026-12-10: owner: Anoir's Brushing → Coiffage too, "if Anoir isn't harmed". Checked: only the heading changes
   (no code for times, prices or rules reads the category). **Undo script** written and tested on the copies: the copy of
   Anoir's page went back pixel-identical to today. Conversion re-run: "Coupes · Barbe & rasage · Coiffage · Soins visage · Enfants".
