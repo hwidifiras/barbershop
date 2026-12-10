@@ -413,7 +413,7 @@ If it fits none of these places, it is version 2.
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
-| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🧪 | feat/service-types · no migration | On test 2026-12-10 (preview e769069); SPEC 4.40; needs Push B (rhythm sizes) to go live |
+| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | ✅ | feat/service-types · no migration | Owner tested 2026-12-10; publish with/after Push B; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
@@ -432,6 +432,9 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10 ~22:40: **S2 tested by the owner** on the preview. Live check (read-only): production still `3c029e2` (S1);
+  Nouri milano's and Daly coiff's 14 services unchanged; online bookings still coming in after S1 (Nouri 9 in 24 h, last
+  22:31 Tunis; Daly 4). S2 waits for Push B to be published.
 - 2026-12-10 ~22:20: **S2 on test.** Preview test at 390 px on the demo shop (30-min rhythm): Brushing 15 min no longer
   "hors rythme"; extras get "Court · 15 min", base services don't; "Plus d'options" folded (opens by itself when used);
   an included extra turned base is removed from "Inclut déjà" with the note; test services deleted, demo data checked
