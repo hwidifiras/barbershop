@@ -284,6 +284,7 @@ export type Database = {
           price: number
           duration_min: number
           category: string | null
+          category_key: string | null
           is_active: boolean
           capacity: number
           kind: string
@@ -301,6 +302,7 @@ export type Database = {
           price: number
           duration_min?: number
           category?: string | null
+          category_key?: string | null
           is_active?: boolean
           capacity?: number
           kind?: string
@@ -318,6 +320,7 @@ export type Database = {
           price?: number
           duration_min?: number
           category?: string | null
+          category_key?: string | null
           is_active?: boolean
           capacity?: number
           kind?: string

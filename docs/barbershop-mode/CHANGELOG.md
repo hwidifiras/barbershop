@@ -4,6 +4,15 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-10 — Fixed service categories (SPEC 4.39, SCOPE §6 step S1)
+
+- Owner's decision: categories are picked from a fixed list of 9 (Coupes · Barbe & rasage · Coiffage · Soins visage · Soins cheveux · Couleur · Épilation · Enfants · Mariage & événements), never typed. Réglages → Prestations: a list, required to save; services without one show "À classer".
+- Booking page: fixed headings in a fixed order; services not converted yet keep their typed group (a shop with no codes looks exactly as before); an old "Coupes" joins the fixed "Coupes".
+- Sign-up starters come sorted into categories.
+- Migration **068** `services.category_key` (additive, nullable, checked against the list). **Before merging** (the booking page and Réglages read the column). Applied in barber-test 2026-12-10.
+- Files: `lib/barbershop-categories.ts` (+ `tests/unit/barbershop-categories.spec.ts`), `components/settings/barbershop-services.tsx`, `app/book/[slug]/page.tsx`, `app/book/[slug]/barber-booking.tsx`, `app/(dashboard)/settings/page.tsx`, `lib/barbershop-onboarding.ts` (+ test), `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`.
+- Verified: tsc, vitest 440, node tests 42, i18n. Non-barbershop types unaffected (their services form and booking page are not touched; the column stays empty).
+
 ## 2026-12-10 — "Non encaissés" page: unpaid visits never vanish (SPEC 4.38)
 
 - Owner's request: "Terminé, pas encaissé" visits stay N days in Aujourd'hui's "À encaisser" box (Réglages → Salon, 2 days by default), then wait on a new page **Non encaissés** (Plus menu, with a count; link under the box) until handled, instead of disappearing after 7 days.

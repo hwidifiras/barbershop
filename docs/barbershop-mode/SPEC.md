@@ -965,3 +965,27 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   (`actions.ts`) check the owner's session and shop, that the visit's time is over and its status (all or nothing
   against a tap elsewhere). Rules in `lib/barbershop-unpaid.ts`, tested (`tests/unit/barbershop-unpaid.spec.ts`).
 
+
+### 4.39 Fixed service categories (barbershop only)
+
+Decided 2026-12-10 with the owner (SCOPE.md §6, step S1). Before, every shop typed its own category names, so the
+booking page could show "Soin" and "Soins" as two groups, and "Barbe" ended up under "Coupes". Now a shop **picks**
+a category from a fixed list and can never type one:
+
+**Coupes · Barbe & rasage · Coiffage · Soins visage · Soins cheveux · Couleur · Épilation · Enfants ·
+Mariage & événements** (`lib/barbershop-categories.ts`).
+
+- **Stored:** the code in `services.category_key` (migration 068, nullable, checked against the list) and the French
+  label in `services.category`, so screens that still read the old text (Caisse) keep working.
+- **Réglages → Prestations:** a list instead of the text box; a category is required to save. A service without a
+  code shows **"À classer"** (orange); opening it asks for its category.
+- **Booking page:** converted services are grouped under the fixed headings, **always in the list's order**, and empty
+  categories don't show. Services not converted yet keep today's rule (grouped by their typed text, after the fixed
+  groups). An old typed text equal to a fixed label ("Coupes") joins that group, so there is never a second heading.
+  **A shop with no codes looks exactly as before.**
+- **Sign-up:** the starter services come sorted (Coupe, Coupe + Barbe → Coupes; Barbe, Rasage → Barbe & rasage;
+  Coupe enfant → Enfants).
+- **Existing shops** are converted once by a guarded script the owner runs after the code is live (Nouri milano:
+  "Soin" + "Soins" → Soins visage, "Coupe enfants" → Enfants, owner's OK 2026-12-10). Times and prices never change.
+- A shop can still create its own service with its own name inside a category. A new category is added by us (one
+  line in the list and the database check), never by a shop.

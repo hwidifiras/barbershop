@@ -28,10 +28,11 @@ import { slotDelayMin, type Checkpoint } from '@/lib/barbershop-delay'
 import { zonedDateTime } from '@/lib/barbershop-today'
 import { gridSlots, type GridBusy } from '@/lib/barbershop-grid'
 import type { Rhythm } from '@/lib/barbershop-rhythm'
+import { groupByCategory } from '@/lib/barbershop-categories'
 
 const NO_RHYTHMS: Record<string, Rhythm> = {}
 
-type Service = CartService & { description: string | null; category: string | null }
+type Service = CartService & { description: string | null; category: string | null; category_key?: string | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
 interface Business {
   id: string; name: string; currency: string; slug: string; timezone: string | null
@@ -421,13 +422,8 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     dates.some((d) => isOpenOn(d) && isOfferValidOn(o, d)) &&
     (barberId ? offerBarberIds(o, allBarberIds).includes(barberId) : barbers.length === 0 || offerBarberIds(o, allBarberIds).length > 0),
   )
-  const groups: { title: string | null; items: Service[] }[] = []
-  for (const s of startingServices(services) as Service[]) {
-    const key = s.category?.trim() || null
-    let g = groups.find((x) => x.title === key)
-    if (!g) { g = { title: key, items: [] }; groups.push(g) }
-    g.items.push(s)
-  }
+  // SPEC 4.39: fixed categories in a fixed order; services not converted yet keep their typed group.
+  const groups = groupByCategory(startingServices(services) as Service[])
   const multipleGroups = groups.length > 1
   const dayLabel = (d: string) =>
     d === today ? L.today : d === addDays(today, 1) ? L.tomorrow : frDate(d, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -563,7 +559,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
 
             <h2 className={`${styles.h2} ${styles.display}`}>{L.chooseService}</h2>
             {groups.map((g) => (
-              <div key={g.title ?? '_'}>
+              <div key={g.key ? `k:${g.key}` : `t:${g.title ?? ''}`}>
                 {multipleGroups && <h3 className={styles.h3}>{g.title ?? L.otherCategory}</h3>}
                 {g.items.map((s) => (
                   <button key={s.id} className={styles.service} onClick={() => chooseService(s)}>
