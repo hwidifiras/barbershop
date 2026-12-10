@@ -21,6 +21,12 @@ topic (SPEC section + code); read only what the task needs.
 - #12 Encaisser sheet with Sme77 + #13 Non encaissés page: **published 2026-12-10 ~08:20 Tunis** (owner's request,
   main `0237154`). Migrations **066 + 067 applied in production 2026-12-10 ~08:16** (owner).
 
+- **S1 fixed service categories** (SPEC 4.39, SCOPE.md §6): **published 2026-12-10 ~21:40 Tunis**, alone, owner's
+  request (main `3c029e2`). Migration **068** applied by the owner first; then his sorting script put Nouri milano's and
+  Daly coiff's 14 services into the 9 categories (only headings changed; cards, prices, times checked identical on the
+  live pages). Undo script kept in `~/barbershop-test-db/scripts-publish/S1-2-annuler-si-besoin.sql` (owner's PC).
+- **Daly coiff** (`jaziridali13`, Dali, 2nd real shop, created 2026-12-10): never write to it, same as Nouri milano.
+
 **On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
 - #2 tell the client after a move answer (no switch yet: needs one before it can go live, owner wants new things off).
 - #3 grants 060 · #4 rhythm presets (059) · #6 times as tabs, off (061) · #7 automatic WhatsApp reminders, off (062).
@@ -42,7 +48,7 @@ topic (SPEC section + code); read only what the task needs.
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
-059, 060, 061, 062, 063, 065. (064 done 2026-12-09; 066 + 067 done 2026-12-10; 063 not yet run.)
+059, 060, 061, 062, 063, 065. (064 done 2026-12-09; 066 + 067 + 068 done 2026-12-10; 063 not yet run.)
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
@@ -62,6 +68,7 @@ Anoir uses the app all day: nothing goes live by day. Each branch is pushed, che
 | 11 | `feat/whatsapp` | WhatsApp messages to clients, off by default; own number per salon, spam protection, budget (SPEC 4.36) | **065 before merging** |
 | 12 | `feat/encaisser-sheet` | Owner's Encaisser sheet instead of the full Caisse, with Sme77 (SPEC 4.37) | **066 before merging** |
 | 13 | `feat/unpaid-page` | "Non encaissés" page + "Pas clôturés", delay setting (SPEC 4.38) | 067 (safe if late: 2 days) |
+| 14 | `feat/service-categories` | Fixed service categories (SPEC 4.39) — **live 2026-12-10** | 068 ✓ |
 
 **`release/tonight` merges 1-13 together**: its preview is the reference of what production will be (the owner
 tests there, not on the single-branch previews). A fix made later goes on its branch, then is merged into
