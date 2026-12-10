@@ -400,7 +400,7 @@ If it fits none of these places, it is version 2.
 
 | Step | What | Status | Branch · migration | Date / note |
 |---|---|---|---|---|
-| **A1** | Push B: #3 #4 #6 #7 #8 | 🧪 | release/tonight · 059 060 061 062 063 | Waiting for "publish" |
+| **A1** | Push B: #3 #4 #6 #7 #8 | 🚀 | main `ab204c5` · 059–063 ✓ | Live 2026-12-11 ~00:30 with S2; owner ran 059–063 |
 | A2 | #2 tell client after move answer + its switch | 🧪 (switch ⬜) | fix/move-tell-client | Needs a switch before live |
 | A3 | #11 WhatsApp to clients | 🧪 | feat/whatsapp · 065 | Waits for Nouri milano's Meta account |
 | **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | 💬 | — (owner) | Steps to send |
@@ -413,7 +413,7 @@ If it fits none of these places, it is version 2.
 | B-N12 | "Votre prénom" for the first barber | ⬜ | | Daly coiff shows "Jaziridali13" |
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
-| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | ✅ | feat/service-types · no migration | Owner tested 2026-12-10 (after the sign-in help); publish with/after Push B; SPEC 4.40; needs Push B (rhythm sizes) to go live |
+| **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🚀 | main `ab204c5` · no migration | Live 2026-12-11 ~00:30 with Push B; owner tested 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
@@ -432,6 +432,11 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11 ~00:30: **Push B + S2 live** (main `ab204c5`), owner's "publish". Built as `release/push-b-s2` =
+  release/tonight with #2 and #11 reverted (a first cherry-pick attempt was missing Push B parts and was thrown away
+  before anything was pushed). Owner ran 059–063 (checked: columns there, every shop rhythm empty = "1 heure", switches
+  off). Live check: Nouri milano's and Daly coiff's online times identical to the record taken just before (one case had
+  not finished loading in the "before" record); no runtime errors. #2 and #11 stay on test.
 - 2026-12-10 ~23:00: **S2 tested by the owner** on the preview. Read-only check for publishing: Nouri milano has no base
   service marked "réservable seul", all 7 durations fit "1 heure" (15/30/45), his "Inclut déjà" (Coupe Complet 2, Coupe
   cheveux 1) are kept and shown under "Plus d'options". Daly coiff: only Protéine pro 75 is "hors rythme" (comes from Push B,
