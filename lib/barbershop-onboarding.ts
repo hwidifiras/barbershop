@@ -1,13 +1,15 @@
 // What a new barbershop gets at the end of onboarding (docs/barbershop-mode/SPEC.md 4.8 and 7).
 // Pure functions, shared by the wizard and the server action. Applies to new signups only.
 
+import { categoryPatch, type CategoryKey } from '@/lib/barbershop-categories'
+
 export const STARTER_SERVICES = [
-  { key: 'cut', name: 'Coupe', price: 15, duration: 30, preselected: true },
-  { key: 'beard', name: 'Barbe', price: 10, duration: 20, preselected: true },
-  { key: 'combo', name: 'Coupe + Barbe', price: 22, duration: 45, preselected: false },
-  { key: 'kids', name: 'Coupe enfant', price: 10, duration: 20, preselected: false },
-  { key: 'shave', name: 'Rasage', price: 10, duration: 30, preselected: false },
-] as const
+  { key: 'cut', name: 'Coupe', price: 15, duration: 30, preselected: true, category: 'coupes' },
+  { key: 'beard', name: 'Barbe', price: 10, duration: 20, preselected: true, category: 'barbe' },
+  { key: 'combo', name: 'Coupe + Barbe', price: 22, duration: 45, preselected: false, category: 'coupes' },
+  { key: 'kids', name: 'Coupe enfant', price: 10, duration: 20, preselected: false, category: 'enfants' },
+  { key: 'shave', name: 'Rasage', price: 10, duration: 30, preselected: false, category: 'barbe' },
+] as const satisfies readonly { key: string; name: string; price: number; duration: number; preselected: boolean; category: CategoryKey }[]
 
 export type StarterKey = (typeof STARTER_SERVICES)[number]['key']
 
@@ -42,6 +44,8 @@ export function starterServiceRows(businessId: string, choices: StarterChoice[])
       price: choice.price,
       duration_min: choice.duration,
       kind: 'main',
+      // SPEC 4.39: starters come already sorted into the fixed categories.
+      ...categoryPatch(starter.category),
     }]
   })
 }

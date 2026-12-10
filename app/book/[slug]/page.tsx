@@ -122,7 +122,7 @@ export default async function PublicBookingPage(props: {
     const [{ data: bServices }, { data: bBarbers }, { data: bHours }, { data: bOffers }] = await Promise.all([
       supabase
         .from('services')
-        .select('id, name, description, price, duration_min, category, kind, bookable_alone, bookable_online, is_active, includes, exclusive_group')
+        .select('id, name, description, price, duration_min, category, category_key, kind, bookable_alone, bookable_online, is_active, includes, exclusive_group')
         .eq('business_id', business.id)
         .eq('is_active', true)
         .eq('bookable_online', true)
