@@ -10,8 +10,9 @@ import { isBarbershopMode } from '@/lib/vertical'
 import { NOT_HELD_MOVE, unpaidDaysOf, unpaidLimits } from '@/lib/barbershop-unpaid'
 import { UnpaidView, type UnpaidVisit } from './unpaid-view'
 
-const SELECT = 'id, starts_at, ends_at, status, price, items_summary, clients(name, phone), services(name), employees(name)'
+const SELECT = 'id, starts_at, ends_at, status, price, items_summary, clients(name, phone), services(name, price), employees(name)'
 const LIMIT = 300
+const priceOf = (v: number | string | null) => { const n = Number(v); return v == null || !Number.isFinite(n) ? null : n }
 
 export default async function NonEncaissesPage() {
   const user = await getAuthUser()
@@ -34,9 +35,10 @@ export default async function NonEncaissesPage() {
 
   const shape = (rows: unknown[] | null): UnpaidVisit[] => ((rows ?? []) as {
     id: string; starts_at: string; status: string; price: number | string | null; items_summary: string | null
-    clients: { name: string; phone: string | null } | null; services: { name: string } | null; employees: { name: string } | null
+    clients: { name: string; phone: string | null } | null; services: { name: string; price: number | string | null } | null; employees: { name: string } | null
   }[]).map((r) => ({
-    id: r.id, startsAt: r.starts_at, status: r.status, price: r.price == null ? null : Number(r.price),
+    // Same price as the Encaisser sheet: the visit's own, else the service's (lib/barbershop-charge.ts bookedSale).
+    id: r.id, startsAt: r.starts_at, status: r.status, price: priceOf(r.price ?? r.services?.price ?? null),
     client: r.clients?.name ?? null, service: r.items_summary ?? r.services?.name ?? null, barber: r.employees?.name ?? null,
   }))
 
