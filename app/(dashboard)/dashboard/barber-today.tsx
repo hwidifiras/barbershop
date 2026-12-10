@@ -99,7 +99,11 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
 
   return (
     <>
-    <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} wrapClass="px-4 pt-4 max-w-3xl mx-auto" />
+    {moves.length > 0 && (
+      <div className="px-4 pt-4 max-w-3xl mx-auto">
+        <MoveRequests rows={moves} timezone={tz} autoAction={autoAction} decide={decideMoveAsOwner} />
+      </div>
+    )}
     <TodayView
       closePopup={await closePopupOn(supabase, business.id)}
       business={{ id: business.id, name: business.name, slug: business.slug, currency: business.currency, timezone: tz }}

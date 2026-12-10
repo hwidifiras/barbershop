@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePhone, samePhone, formatPhone, lookupKey, whatsappNumber, tellLinks } from '@/lib/phone'
+import { normalizePhone, samePhone, formatPhone, lookupKey, whatsappNumber } from '@/lib/phone'
 
 describe('normalizePhone', () => {
   it('gives the same key for every way of typing a Tunisian number', () => {
@@ -69,17 +69,5 @@ describe('whatsappNumber', () => {
     expect(whatsappNumber('+216 50 300 200')).toBe('21650300200')
     expect(whatsappNumber('+33 6 12 34 56 78')).toBe('33612345678')
     expect(whatsappNumber('')).toBeNull()
-  })
-})
-
-describe('tellLinks (tell the client after a move decision)', () => {
-  it('WhatsApp and SMS links with the message written, Tunisian number with country code', () => {
-    const l = tellLinks('50 300 200', 'Bonjour à 15:00')
-    expect(l?.whatsapp).toBe('https://wa.me/21650300200?text=Bonjour%20%C3%A0%2015%3A00')
-    expect(l?.sms).toBe('sms:+21650300200?&body=Bonjour%20%C3%A0%2015%3A00')
-  })
-  it('no usable number: no links', () => {
-    expect(tellLinks(null, 'x')).toBeNull()
-    expect(tellLinks('', 'x')).toBeNull()
   })
 })

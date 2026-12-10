@@ -72,7 +72,11 @@ export default async function MoiPage(props: { searchParams: Promise<{ d?: strin
 
   return (
     <>
-    <MoveRequests rows={moves} timezone={tz} autoAction={shopMove?.move_auto_action === 'refuse' ? 'refuse' : 'accept'} decide={decideMoveAsBarber} wrapClass="px-4 pt-4 max-w-lg mx-auto" />
+    {moves.length > 0 && (
+      <div className="px-4 pt-4 max-w-lg mx-auto">
+        <MoveRequests rows={moves} timezone={tz} autoAction={shopMove?.move_auto_action === 'refuse' ? 'refuse' : 'accept'} decide={decideMoveAsBarber} />
+      </div>
+    )}
     <BarberHome
       closePopup={await closePopupOn(db, business.id)}
       openClose={close && /^[0-9a-f-]{36}$/i.test(close) ? close : null}
