@@ -780,3 +780,53 @@ All five answered; see the decisions log (section 12) and sections 4.10 and 4.11
   what makes a late tap safe.
 - Not done (later, owner 2026-12-08): actions history and a monthly report to download. The events kept in
   `shop_events` are the base for it.
+
+### 4.37 "Encaisser" sheet for the owner (Aujourd'hui and Agenda)
+
+- Owner's request 2026-12-08/09: "Encaisser" used to open the full Caisse (`/pos`), built for shops selling many
+  items: a "Services" tab inviting wrong choices, the charged line in a tiny scroll box, the client asked again, the
+  bottom bar jumping to Recettes. Now **Encaisser opens a sheet on the page itself** (Aujourd'hui, the "À encaisser"
+  box, "Ce client a terminé ?", the Agenda): `components/barbershop/charge-sheet.tsx`.
+- **Shows:** client (name, number, "Doit déjà … en kridi"), time and barber, the booked lines with prices (an offer's
+  difference as its own line), Total, Montant reçu (empty = everything paid; less = the rest is kridi), **Encaisser**
+  and **Tout en kridi** (only with a client file). Annuler stays on the page.
+- **Owner tools** (only the owner reaches Aujourd'hui and the Agenda; barbers keep their own /moi pay sheet, without
+  them): **Changer la prestation** (main service + supplements, same rules as the booking page, price recalculated)
+  only once the visit has started, so the agenda time never changes here; the visit is updated to what was really
+  done (service, price, lines). **+ Remise**: between 0 and the total.
+- **Sme77** (owner's request 2026-12-09, "forgive"): a checkbox that appears only when the owner **typed** an amount
+  below what is due (an empty box still means "paid in full"). Checked, the missing part is forgiven: it is **not**
+  written as kridi (the client's old kridi is untouched), the orange "Reste en kridi" becomes "Sme77 : X (pas de
+  kridi)" and "Tout en kridi" hides. A typed **0** + Sme77 = **offert** ("Valider · offert"). It also lets a walk-in
+  without a client file pay less (kridi is impossible there). The sale keeps the forgiven amount in
+  `transactions.forgiven` (migration **066**, 0 for every other sale) so a month report or the client page can count
+  it later; the code only sends that column on a Sme77 sale. Owner only, like Remise.
+- **Products:** "Ajouter un produit (caisse complète)" appears only when the shop has the products module on. The full
+  Caisse stays unchanged in Recettes for walk-in sales.
+- **Server decides** (`app/(dashboard)/dashboard/charge-actions.ts`, maths in `lib/barbershop-charge.ts`, tested):
+  owner's session and shop, visit open (pending / confirmed / terminé), not already paid (and migration 058's one-sale
+  rule against a double tap or a barber paying at the same time), prices from the database. Sale written like the
+  full Caisse: full prices in `items`, money received in `amount`; kridi in `client_ledger` (sale marked refunded if
+  that fails); visit set to paid.
+### 4.38 "Non encaissés" page (owner)
+
+- Owner's request 2026-12-09 (Ahmed, "Terminé" on 7 Dec, never paid): "À encaisser" lines vanished after 7 days and
+  that money never reached Recettes. Now nothing vanishes: older lines wait on their own page until handled.
+- **Aujourd'hui → "À encaisser"** keeps the shop's last **N days** (today counts as day 1). N is a shop setting in
+  Réglages → Salon: Aujourd'hui seulement / 2 / 3 / 7 jours, **2 by default** (`businesses.unpaid_days`, migration
+  **067**, 1..30; read apart, 2 when missing). Under the box (or alone when the box is empty): "Plus anciens : X non
+  encaissé(s) →".
+- **Page `/non-encaisses`** (`app/(dashboard)/non-encaisses/`), also in the **Plus** menu (and the desktop sidebar)
+  with an orange count. Not in the bell (owner's decision). Total at the top ("4 visite(s) · 80 TND"), then:
+  - **Terminé, pas encaissé**: status `completed` older than the box. Button **Encaisser** only: it opens the owner's
+    Encaisser sheet (4.37), which covers paid, part kridi, Tout en kridi, Sme77 and offert (0 + Sme77). The planned
+    "Offert / pas payé" button was dropped (owner, 2026-12-10): Sme77 does it, and one button means no wrong tap.
+  - **Pas clôturés**: visits of an earlier day (ended before today) still `pending` / `confirmed`: nobody marked
+    anything. Buttons **Encaisser**, **Absent**, **Annuler** (one tap, "Annuler" on the banner puts it back; refused
+    if that time was taken meanwhile). Held move requests (`move_state = requested`) are left to the move system.
+    Cancelling an old visit never messages the client (WhatsApp only tells about visits still to come).
+  - Grouped by day, newest first; up to 300 per part (a note says so beyond).
+- **Owner only** (owner's decision): barbers keep /moi and the "Ce client a terminé ?" reminder. Server actions
+  (`actions.ts`) check the owner's session and shop, that the visit's time is over and its status (all or nothing
+  against a tap elsewhere). Rules in `lib/barbershop-unpaid.ts`, tested (`tests/unit/barbershop-unpaid.spec.ts`).
+

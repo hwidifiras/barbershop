@@ -10,7 +10,7 @@ import { AlertsBell } from '@/components/barbershop/alerts-bell'
 import { usePhoneLayout } from '@/components/layout/shell-mode'
 import { usePathname, useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { Wallet, CalendarDays, Check, Copy, LogOut, Menu, Package, Settings, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { Wallet, CalendarDays, Check, Copy, HandCoins, LogOut, Menu, Package, Settings, Sun, Users, X, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fr } from '@/lib/barbershop-fr'
 
@@ -22,11 +22,13 @@ interface Props {
   slug: string
   inventoryOn: boolean
   accent: string
+  /** Visits waiting on the Non encaissés page (SPEC 4.38). */
+  unpaidCount?: number
 }
 
 interface Tab { href: string; label: string; icon: LucideIcon }
 
-export function BarberShell({ businessName, logoUrl, slug, inventoryOn, accent }: Props) {
+export function BarberShell({ businessName, logoUrl, slug, inventoryOn, accent, unpaidCount = 0 }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const locale = useLocale()
@@ -61,7 +63,7 @@ export function BarberShell({ businessName, logoUrl, slug, inventoryOn, accent }
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/')
     // The payment screen (/pos) is a step of Recettes, not a tab of its own (SPEC 4.15).
     || (href === '/recettes' && (pathname === '/pos' || pathname.startsWith('/pos/')))
-  const moreActive = isActive('/settings') || isActive('/inventory')
+  const moreActive = isActive('/settings') || isActive('/inventory') || isActive('/non-encaisses')
 
   async function copyLink() {
     try {
@@ -115,6 +117,10 @@ export function BarberShell({ businessName, logoUrl, slug, inventoryOn, accent }
               <Icon className="w-4 h-4 shrink-0" /> {label}
             </Link>
           ))}
+          <Link href="/non-encaisses"
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive('/non-encaisses') ? 'text-[var(--accent)] bg-white/10' : 'text-white/60 hover:text-white hover:bg-white/5'}`}>
+            <HandCoins className="w-4 h-4 shrink-0" /> {fr.unpaid.menu}{unpaidCount > 0 && <span className="ml-auto min-w-[22px] h-[22px] px-1.5 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center">{unpaidCount}</span>}
+          </Link>
         </nav>
         <div className="p-3 border-t border-white/10 space-y-0.5">
           <button onClick={copyLink} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white/60 hover:text-white hover:bg-white/5 transition-colors">
@@ -154,6 +160,10 @@ export function BarberShell({ businessName, logoUrl, slug, inventoryOn, accent }
               <button onClick={() => setMoreOpen(false)} aria-label={N.close} className="p-2 rounded-lg text-white/60"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-1">
+              <Link href="/non-encaisses" onClick={() => setMoreOpen(false)} className="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] text-white bg-white/5">
+                <HandCoins className="w-5 h-5 text-white/60" /> {fr.unpaid.menu}
+                {unpaidCount > 0 && <span className="ml-auto min-w-[24px] h-6 px-2 rounded-full bg-orange-500 text-white text-xs font-bold flex items-center justify-center" data-testid="unpaid-count">{unpaidCount}</span>}
+              </Link>
               {inventoryOn && (
                 <Link href="/inventory" onClick={() => setMoreOpen(false)} className="flex items-center gap-3 px-3 min-h-[52px] rounded-xl text-[15px] text-white bg-white/5">
                   <Package className="w-5 h-5 text-white/60" /> {N.products}
