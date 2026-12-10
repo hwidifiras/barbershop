@@ -25,7 +25,15 @@ describe('barbershopHourRows', () => {
 describe('starterServiceRows', () => {
   it('takes names from the list, not from the browser', () => {
     expect(starterServiceRows('b1', [{ key: 'cut', price: 18, duration: 30 }])).toEqual([
-      { business_id: 'b1', name: 'Coupe', price: 18, duration_min: 30, kind: 'main' },
+      { business_id: 'b1', name: 'Coupe', price: 18, duration_min: 30, kind: 'main', category_key: 'coupes', category: 'Coupes' },
+    ])
+  })
+  it('sorts every starter into a fixed category (SPEC 4.39)', () => {
+    const rows = starterServiceRows('b1', [
+      { key: 'beard', price: 10, duration: 15 }, { key: 'kids', price: 10, duration: 30 }, { key: 'shave', price: 10, duration: 30 },
+    ])
+    expect(rows.map((r) => [r.name, r.category_key, r.category])).toEqual([
+      ['Barbe', 'barbe', 'Barbe & rasage'], ['Coupe enfant', 'enfants', 'Enfants'], ['Rasage', 'barbe', 'Barbe & rasage'],
     ])
   })
   it('drops unknown keys and invalid values', () => {

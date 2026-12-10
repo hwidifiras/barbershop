@@ -10,13 +10,14 @@ import { Pencil, Trash2, Plus, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { formatCurrency } from '@/lib/utils'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { SERVICE_CATEGORIES, categoryLabel, categoryPatch, isCategoryKey } from '@/lib/barbershop-categories'
 
 const S = fr.services
 const O = fr.offers
 
 export interface ServiceRow {
   id: string; name: string; description: string | null; price: number; duration_min: number
-  category: string | null; is_active: boolean; capacity: number
+  category: string | null; category_key?: string | null; is_active: boolean; capacity: number
   kind: string; bookable_alone: boolean; bookable_online: boolean
   includes: string[]; exclusive_group: string | null
 }
@@ -71,7 +72,6 @@ export function BarbershopServices({ businessId, currency, services: initService
   }
   const [svcForm, setSvcForm] = useState<typeof emptySvc | null>(null)
   const [confirmDelSvc, setConfirmDelSvc] = useState<string | null>(null)
-  const categories = Array.from(new Set(services.map((s) => s.category?.trim()).filter(Boolean))) as string[]
   const groups = Array.from(new Set(services.map((s) => s.exclusive_group?.trim()).filter(Boolean))) as string[]
   const supplements = services.filter((s) => s.kind === 'supplement')
   const duplicateName = !!svcForm && svcForm.name.trim() !== '' &&
@@ -83,12 +83,14 @@ export function BarbershopServices({ businessId, currency, services: initService
     const price = num(svcForm.price || '0')
     const duration = Math.round(num(svcForm.duration || '0'))
     if (!name) return setMsg(fr.offers.errorName)
+    // SPEC 4.39: a category from the fixed list is required (svcForm.category holds its code).
+    if (!isCategoryKey(svcForm.category)) return setMsg(S.categoryRequired)
     if (!Number.isFinite(price) || price < 0 || !Number.isFinite(duration) || duration < 1) return setMsg(O.errorPrice)
     setBusy('svc'); setMsg(null)
     const group = svcForm.groupChoice === '__new__' ? svcForm.newGroup.trim() : svcForm.groupChoice
     const row = {
       name, description: svcForm.description.trim() || null, price, duration_min: duration,
-      category: svcForm.category.trim() || null, kind: svcForm.kind,
+      ...categoryPatch(svcForm.category), kind: svcForm.kind,
       bookable_alone: svcForm.kind === 'supplement' ? svcForm.alone : false,
       // "Inclut déjà" only makes sense on a main service; a group only on a supplement.
       includes: svcForm.kind === 'main' ? svcForm.includes : [],
@@ -217,8 +219,11 @@ export function BarbershopServices({ businessId, currency, services: initService
               <div><label className={label}>{S.name}</label><input className={input} value={svcForm.name} onChange={(e) => setSvcForm({ ...svcForm, name: e.target.value })} />{duplicateName && <p className="text-xs text-amber-700 mt-1">{S.duplicateName}</p>}</div>
               <div>
                 <label className={label}>{S.category}</label>
-                <input className={input} list="bb-cats" placeholder={S.categoryHint} value={svcForm.category} onChange={(e) => setSvcForm({ ...svcForm, category: e.target.value })} />
-                <datalist id="bb-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+                <select className={input} value={svcForm.category} onChange={(e) => setSvcForm({ ...svcForm, category: e.target.value })}>
+                  <option value="">{S.categoryPick}</option>
+                  {SERVICE_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                </select>
+                {svcForm.id && !isCategoryKey(svcForm.category) && <p className="text-xs text-amber-700 mt-1">{S.categoryToSortHint}</p>}
               </div>
               <div><label className={label}>{S.price}</label><input className={input} inputMode="decimal" value={svcForm.price} onChange={(e) => setSvcForm({ ...svcForm, price: e.target.value })} /></div>
               <div><label className={label}>{S.duration}</label><input className={input} inputMode="numeric" value={svcForm.duration} onChange={(e) => setSvcForm({ ...svcForm, duration: e.target.value })} /></div>
@@ -294,9 +299,10 @@ export function BarbershopServices({ businessId, currency, services: initService
                   <span className="text-sm font-medium text-gray-900">{s.name}</span>
                   {s.kind === 'supplement' && <span className="text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 px-2 py-0.5">{S.badgeSupplement}</span>}
                   {s.kind === 'supplement' && s.bookable_alone && <span className="text-[11px] font-semibold rounded-full bg-gray-100 text-gray-700 px-2 py-0.5">{S.badgeAlone}</span>}
+                  {!isCategoryKey(s.category_key) && <span data-testid="svc-to-sort" className="text-[11px] font-semibold rounded-full bg-orange-100 text-orange-800 px-2 py-0.5">{S.categoryToSort}</span>}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5">
-                  {fmt(S.minutes, { n: s.duration_min })} · {money(Number(s.price))}{s.category ? ` · ${s.category}` : ''}
+                  {fmt(S.minutes, { n: s.duration_min })} · {money(Number(s.price))}{isCategoryKey(s.category_key) ? ` · ${categoryLabel(s.category_key)}` : s.category ? ` · ${s.category}` : ''}
                 </div>
                 {s.kind === 'main' && s.includes.length > 0 && (
                   <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeIncludes, { names: s.includes.map((id) => services.find((x) => x.id === id)?.name ?? '—').join(', ') })}</div>
@@ -317,7 +323,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                 </div>
               ) : (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: s.category ?? '', kind: s.kind, alone: s.bookable_alone, includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '' }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
+                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', kind: s.kind, alone: s.bookable_alone, includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '' }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
                   <button type="button" aria-label={`${S.remove} ${s.name}`} onClick={() => setConfirmDelSvc(s.id)} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Trash2 className="w-4 h-4" /></button>
                 </div>
               )}
