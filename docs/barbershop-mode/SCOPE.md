@@ -432,6 +432,9 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-10: owner: Anoir's Brushing → Coiffage too, "if Anoir isn't harmed". Checked: only the heading changes
+  (no code for times, prices or rules reads the category). **Undo script** written and tested on the copies: the copy of
+  Anoir's page went back pixel-identical to today. Conversion re-run: "Coupes · Barbe & rasage · Coiffage · Soins visage · Enfants".
 - 2026-12-10: **S1 on test.** Branch `feat/service-categories` (commit 632d4cb), migration 068 applied in barber-test,
   preview built. Checks: tsc, vitest 440, node 42, i18n. Copies of Nouri milano and Daly coiff in barber-test
   (`copie-nouri`, `copie-daly`, services only). Booking page before: "Barbe · Coupes · Soin · Autres" (identical to
