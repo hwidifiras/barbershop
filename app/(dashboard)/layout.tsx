@@ -7,6 +7,8 @@ import { BarbershopShellMode } from '@/components/layout/shell-mode'
 import { isBarbershopMode } from '@/lib/vertical'
 import { accentFor } from '@/lib/barbershop-theme'
 import { getBusinessForOwner } from '@/lib/business'
+import { createClient } from '@/lib/supabase/server'
+import { unpaidPageCount } from '@/lib/barbershop-unpaid'
 import type { Metadata } from 'next'
 
 // Barbershop mode (SPEC 4.14): the phone's home-screen app is named after the shop and opens on
@@ -59,6 +61,7 @@ export default async function DashboardLayout({
           slug={business.slug}
           inventoryOn={(business.enabled_modules ?? []).includes('inventory')}
           accent={accentFor(business.brand_color)}
+          unpaidCount={await unpaidPageCount(await createClient(), { id: business.id, timezone: business.timezone })}
         />
         <div className="flex-1 flex flex-col min-w-0 overflow-y-auto pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0">
           <BarbershopShellMode>{children}</BarbershopShellMode>

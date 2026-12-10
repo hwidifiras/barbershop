@@ -4,6 +4,25 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-10 — "Non encaissés" page: unpaid visits never vanish (SPEC 4.38)
+
+- Owner's request: "Terminé, pas encaissé" visits stay N days in Aujourd'hui's "À encaisser" box (Réglages → Salon, 2 days by default), then wait on a new page **Non encaissés** (Plus menu, with a count; link under the box) until handled, instead of disappearing after 7 days.
+- Second part of the page, **Pas clôturés**: visits of an earlier day nobody marked (still confirmed / pending), with Encaisser / Absent / Annuler (undo on the banner).
+- One button "Encaisser" for Terminé visits (the Encaisser sheet covers kridi, Sme77, offert). Owner only.
+- Migration **067** `businesses.unpaid_days` (additive, default 2, 1..30; the code uses 2 before it runs). Applied in barber-test 2026-12-10.
+- Files: `lib/barbershop-unpaid.ts` (+ tests), `app/(dashboard)/non-encaisses/` (page, list, actions), `barber-today.tsx`, `today-view.tsx`, `app/(dashboard)/layout.tsx`, `components/layout/barber-shell.tsx`, `components/settings/barbershop-shop-card.tsx`, settings page/tabs, `charge-actions.ts` (refreshes the page), `proxy.ts` (route protected), `lib/barbershop-fr.ts`, `database.types.ts`.
+
+## 2026-12-09 — Encaisser sheet: "Sme77" (forgive the rest, no kridi) (SPEC 4.37)
+
+- Owner's request: a **Sme77** checkbox in the owner's Encaisser sheet. It appears only when a lower amount is typed; checked, the missing part is forgiven instead of becoming kridi. Typed 0 + Sme77 = offert. Walk-ins without a client file can now pay less with Sme77.
+- The forgiven amount is kept on the sale: migration **066** `transactions.forgiven` (additive, default 0, never negative). Applied in barber-test 2026-12-09; production before publishing #12. Ordinary sales never send the column.
+- Files: `lib/barbershop-charge.ts` (`planCharge` `forgive`), `app/(dashboard)/dashboard/charge-actions.ts`, `components/barbershop/charge-sheet.tsx`, `lib/barbershop-fr.ts`, `lib/supabase/database.types.ts`, `supabase/migrations/066_sale_forgiven.sql`, tests in `tests/unit/barbershop-charge.spec.ts` (8 new).
+
+## 2026-12-09 — "Encaisser" sheet for the owner, instead of the full Caisse (SPEC 4.37)
+
+- Aujourd'hui (row, "À encaisser" box, "Ce client a terminé ?") and the Agenda: Encaisser opens a sheet on the same page: client and lines already filled, Total, Montant reçu, Encaisser / Tout en kridi. Owner tools: "Changer la prestation" (started visits only, price recalculated by the server, the visit records what was really done) and "+ Remise". "Ajouter un produit" (full Caisse) only when the products module is on.
+- No migration. Server action `app/(dashboard)/dashboard/charge-actions.ts` (owner session, own shop, one sale per visit), maths `lib/barbershop-charge.ts` + `tests/unit/barbershop-charge.spec.ts`, sheet `components/barbershop/charge-sheet.tsx`, `today-view.tsx`, `agenda-view.tsx`, `lib/barbershop-fr.ts`. Barbers' /moi and the full Caisse unchanged.
+
 ## 2026-12-09 — Contact numbers: WhatsApp 58 874 825 everywhere, two numbers for calls
 
 - Owner's decision: the official WhatsApp is **+216 58 874 825**; for phone calls both **58 874 825** and **26 19 22 19** are shown (each taps to call).
