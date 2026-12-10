@@ -60,8 +60,6 @@ interface Props {
   rhythms?: Record<string, Rhythm>
   /** SPEC 4.31: show Matin / Après-midi / Soir as tabs (one part at a time). Off by default. */
   timeTabs?: boolean
-  /** SPEC 4.36: the shop sends WhatsApp messages: show the opt-in boxes. */
-  whatsapp?: boolean
   /** SPEC 4.25: online booking opens on this date (YYYY-MM-DD); earlier days are not offered. */
   opensOn?: string | null
 }
@@ -91,7 +89,7 @@ function utcDate(ymd: string): Date {
 const frDate = (ymd: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('fr-FR', { ...opts, timeZone: 'UTC' }).format(utcDate(ymd))
 
-export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, rhythms = NO_RHYTHMS, opensOn = null, timeTabs = false, whatsapp = false }: Props) {
+export function BarberBooking({ business, services, offers, barbers, workingHours, accent, initialBarberId, defaultBarberId = '', initialServiceId, floor, slotDelays = null, fixedSlots = false, rhythms = NO_RHYTHMS, opensOn = null, timeTabs = false }: Props) {
   const supabase = createClient()
   const router = useRouter()
   const tz = business.timezone ?? 'UTC'
@@ -120,9 +118,6 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   const [next, setNext] = useState<{ date: string; time: string; slots: string[] } | null>(null)
   const [loading, setLoading] = useState(false)
   const [contact, setContact] = useState({ name: '', phone: '' })
-  // SPEC 4.36: the client's own choice, never pre-ticked (WhatsApp and the law ask for a clear yes).
-  const [waOptin, setWaOptin] = useState(false)
-  const [waMarketing, setWaMarketing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const req = useRef(0)
@@ -330,7 +325,6 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
           businessId: business.id, serviceId: service.id, employeeId,
           extraServiceIds: extras, offerId: offer?.id ?? null,
           date, time, name, phone, email: null, moveOf,
-          ...(whatsapp ? { waOptin, waMarketing: waOptin && waMarketing } : {}),
         }),
       })
       if (res.status === 409) {
@@ -729,21 +723,6 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
               <div className={styles.hint}>{L.phoneHint}</div>
             </div>
             <ExistingAppointmentHint businessId={business.id} phone={contact.phone} timezone={tz} />
-            {whatsapp && (
-              <div className={styles.field} style={{ border: '1px solid var(--accent)', borderRadius: 12, padding: 12 }}>
-                <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={waOptin} onChange={(e) => setWaOptin(e.target.checked)} style={{ width: 20, height: 20, marginTop: 1, accentColor: 'var(--accent)', flexShrink: 0 }} />
-                  <span>{fr.wa.optin}</span>
-                </label>
-                <div className={styles.hint} style={{ marginLeft: 30 }}>{fr.wa.optinHint}</div>
-                {waOptin && (
-                  <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, marginTop: 10, cursor: 'pointer' }}>
-                    <input type="checkbox" checked={waMarketing} onChange={(e) => setWaMarketing(e.target.checked)} style={{ width: 18, height: 18, marginTop: 1, accentColor: 'var(--accent)', flexShrink: 0 }} />
-                    <span>{fr.wa.optinMarketing}</span>
-                  </label>
-                )}
-              </div>
-            )}
 
             <h3 className={styles.h3}>{L.summary}</h3>
             {summaryRows}

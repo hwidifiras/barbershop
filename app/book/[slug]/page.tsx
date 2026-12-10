@@ -159,11 +159,6 @@ export default async function PublicBookingPage(props: {
     // SPEC 4.19: today's slots show "~+45 min" when the barber runs late (follows the delay switch).
     const delays = business.show_delay_estimate ? slotDelays(todays, bBarbers ?? [], todayInTz) : null
 
-    // SPEC 4.36: opt-in boxes only when the shop sends WhatsApp messages. Read apart: a missing column = off.
-    const { data: waRow } = await supabase.from('businesses')
-      .select('wa_enabled, meta_whatsapp_phone_number_id, meta_whatsapp_access_token').eq('id', business.id).maybeSingle()
-    const whatsapp = !!(waRow?.wa_enabled && waRow.meta_whatsapp_phone_number_id && waRow.meta_whatsapp_access_token)
-
     return (
       <BarberBooking
         business={{
@@ -189,7 +184,6 @@ export default async function PublicBookingPage(props: {
         rhythms={Object.fromEntries((bBarbers ?? []).map((b) => [b.id, resolveRhythm(business.rhythm, b.rhythm)]))}
         opensOn={business.booking_opens_on ?? null}
         timeTabs={!!business.time_tabs}
-        whatsapp={whatsapp}
       />
     )
   }

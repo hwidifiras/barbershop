@@ -4,8 +4,6 @@
 // his own, and that the owner allowed it; prices are computed here, never taken from the phone.
 
 import { revalidatePath } from 'next/cache'
-import { after } from 'next/server'
-import { runWhatsApp } from '@/lib/barbershop-wa-run'
 import { z } from 'zod'
 import { getBarberActor, type BarberActor } from '@/lib/barber-actor'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -74,7 +72,6 @@ export async function setVisitStatus(id: string, status: 'completed' | 'no_show'
   const { error } = await createServiceClient().from('appointments')
     .update(closedAt ? { status, closed_at: closedAt } : { status }).eq('id', v.id)
   if (error) return no(error.message.includes('slot_already_booked') ? 'taken' : 'failed')
-  if (status === 'cancelled') after(() => runWhatsApp(createServiceClient(), { businessId: a.business.id, kinds: ['cancel'] }).then(() => undefined).catch(() => undefined))
   return done()
 }
 
@@ -258,7 +255,5 @@ export async function decideMoveAsBarber(id: string, accept: boolean): Promise<A
   const { data, error } = await createServiceClient().rpc('decide_move', { p_new_id: id, p_accept: accept, p_state: accept ? 'accepted' : 'refused' })
   if (error) return no('failed')
   if (data === 'already') return no('already')
-  // SPEC 4.36: tell the client on WhatsApp (does nothing unless the shop turned it on).
-  if (data === 'ok') after(() => runWhatsApp(createServiceClient(), { businessId: a.business.id, kinds: ['move_ok', 'move_no'] }).then(() => undefined).catch(() => undefined))
   return data === 'ok' ? done() : no('failed')
 }

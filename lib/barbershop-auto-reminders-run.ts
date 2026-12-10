@@ -18,12 +18,11 @@ export async function sendAutoReminders(db: SupabaseClient, now: Date = new Date
   let sent = 0
   let failed = 0
   const { data: shops, error } = await db.from('businesses')
-    .select('id, name, type, barbershop_mode, timezone, auto_reminders, wa_enabled, meta_whatsapp_phone_number_id, meta_whatsapp_access_token, wa_template_reminder, wa_template_language')
+    .select('id, name, type, barbershop_mode, timezone, auto_reminders, meta_whatsapp_phone_number_id, meta_whatsapp_access_token, wa_template_reminder, wa_template_language')
     .eq('auto_reminders', true)
   if (error) { console.error('[auto-reminders] load shops:', error.message); return { sent, failed } }
 
-  // SPEC 4.36: a shop on the newer WhatsApp messages gets its reminders from there (never two reminders).
-  for (const shop of (shops ?? []).filter((b) => isBarbershopMode(b) && autoRemindersReady(b) && !b.wa_enabled)) {
+  for (const shop of (shops ?? []).filter((b) => isBarbershopMode(b) && autoRemindersReady(b))) {
     const tz = shop.timezone || 'Africa/Tunis'
     if (!inSendWindow(minutesInTimezone(now.toISOString(), tz))) continue
     const tomorrow = addDaysYmd(localYmd(now, tz), 1)
