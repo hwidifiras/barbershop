@@ -53,6 +53,7 @@ export type Database = {
           show_delay_estimate: boolean
           show_public_queue: boolean
           close_popup: boolean
+          unpaid_days: number
           notif_center: boolean
           fixed_slots: boolean
           booking_opens_on: string | null
@@ -107,6 +108,7 @@ export type Database = {
           show_delay_estimate?: boolean
           show_public_queue?: boolean
           close_popup?: boolean
+          unpaid_days?: number
           notif_center?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null
@@ -161,6 +163,7 @@ export type Database = {
           show_delay_estimate?: boolean
           show_public_queue?: boolean
           close_popup?: boolean
+          unpaid_days?: number
           notif_center?: boolean
           fixed_slots?: boolean
           booking_opens_on?: string | null

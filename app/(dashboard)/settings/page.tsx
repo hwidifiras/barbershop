@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { SettingsTabs } from './settings-tabs'
 import { getAuthUser } from '@/lib/auth-user'
 import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
+import { unpaidDaysOf } from '@/lib/barbershop-unpaid'
 
 export default async function SettingsPage() {
   const supabase = await createClient()
@@ -23,6 +24,8 @@ export default async function SettingsPage() {
   if (!business) redirect('/onboarding')
   // Read apart: works before migration 063 (then off).
   const closePopup = await closePopupOn(supabase, business.id)
+  // Read apart: works before migration 067 (then 2 days).
+  const unpaidDays = await unpaidDaysOf(supabase, business.id)
 
   const [
     { data: services },
@@ -56,7 +59,7 @@ export default async function SettingsPage() {
     <>
       <Header title={t('title')} />
       <SettingsTabs
-        business={{ ...business, close_popup: closePopup }}
+        business={{ ...business, close_popup: closePopup, unpaid_days: unpaidDays }}
         services={services ?? []}
         offers={(offers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         employees={employees ?? []}

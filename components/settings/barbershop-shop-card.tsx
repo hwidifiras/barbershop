@@ -10,12 +10,13 @@ import QRCode from 'qrcode'
 import { Check, Copy, Download, Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { UNPAID_DAYS_CHOICES, UNPAID_DAYS_DEFAULT } from '@/lib/barbershop-unpaid'
 
 const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; close_popup?: boolean; notif_center?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -62,6 +63,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [showDelay, setShowDelay] = useState(business.show_delay_estimate ?? false)
   const [showFloor, setShowFloor] = useState(business.show_public_queue ?? false)
   const [closePopup, setClosePopup] = useState(business.close_popup ?? false)
+  const [unpaidDays, setUnpaidDays] = useState(business.unpaid_days ?? UNPAID_DAYS_DEFAULT)
   const [fixedSlots, setFixedSlots] = useState(business.fixed_slots ?? false)
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
@@ -80,7 +82,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; close_popup?: boolean; notif_center?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; fixed_slots?: boolean; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -343,6 +345,21 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         <Toggle checked={closePopup} label={S.closePopup} disabled={busy === 'closepop'} onChange={async (v) => {
           if (await save({ close_popup: v }, 'closepop')) setClosePopup(v)
         }} />
+      </div>
+
+      {/* SPEC 4.38: how long a "Terminé, pas encaissé" visit stays in Aujourd'hui before moving to Non encaissés. */}
+      <div className="pt-4 mt-4 border-t border-gray-100" id="unpaid-days">
+        <div className="text-sm font-medium text-gray-900">{S.unpaidDays}</div>
+        <p className="text-xs text-gray-500 mt-0.5">{S.unpaidDaysHint}</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={S.unpaidDays}>
+          {UNPAID_DAYS_CHOICES.map((d) => (
+            <button key={d} type="button" aria-pressed={unpaidDays === d} disabled={busy === 'unpaid'}
+              onClick={async () => { if (d !== unpaidDays && await save({ unpaid_days: d }, 'unpaid')) setUnpaidDays(d) }}
+              className={`min-h-[44px] px-4 rounded-full border text-sm font-medium disabled:opacity-50 ${unpaidDays === d ? 'bg-[#0e0e0f] text-white border-[#0e0e0f]' : 'bg-white text-gray-700 border-gray-300'}`}>
+              {d === 1 ? S.unpaidDaysOne : fmt(S.unpaidDaysN, { n: d })}
+            </button>
+          ))}
+        </div>
       </div>
 
 
