@@ -3,6 +3,8 @@
 // The barber's phone screen (SPEC 4.24): his day, Terminé / Encaisser / Absent, a client without booking,
 // and what the owner switched on. Every change goes through app/moi/actions.ts, which checks the rights.
 
+import { WaPicker } from '@/components/barbershop/wa-picker'
+import { WaListCard, type WaListRow } from '@/components/barbershop/wa-list-card'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -42,7 +44,7 @@ type Sheet =
 /** Time of a tap (event handlers only). */
 const tapTime = () => Date.now()
 
-export function BarberHome({ closePopup = false, openClose = null, business, barberName, rights, accent, ymd, today, prev, next, visits, services, owed, takings, absences }: {
+export function BarberHome({ closePopup = false, openClose = null, business, barberName, rights, accent, ymd, today, prev, next, visits, services, owed, takings, absences, wa = null }: {
   /** SPEC 4.33: pop-up switched on in Réglages → Salon (off by default). */
   closePopup?: boolean
   /** SPEC 4.35: tapped "Ce client a terminé ?" (/n/<id> → /moi?close=<visit>): opens the closing question once. */
@@ -60,6 +62,8 @@ export function BarberHome({ closePopup = false, openClose = null, business, bar
   owed: Record<string, number>
   takings: { today: number; week: number; month: number; sales: number } | null
   absences: { id: string; starts_at: string; ends_at: string }[]
+  /** SPEC 4.43: manual WhatsApp (shop setting), with this barber's own bookings to confirm and tomorrow's reminders. */
+  wa?: { confirm: WaListRow[]; confirmed: string[]; reminders: WaListRow[]; reminded: string[] } | null
 }) {
   const router = useRouter()
   const tz = business.timezone
@@ -139,6 +143,13 @@ export function BarberHome({ closePopup = false, openClose = null, business, bar
           </section>
         )}
 
+        {wa && ymd === today && (
+          <>
+            <WaListCard kind="confirm" testId="wa-confirm-card" rows={wa.confirm} doneIds={wa.confirmed} shop={business.name} timezone={business.timezone} />
+            <WaListCard kind="reminder" testId="wa-reminder-card" rows={wa.reminders} doneIds={wa.reminded} shop={business.name} timezone={business.timezone} />
+          </>
+        )}
+
         <div className="flex items-center gap-2">
           <Link href={`/moi?d=${prev}`} aria-label={M.prev} className="min-w-[48px] min-h-[48px] rounded-xl border border-gray-300 bg-white flex items-center justify-center"><ChevronLeft className="w-5 h-5" /></Link>
           <div className="flex-1 text-center text-base font-bold text-gray-900 capitalize">{dayLabel}</div>
@@ -150,7 +161,7 @@ export function BarberHome({ closePopup = false, openClose = null, business, bar
         {visits.map((v) => {
           const open = v.status === 'pending' || v.status === 'confirmed'
           const phone = v.clients?.phone ?? null
-          const wa = whatsappNumber(phone)
+          const waNum = whatsappNumber(phone)
           const debt = v.client_id ? owed[v.client_id] : undefined
           return (
             <article key={v.id} className={`rounded-xl bg-white border border-gray-200 p-3 ${v.status === 'cancelled' || v.status === 'no_show' ? 'opacity-70' : ''}`}>
@@ -172,7 +183,11 @@ export function BarberHome({ closePopup = false, openClose = null, business, bar
               {phone && (open || v.status === 'completed') && (
                 <div className="mt-2 text-sm flex gap-4">
                   <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="underline text-gray-700">{formatPhone(phone)}</a>
-                  {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="underline text-green-700">WhatsApp</a>}
+                  {waNum && !wa && <a href={`https://wa.me/${waNum}`} target="_blank" rel="noopener noreferrer" className="underline text-green-700">WhatsApp</a>}
+                  {waNum && wa && (
+                    <WaPicker phone={phone} name={nameOf(v)} shop={business.name} timezone={business.timezone} startsAt={v.starts_at}
+                      appointmentId={v.id} className="underline text-green-700">WhatsApp</WaPicker>
+                  )}
                 </div>
               )}
               {(open || v.status === 'completed') && (

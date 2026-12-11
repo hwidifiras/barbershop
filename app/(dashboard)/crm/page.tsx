@@ -16,6 +16,7 @@ import { fr, fmt } from '@/lib/barbershop-fr'
 import { formatPhone, whatsappNumber } from '@/lib/phone'
 import { balanceOf } from '@/lib/kridi'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
+import { waLink, waManualOn } from '@/lib/barbershop-wa-manual'
 
 export default async function CRMPage(
   props: {
@@ -33,6 +34,13 @@ export default async function CRMPage(
   if (!business) redirect('/onboarding')
 
   const barbershop = isBarbershopMode(business)
+  // SPEC 4.43: with "Messages WhatsApp à la main" on, WhatsApp opens with "Bonjour {prénom}, " already written.
+  const waManual = barbershop && await waManualOn(supabase, business.id)
+  const waHref = (c: { name: string; phone: string | null }) => {
+    if (waManual) return waLink(c.phone, 'free', { name: c.name, shop: business.name, nowMs: 0, timezone: business.timezone ?? 'UTC' })
+    const n = whatsappNumber(c.phone)
+    return n ? `https://wa.me/${n}` : null
+  }
 
   // Barbershop: loyal clients with a repeating visit (SPEC 4.22).
   if (barbershop && searchParams.view === 'fideles') {
@@ -91,7 +99,7 @@ export default async function CRMPage(
                       {c.phone && (
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className="min-h-[44px] rounded-xl border border-gray-300 flex items-center justify-center gap-2 text-sm font-semibold text-gray-800"><Phone className="w-4 h-4" />{fr.kridi.call}</a>
-                          {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-xl border border-gray-300 flex items-center justify-center text-sm font-semibold text-gray-800">{fr.kridi.whatsapp}</a>}
+                          {wa && <a href={waHref(c) ?? `https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className="min-h-[44px] rounded-xl border border-gray-300 flex items-center justify-center text-sm font-semibold text-gray-800">{fr.kridi.whatsapp}</a>}
                         </div>
                       )}
                     </li>
@@ -212,7 +220,7 @@ export default async function CRMPage(
                   </Link>
                   <div className="mt-2 flex gap-2">
                     {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} className={`flex-1 ${action}`}><Phone className="w-4 h-4" />{fr.kridi.call}</a>}
-                    {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className={`flex-1 ${action}`}><MessageCircle className="w-4 h-4" />{fr.kridi.whatsapp}</a>}
+                    {wa && <a href={waHref(c) ?? `https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" className={`flex-1 ${action}`}><MessageCircle className="w-4 h-4" />{fr.kridi.whatsapp}</a>}
                     <Link href={`/booking?client=${c.id}`} className={`flex-1 ${action}`}><CalendarPlus className="w-4 h-4" />{fr.clients.book}</Link>
                   </div>
                 </li>

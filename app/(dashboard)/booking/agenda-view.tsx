@@ -6,6 +6,7 @@
 // existing `appointments.status` values; nothing new in the database.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { WaPicker } from '@/components/barbershop/wa-picker'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, MessageCircle, Phone, Plus, X, CalendarOff } from 'lucide-react'
 import { Header } from '@/components/layout/header'
@@ -43,6 +44,8 @@ interface Barber { id: string; name: string; avatar_url: string | null; days_off
 
 interface Props {
   business: { id: string; name: string; slug: string; currency: string; timezone: string }
+  /** SPEC 4.43: WhatsApp button offers ready texts (shop setting "Messages WhatsApp à la main"). */
+  waManual?: boolean
   /** Absences / closures touching the days on screen (SPEC 4.20). */
   timeOff: TimeOff[]
   ymd: string
@@ -81,7 +84,7 @@ const SWIPE_MIN_PX = 70
 /** Time of a tap (event handlers only). */
 const tapTime = () => Date.now()
 
-export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekDays, prevWeekYmd, nextWeekYmd, nowMs, accent, barbers, closed, owed, hours, services, initialAppts, bookFor = null, timeOff }: Props) {
+export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekDays, prevWeekYmd, nextWeekYmd, nowMs, accent, barbers, closed, owed, hours, services, initialAppts, bookFor = null, timeOff, waManual = false }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const tz = business.timezone
@@ -490,7 +493,12 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
             {opened.clients?.phone && (
               <div className="grid grid-cols-2 gap-2">
                 <a href={`tel:${opened.clients.phone.replace(/[^\d+]/g, '')}`} className="min-h-[48px] rounded-xl border border-gray-300 flex items-center justify-center gap-2 text-sm font-semibold text-gray-800"><Phone className="w-4 h-4" />{A.call}</a>
-                {whatsappNumber(opened.clients.phone) && (
+                {whatsappNumber(opened.clients.phone) && waManual && (
+                  <WaPicker phone={opened.clients.phone} name={opened.clients.name ?? ''} shop={business.name} timezone={tz}
+                    startsAt={opened.starts_at} appointmentId={opened.id}
+                    className="min-h-[48px] rounded-xl border border-gray-300 flex items-center justify-center gap-2 text-sm font-semibold text-gray-800" />
+                )}
+                {whatsappNumber(opened.clients.phone) && !waManual && (
                   <a href={`https://wa.me/${whatsappNumber(opened.clients.phone)}`} target="_blank" rel="noopener noreferrer" className="min-h-[48px] rounded-xl border border-gray-300 flex items-center justify-center gap-2 text-sm font-semibold text-gray-800"><MessageCircle className="w-4 h-4" />{A.whatsapp}</a>
                 )}
               </div>
