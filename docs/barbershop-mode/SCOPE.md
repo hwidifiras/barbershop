@@ -414,7 +414,7 @@ If it fits none of these places, it is version 2.
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
 | **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🚀 | main `ab204c5` · no migration | Live 2026-12-11 ~00:30 with Push B; owner tested 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
-| S3 | "Avec temps de pose" (protein) | ⬜ | | Q7 answered: cut inside the last 30 min → pack 15 / 45 / 30 = 1 h 30 |
+| **S3** | "Avec temps de pose" (protein) | 🧪 | feat/pose-time · 069 (test ✓, prod ⬜) | On test 2026-12-11; SPEC 4.41; Protéine + Coupe together = S4. Prod script `S3-migration-069.sql` ready |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
 | S6 | Sign-up catalogue | ⬜ | | |
@@ -432,6 +432,14 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11: **S3 on test** (branch `feat/pose-time`, owner's "let's continue"). Migration 069 rehearsed in barber-test
+  inside a rolled-back block (busy times of 12 barber-days identical without poses), then applied there. Preview test at
+  390 px: copy of Daly coiff, Protéine pro set to 15 / 45 / 30 — card "90 min dont 45 min de pose", last online time 17:00
+  (ends 18:30, closes 19:00); through the real booking server: protéine 10:00 ✓, barbe 10:45 inside the pose ✓, coupe 11:00
+  on the finish refused, protéine 18:00 refused (after closing), coupe 12:00 ✓; protéine moved 17:00 → 15:00 took its pose
+  along (15:15–16:00); cancelling the 10:00 protéine left the 10:45 barbe. Demo shop: Réglages switch + Travail / Pose /
+  Finition (44 refused with a hint, total 90 shown, edit refilled 15 / 45 / 30); Agenda card shows the pose on its own line.
+  Anoir and Dali: nothing changes until a service gets a pose (off by default). Waiting for owner's test.
 - 2026-12-11 ~00:30: **Push B + S2 live** (main `ab204c5`), owner's "publish". Built as `release/push-b-s2` =
   release/tonight with #2 and #11 reverted (a first cherry-pick attempt was missing Push B parts and was thrown away
   before anything was pushed). Owner ran 059–063 (checked: columns there, every shop rhythm empty = "1 heure", switches
