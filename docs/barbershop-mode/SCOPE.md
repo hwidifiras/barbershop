@@ -405,7 +405,7 @@ If it fits none of these places, it is version 2.
 | A3 | #11 WhatsApp to clients | 🧪 | feat/whatsapp · 065 | Waits for Nouri milano's Meta account |
 | **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | ✅ | — (owner) | Owner added them 2026-12-11; checked exact; **Resend: verified** 2026-12-11. Sender agreed: "H J'aime" <noreply@we-discipline.com> |
 | B-E2 | Supabase Auth e-mails through Resend | 🔨 | — (dashboard) | **barber-test ✓** 2026-12-11: owner set SMTP, test sign-up e-mail delivered via Resend from noreply@we-discipline.com; live database next |
-| B-E3 | French auth e-mails (confirm, reset, change) | 🔨 | — (dashboard) | 2026-12-11: 3 templates with logo ready (~/barbershop-test-db/auth-emails), phone + computer checked; owner pastes on barber-test first |
+| B-E3 | French auth e-mails (confirm, reset, change) | 🔨 | — (dashboard) | 2026-12-11: 3 templates with logo pasted by owner **directly on production** (his choice); preview delivered to his Gmail; real reset e-mail test next |
 | B-E4 | Contact address | 💬 | | Owner picks the address |
 | B-B1 | Login page for barbers | ⬜ | | |
 | B-B2 | Barber first login (notifications + guide) | ⬜ | | |
