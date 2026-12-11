@@ -70,7 +70,7 @@ Recommended "Push B": #3, #4, #6, #7, #8 together (059, 060, 061, 062, 063). #2 
 | N13 | **Spam shops still appear** ("Aaa", 9 Dec, after the protection) | Junk shops in the database | Small (check, owner deletes) |
 | N14 | **Manual WhatsApp messages without Meta** (owner, 2026-12-11): a shop that can't or won't connect WhatsApp Business (#11) still sends **confirmation** and **reminder** by one tap (WhatsApp opens with the text ready, the barber presses Envoyer). See §1.5 | Most shops will never do the Meta setup; the client feels safer with a confirmation | Small–medium, no migration |
 
-### 1.5 N14: manual WhatsApp messages (proposal 2026-12-11, waiting for the owner's OK)
+### 1.5 N14: manual WhatsApp messages (owner's OK 2026-12-11: "do it" now; built on test, SPEC 4.43)
 
 **Where a one-tap message with ready text works today (live):**
 
@@ -410,7 +410,7 @@ If it fits none of these places, it is version 2.
 7. Dali's protein: is the coupe done **inside** the last 30 min (pack "Protéine + coupe" = 15 / 45 / 30, 90 min in all), or **after** it (15 / 45 / 30 + 30 = 2 h)?
 8. Dali today: tell him to switch off "Créneaux fixes" (§6.6), or wait?
 9. Anoir's booking page: OK to merge "Soin" + "Soins" and move "Coupe enfants" under "Enfants" (§6.5)?
-10. N14 manual WhatsApp (§1.5): OK for W1–W3, and when: right after S, or now inside A?
+10. ~~N14 manual WhatsApp~~: decided 2026-12-11, "do it" now (built on test).
 
 ---
 
@@ -445,6 +445,7 @@ If it fits none of these places, it is version 2.
 | **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🚀 | main `ab204c5` · no migration | Live 2026-12-11 ~00:30 with Push B; owner tested 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | **S3** | "Avec temps de pose" (protein) | 🚀 | main `334c6c0` · 069 ✓ | Live 2026-12-11 ~11:00 (owner: "S3 and now"); off until a service gets a pose; SPEC 4.41 |
 | **EX** | Extras offered after each main service (Dali: no Protéine after Barbe) | 🚀 | main c070044 · 070 (test ✓, prod ✓) | Live 2026-12-11; SPEC 4.42; online only, offers and shop screens not limited; prod script `EX-migration-070.sql` |
+| **N14** | Manual WhatsApp messages: picker, À confirmer, reminders on /moi, Clients greeting | 🧪 | feat/manual-whatsapp · 071 (test ✓, prod ⬜) | On test 2026-12-11; SPEC 4.43; off by default (Réglages → Salon); prod script `N14-migration-071.sql` |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
 | S6 | Sign-up catalogue | ⬜ | | |
@@ -462,6 +463,12 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11: **N14 on test** (manual WhatsApp, owner's "do it"). W1 picker, W2 À confirmer, W3 reminders on /moi,
+  plus Clients greeting; one switch (migration 071, applied in barber-test; the owner was told a setting needs one
+  field). Preview at 390 px, demo shop: switch on; online booking tomorrow 15:00 → "À confirmer" on Aujourd'hui,
+  confirmation text correct, "Ouvert" after reload; Agenda picker = Confirmation · Rappel · Message libre; Clients link
+  "Bonjour E2E-WA, "; demo barber login "e2ebarbiera" created (password in ~/barbershop-test-db, never shown): /moi shows
+  both cards, reminder marked "Ouvert" by the barber; started visit offers only Retard · Message libre. 5 new unit tests.
 - 2026-12-11: owner asked for manual WhatsApp confirmation / reminder for shops without Meta → **N14** added (§1.4,
   §1.5) with today's inventory and recommendation W1–W3; waiting for the owner's OK and its place in the plan.
   Pose note on the extras step parked in §8 (Booking page).
