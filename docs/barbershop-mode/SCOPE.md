@@ -362,7 +362,7 @@ If it fits none of these places, it is version 2.
 | Place reserved | For ideas like |
 |---|---|
 | Réglages → Caisse | Client marks (P3), tips, payment methods (cash / card / D17), daily cash count |
-| Réglages → Messages | SMS fallback, new WhatsApp messages, owner e-mails |
+| Réglages → Messages | SMS fallback, new WhatsApp messages, owner e-mails; **other e-mails from noreply@we-discipline.com** (e.g. booking confirmation to the client by e-mail): owner, 2026-12-11, "consider after the scope" |
 | Réglages → Compte | Subscription and invoices (N7), several shops for one owner |
 | Plus menu | Historique, Rapport du mois, Statistiques |
 | Client page | Marks, notes, photos of the cut, birthday |
@@ -403,7 +403,7 @@ If it fits none of these places, it is version 2.
 | **A1** | Push B: #3 #4 #6 #7 #8 | 🚀 | main `ab204c5` · 059–063 ✓ | Live 2026-12-11 ~00:30 with S2; owner ran 059–063 |
 | A2 | #2 tell client after move answer + its switch | 🧪 (switch ⬜) | fix/move-tell-client | Needs a switch before live |
 | A3 | #11 WhatsApp to clients | 🧪 | feat/whatsapp · 065 | Waits for Nouri milano's Meta account |
-| **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | 💬 | — (owner) | Steps to send |
+| **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | ✅ | — (owner) | Owner added them 2026-12-11; checked exact; Resend verification started. Sender agreed: "H J'aime" <noreply@we-discipline.com> |
 | B-E2 | Supabase Auth e-mails through Resend | ⬜ | — (dashboard) | barber-test first |
 | B-E3 | French auth e-mails (confirm, reset, change) | ⬜ | | |
 | B-E4 | Contact address | 💬 | | Owner picks the address |
