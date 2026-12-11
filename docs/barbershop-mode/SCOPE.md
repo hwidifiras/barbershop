@@ -68,6 +68,34 @@ Recommended "Push B": #3, #4, #6, #7, #8 together (059, 060, 061, 062, 063). #2 
 | N11 | **Services system** (§6): fixed categories, 4 time types, waiting time (protein), packs | Every new shop builds a messy menu by hand; Daly coiff (2nd real shop) already shows it | Large, the most important block for a SaaS |
 | N12 | **First barber named after the e-mail** ("Jaziridali13") | Sign-up takes the barber name from the e-mail address; clients see it on the booking page | Small (ask "Votre prénom" at sign-up) |
 | N13 | **Spam shops still appear** ("Aaa", 9 Dec, after the protection) | Junk shops in the database | Small (check, owner deletes) |
+| N14 | **Manual WhatsApp messages without Meta** (owner, 2026-12-11): a shop that can't or won't connect WhatsApp Business (#11) still sends **confirmation** and **reminder** by one tap (WhatsApp opens with the text ready, the barber presses Envoyer). See §1.5 | Most shops will never do the Meta setup; the client feels safer with a confirmation | Small–medium, no migration |
+
+### 1.5 N14: manual WhatsApp messages (proposal 2026-12-11, waiting for the owner's OK)
+
+**Where a one-tap message with ready text works today (live):**
+
+| Screen | Message | Who sees it |
+|---|---|---|
+| Aujourd'hui → **"Rappels pour demain"** (folded card) | Reminder for each of tomorrow's bookings, marked "Ouvert" once tapped | Owner, barbers with Aujourd'hui (only their own clients). **Never used yet** in Nouri milano or Daly coiff (0 marks) |
+| Agenda → **Reporter** | "Your appointment moved to …" | Owner |
+| Absence / closure sheet | "The barber is absent, here is a new link" | Owner |
+| Clients page, Agenda visit, `/moi` | **WhatsApp button with no text** (Dali's "Adam" case) | Owner / barbers |
+| Loyal-client visits, "petit retard" | Built but switched off | — |
+
+**Missing:** a **confirmation** after a booking; reminders on `/moi` (barber screen) and from the Agenda visit sheet.
+
+**Recommendation (one step at a time, each off by default, each with the owner's OK):**
+- **W1 (message picker):** every WhatsApp button (Agenda visit, Clients, `/moi`) opens a small list of ready texts:
+  **Confirmation · Rappel · Retard · Message libre**. Fixes the "empty message" problem everywhere at once.
+- **W2 ("À confirmer" card):** on Aujourd'hui and `/moi`, new online bookings not yet messaged, one tap each
+  (same model as "Rappels pour demain"). Switch: Réglages → Messages → "Messages WhatsApp à la main".
+- **W3 (reminders on `/moi`):** the barber sees "Rappels pour demain" for his own clients on his own screen.
+- **Bridge to #11 (future):** the same texts become the Meta templates. When a shop connects WhatsApp Business,
+  the same events are sent automatically and the cards hide what was already sent (the reminder card already does
+  this with automatic reminders). Shops without Meta keep the manual buttons forever, so nothing is wasted.
+- No database change (marks go to `notification_log`, like reminders). Texts in French in `barbershop-fr.ts`.
+- **Where in the plan:** proposed right after phase S (services), before C; or inside A as the free half of #11.
+  Owner to decide (§9).
 
 ---
 
@@ -366,7 +394,7 @@ If it fits none of these places, it is version 2.
 | Réglages → Compte | Subscription and invoices (N7), several shops for one owner |
 | Plus menu | Historique, Rapport du mois, Statistiques |
 | Client page | Marks, notes, photos of the cut, birthday |
-| Booking page | Reviews, deposit to book, waiting list |
+| Booking page | Reviews, deposit to book, waiting list; **"dont X min de pose" also under the extras step** (owner, 2026-12-11: "we talk later if it's doable"; it is small) |
 | `/moi` (barber) | Own statistics, own monthly report |
 
 ---
@@ -382,6 +410,7 @@ If it fits none of these places, it is version 2.
 7. Dali's protein: is the coupe done **inside** the last 30 min (pack "Protéine + coupe" = 15 / 45 / 30, 90 min in all), or **after** it (15 / 45 / 30 + 30 = 2 h)?
 8. Dali today: tell him to switch off "Créneaux fixes" (§6.6), or wait?
 9. Anoir's booking page: OK to merge "Soin" + "Soins" and move "Coupe enfants" under "Enfants" (§6.5)?
+10. N14 manual WhatsApp (§1.5): OK for W1–W3, and when: right after S, or now inside A?
 
 ---
 
@@ -433,6 +462,9 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11: owner asked for manual WhatsApp confirmation / reminder for shops without Meta → **N14** added (§1.4,
+  §1.5) with today's inventory and recommendation W1–W3; waiting for the owner's OK and its place in the plan.
+  Pose note on the extras step parked in §8 (Booking page).
 - 2026-12-11: **EX live** (extras offered after each main service, owner's "Publish"). Owner ran 070 on prod first
   (verified: 24 services, 0 hidden). Deployment dpl_7MoRWiVQAtVggfAiXnMRkA88vdbq READY; Nouri milano and Daly coiff
   online times identical before/after (7 checks); no new runtime errors. Rollback = dpl_6vLL42sDtjRr7aTcsCN4hdFASsP7 (S3).
