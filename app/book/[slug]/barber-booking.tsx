@@ -29,10 +29,11 @@ import { zonedDateTime } from '@/lib/barbershop-today'
 import { gridSlots, type GridBusy } from '@/lib/barbershop-grid'
 import type { Rhythm } from '@/lib/barbershop-rhythm'
 import { groupByCategory } from '@/lib/barbershop-categories'
+import { poseOf, visitPose, type VisitPose } from '@/lib/barbershop-pose'
 
 const NO_RHYTHMS: Record<string, Rhythm> = {}
 
-type Service = CartService & { description: string | null; category: string | null; category_key?: string | null }
+type Service = CartService & { description: string | null; category: string | null; category_key?: string | null; pose_after_min?: number | null; pose_min?: number | null }
 interface Barber { id: string; name: string; avatar_url: string | null }
 interface Business {
   id: string; name: string; currency: string; slug: string; timezone: string | null
@@ -131,6 +132,12 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     service, offer, services,
     extras: extras.map((id) => svcMap.get(id)).filter((s): s is Service => !!s),
   })
+  // SPEC 4.41: where the pose sits in a visit (the barber is free then). Shop rules only; /api/book re-checks.
+  const poseFor = (lines: { service_id: string; duration_min: number }[]): VisitPose | null => {
+    const r = visitPose(lines, svcMap)
+    return r.ok ? r.pose : null
+  }
+  const selectionPose = poseFor(selection.lines)
   // Supplements that can be added to the current choice, and those it already covers ("Inclus").
   const addOns = addOnsFor({ offer, services }) as Service[]
   const includedSet = includedIdsOf({ service, offer, services })
@@ -144,7 +151,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [barbers])
 
-  const slotsFor = useCallback(async (ymd: string, durationMin: number, ids: (string | null)[]): Promise<{ slots: string[]; perBarber: PerBarber }> => {
+  const slotsFor = useCallback(async (ymd: string, durationMin: number, ids: (string | null)[], pose: VisitPose | null = null): Promise<{ slots: string[]; perBarber: PerBarber }> => {
     const dayHours = hours.find((h) => h.day_of_week === dowOf(ymd))
     if (!dayHours?.is_open) return { slots: [], perBarber: {} }
     const perBarber: PerBarber = {}
@@ -161,7 +168,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
         const list = gridSlots({
           open: toMin(dayHours.open_time), close: toMin(dayHours.close_time),
           breakStart: dayHours.break_start ? toMin(dayHours.break_start) : null, breakEnd: dayHours.break_end ? toMin(dayHours.break_end) : null,
-        }, busy, durationMin, { nowMinutes, rhythm: rhythms[id] })
+        }, busy, durationMin, { nowMinutes, rhythm: rhythms[id], pose })
         perBarber[id] = list
         return list
       }
@@ -172,7 +179,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
       } catch { /* treat as free; the server re-checks atomically on submit */ }
       const list = computeBarberSlots({
         dayHours, durationMin, booked, timezone: tz,
-        nowMinutes,
+        nowMinutes, pose,
       })
       if (id) perBarber[id] = list
       return list
@@ -182,7 +189,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   }, [business.id, tz, today, workingHours, fixedSlots, rhythms])
 
   // Entering the time step: jump to the first date that has a free slot (saves taps).
-  const beginTime = useCallback(async (durationMin: number, bId: string, o: CartOffer | null) => {
+  const beginTime = useCallback(async (durationMin: number, bId: string, o: CartOffer | null, pose: VisitPose | null = null) => {
     const my = ++req.current
     setStep('time'); setError(null); setTime(''); setSlots([]); setNext(null); setLoading(true)
     const ids = candidatesFor(bId, o)
@@ -190,7 +197,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     let found: { date: string; slots: string[] } | null = null
     for (const d of dates) {
       if (!usable(d)) continue
-      const r = await slotsFor(d, durationMin, ids)
+      const r = await slotsFor(d, durationMin, ids, pose)
       if (my !== req.current) return
       perBarberByDate.current[d] = r.perBarber
       if (r.slots.length) { found = { date: d, slots: r.slots }; break }
@@ -209,7 +216,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   async function pickDate(d: string) {
     const my = ++req.current
     setDate(d); setTime(''); setSlots([]); setLoading(true); setError(null)
-    const r = await slotsFor(d, selection.totalDuration, candidatesFor(barberId, offer))
+    const r = await slotsFor(d, selection.totalDuration, candidatesFor(barberId, offer), selectionPose)
     if (my !== req.current) return
     perBarberByDate.current[d] = r.perBarber
     setSlots(r.slots); setDayBarbers(r.perBarber); setLoading(false)
@@ -250,7 +257,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   function chooseService(s: Service, bId = barberId) {
     setOffer(null); setService(s); setExtras([]); setError(null)
     if (s.kind === 'main' && addOnsFor({ offer: null, services }).length > 0) setStep('extras')
-    else void beginTime(s.duration_min, bId, null)
+    else void beginTime(s.duration_min, bId, null, poseFor([{ service_id: s.id, duration_min: s.duration_min }]))
   }
 
   function chooseOffer(o: CartOffer) {
@@ -258,11 +265,13 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
     const duration = o.service_ids.reduce((t, id) => t + (svcMap.get(id)?.duration_min ?? 0), 0)
     setOffer(o); setService(first); setExtras([]); setError(null)
     if (addOnsFor({ offer: o, services }).length > 0) setStep('extras')
-    else void beginTime(duration, barberId, o)
+    else void beginTime(duration, barberId, o, poseFor(o.service_ids.map((id) => ({ service_id: id, duration_min: svcMap.get(id)?.duration_min ?? 0 }))))
   }
 
   function toggleExtra(id: string) {
-    setExtras((e) => toggleAddOn(e, id, services, includedSet))
+    // SPEC 4.41: one pose per visit. Picking a pose extra drops another pose extra (like a single-choice group).
+    const picked = svcMap.get(id)
+    setExtras((e) => toggleAddOn(picked && poseOf(picked) && !e.includes(id) ? e.filter((x) => { const o = svcMap.get(x); return !(o && poseOf(o)) }) : e, id, services, includedSet))
   }
 
   // Prefill a returning client; honour ?b= and ?s= deep links.
@@ -431,10 +440,13 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
 
   // Supplements screen layout: independent ones first, then each single-choice group.
   const addOnBlocks: { group: string | null; items: Service[] }[] = []
-  const independent = addOns.filter((a) => !a.exclusive_group)
+  // SPEC 4.41: a main choice that already has a pose does not offer another pose extra.
+  const mainHasPose = !!poseFor((offer ? offer.service_ids : service ? [service.id] : []).map((id) => ({ service_id: id, duration_min: svcMap.get(id)?.duration_min ?? 0 })))
+  const independent = addOns.filter((a) => !a.exclusive_group && !(mainHasPose && poseOf(a)))
   if (independent.length) addOnBlocks.push({ group: null, items: independent })
   for (const g of Array.from(new Set(addOns.map((a) => a.exclusive_group).filter((g): g is string => !!g)))) {
-    addOnBlocks.push({ group: g, items: addOns.filter((a) => a.exclusive_group === g) })
+    const items = addOns.filter((a) => a.exclusive_group === g && !(mainHasPose && poseOf(a)))
+    if (items.length) addOnBlocks.push({ group: g, items })
   }
   const extrasTotal = extras.reduce((t, id) => t + Number(svcMap.get(id)?.price ?? 0), 0)
 
@@ -560,7 +572,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
                     <span>
                       <div className={styles.serviceName}>{s.name}</div>
                       <div className={`${styles.serviceMeta} ${styles.num}`}>
-                        {fmt(L.minutes, { n: s.duration_min })}{s.description ? ` · ${s.description}` : ''}
+                        {fmt(L.minutes, { n: s.duration_min })}{poseOf(s) ? ` ${fmt(L.poseNote, { n: poseOf(s)!.len })}` : ''}{s.description ? ` · ${s.description}` : ''}
                       </div>
                       {includesText(s) && <div className={styles.includes}>{includesText(s)}</div>}
                     </span>
@@ -595,7 +607,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
                           <div className={styles.serviceName}>{a.name}</div>
                           {(!isIncluded || a.description) && (
                             <div className={`${styles.serviceMeta} ${styles.num}`}>
-                              {isIncluded ? a.description : `${fmt(L.plusMinutes, { n: a.duration_min })}${a.description ? ` · ${a.description}` : ''}`}
+                              {isIncluded ? a.description : `${fmt(L.plusMinutes, { n: a.duration_min })}${poseOf(a) ? ` ${fmt(L.poseNote, { n: poseOf(a)!.len })}` : ''}${a.description ? ` · ${a.description}` : ''}`}
                             </div>
                           )}
                         </span>
@@ -612,7 +624,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
             </div>
             <div className={styles.cta}>
               <div className={styles.ctaInner}>
-                <button className={styles.btn} onClick={() => void beginTime(selection.totalDuration, barberId, offer)}>
+                <button className={styles.btn} onClick={() => void beginTime(selection.totalDuration, barberId, offer, selectionPose)}>
                   {extras.length ? fmt(L.addOnContinue, { price: money(extrasTotal) }) : L.addOnSkip}
                 </button>
               </div>
@@ -628,7 +640,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
             </button>
             <h2 className={`${styles.h2} ${styles.display}`} style={{ marginTop: 4 }}>{L.chooseTime}</h2>
             <div className={styles.muted}>
-              {offer ? offer.name : selection.summary} · {fmt(L.minutes, { n: selection.totalDuration })}{barber ? ` · ${barber.name}` : ''}
+              {offer ? offer.name : selection.summary} · {fmt(L.minutes, { n: selection.totalDuration })}{selectionPose ? ` ${fmt(L.poseNote, { n: selectionPose.len })}` : ''}{barber ? ` · ${barber.name}` : ''}
             </div>
 
             <div className={styles.dates} role="group" style={{ marginTop: 14 }}>

@@ -1012,3 +1012,30 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
 - A shop whose active services have "Extra seulement" but no base service gets an orange warning (nothing to add them to).
 - Changing a type never changes existing bookings. Rules `lib/barbershop-service-type.ts` (tests
   `barbershop-service-type.spec.ts`), screen `components/settings/barbershop-services.tsx`.
+
+### 4.41 Avec temps de pose (barbershop only)
+
+- SCOPE.md §6 step S3. A service may have **three parts**: work, **pose** (the client waits, the barber is free), work
+  again. Protéine 15 / 45 / 30 = 90 min. Réglages → Prestations: switch **"Avec temps de pose"**, then Travail / Pose /
+  Finition (each ≥ 5 min, by 5). The total is their sum and is **exempt from the rhythm sizes**. Off by default: a
+  service without it is one block, exactly as before.
+- **Stored** (migration 069, additive): `services.pose_after_min`, `services.pose_min` (both null = no pose; checked
+  `≥ 5`, by 5, finish ≥ 5); `appointments.pose_from`, `appointments.pose_until` (both null, or strictly inside the visit).
+- **One pose per visit.** With extras the pose service is done last (coupe 30 + protéine = 2 h, pose 0:45–1:30). On the
+  booking page an extra with a pose replaces another pose extra, and a main choice with a pose does not offer one. Two
+  poses anyway (an offer bundling two) = **one block**, the safe side. "Protéine + Coupe" with its own time is S4 (packs).
+- **Online**: only the work parts must be free, so a barbe/coupe can be booked **inside** a pose when its own work fits
+  there; a protéine can be booked around a visit already sitting in its pose. A visit with a pose never "overflows"
+  (grid SPEC 4.21): it holds its real length, and the **whole visit must fit before closing**. The booking page shows
+  "90 min dont 45 min de pose". `/api/book` re-checks with the shop's numbers (never the browser's) and stores the window.
+- **Database lock** (`check_slot_availability`): two visits clash only when their **work parts** overlap
+  (`appt_work_overlap`). A moved visit **moves its pose**; a changed service or a pose no longer inside the visit drops
+  it (one block). `get_booked_slots(_grid)` return a pose visit as two busy ranges.
+- **Cancelling** a protéine leaves the visit booked inside its pose untouched (each visit is its own row).
+- **Owner / barber** (Agenda "Nouveau RDV", Aujourd'hui walk-in, /moi "Client sans RDV"): the pose gap counts as free;
+  a new visit with a pose stores its window. Walk-ins are placed as one block (safe side). Recurring visits: no pose.
+- **Cards** (Agenda, Aujourd'hui, /moi): own line "Pose 10:15–11:00 · barbier libre". **Delay estimate** (SPEC 4.19): a pose visit is two
+  parts; the visit inside the pose is not pushed back, the finish waits for the pose to end.
+- Before migration 069 runs, the booking page, `/api/book`, Réglages and /moi new visits read the pose numbers apart and
+  behave as before. The Agenda/Aujourd'hui lists select the new columns: **069 must be applied before this code.**
+- Rules `lib/barbershop-pose.ts` (tests `barbershop-pose.spec.ts`).

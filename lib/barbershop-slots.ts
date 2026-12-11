@@ -2,6 +2,7 @@
 // Kept free of React/Supabase so it can be unit-tested (tests/unit/barbershop-slots.spec.ts).
 
 import type { DayHours } from '@/lib/booking-availability'
+import { partsCollide, workParts, type VisitPose } from '@/lib/barbershop-pose'
 
 export interface BookedRange { starts_at: string; ends_at: string }
 
@@ -36,11 +37,13 @@ export interface DaySlotsInput {
   nowMinutes?: number
   /** Minimum notice for same-day bookings. */
   leadMinutes?: number
+  /** SPEC 4.41: the visit's pose (only its work parts must be free). */
+  pose?: VisitPose | null
 }
 
 /** Free start times ("HH:MM") for one barber on one day. */
 export function computeBarberSlots(input: DaySlotsInput): string[] {
-  const { dayHours, durationMin, booked, timezone, nowMinutes, leadMinutes = 30 } = input
+  const { dayHours, durationMin, booked, timezone, nowMinutes, leadMinutes = 30, pose = null } = input
   if (!dayHours || !dayHours.is_open || !dayHours.open_time || !dayHours.close_time) return []
 
   const open = toMin(dayHours.open_time)
@@ -55,7 +58,8 @@ export function computeBarberSlots(input: DaySlotsInput): string[] {
     const end = start + durationMin
     if (breakStart !== null && breakEnd !== null && start < breakEnd && end > breakStart) continue
     if (nowMinutes !== undefined && start <= nowMinutes + leadMinutes) continue
-    if (busy.some(([bs, be]) => start < be && end > bs)) continue
+    if (pose ? partsCollide(workParts(start, durationMin, pose), busy.map(([bs, be]) => ({ start: bs, end: be })))
+      : busy.some(([bs, be]) => start < be && end > bs)) continue
     out.push(fmt(start))
   }
   return out

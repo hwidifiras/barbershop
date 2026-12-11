@@ -32,6 +32,7 @@ export default async function SettingsPage() {
     { data: employees },
     { data: businessHours },
     { data: offers },
+    { data: poseRows },
   ] = await Promise.all([
     supabase
       .from('services')
@@ -53,14 +54,18 @@ export default async function SettingsPage() {
       .select('id, name, price, service_ids, barber_ids, valid_from, valid_to, is_active')
       .eq('business_id', business.id)
       .order('created_at'),
+    // SPEC 4.41: pose numbers read apart: a missing column (migration 069 not run) = no pose, page as before.
+    supabase.from('services').select('id, pose_after_min, pose_min').eq('business_id', business.id)
+      .then((r) => (r.error ? { data: [] } : r)),
   ])
+  const poseById = new Map((poseRows ?? []).map((p) => [p.id, p]))
 
   return (
     <>
       <Header title={t('title')} />
       <SettingsTabs
         business={{ ...business, close_popup: closePopup, unpaid_days: unpaidDays }}
-        services={services ?? []}
+        services={(services ?? []).map((sv) => ({ ...sv, pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null }))}
         offers={(offers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         employees={employees ?? []}
         workingHours={businessHours ?? []}

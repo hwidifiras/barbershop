@@ -31,6 +31,7 @@ const A = fr.agenda
 export interface AgendaAppointment {
   id: string; starts_at: string; ends_at: string; status: string; price: number | null
   items_summary: string | null; notes: string | null; source: string | null
+  pose_from?: string | null; pose_until?: string | null
   recurring_id?: string | null; occurrence_date?: string | null
   /** SPEC 4.26: 'requested' = a time held for a client's move request, not a booking yet. */
   move_state?: string | null
@@ -180,6 +181,8 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
   const dayLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${ymd}T12:00:00Z`))
   const clientOf = (a: AgendaAppointment) => a.clients?.name ?? A.walkIn
   const summaryOf = (a: AgendaAppointment) => a.items_summary ?? a.services?.name ?? ''
+  // SPEC 4.41: a visit with a pose says when the barber is free inside it (own line on the cards, readable on a phone).
+  const poseText = (a: AgendaAppointment) => (a.pose_from && a.pose_until ? fmt(fr.booking.poseLine, { from: timeOf(a.pose_from), until: timeOf(a.pose_until) }) : '')
 
   // Absent / Annuler are one tap: keep a way back (banner, and "Rétablir" on the visit).
   const [undo, setUndo] = useState<{ appt: AgendaAppointment; text: string } | null>(null)
@@ -399,6 +402,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.move_state === 'requested' && <span className="ml-2 text-xs font-bold text-amber-700">⇄ {fr.moves.badge}</span>}{a.recurring_id && <span className="ml-2 text-xs font-semibold text-gray-500">🔁 {fr.recurring.badge}</span>}{a.client_id && owed[a.client_id] > 0 && <span className="ml-2 text-xs font-bold text-orange-600">{fmt(fr.kridi.owes, { amount: money(owed[a.client_id]) })}</span>}</div>
                       <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
+                      {poseText(a) && <div className="text-xs font-medium text-teal-700" data-testid="pose-line">{poseText(a)}</div>}
                     </div>
                     <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
                   </button>
@@ -474,7 +478,7 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
             </div>
 
             <dl className="rounded-xl border border-gray-200 divide-y divide-gray-100 text-sm">
-              <Row label={A.service} value={summaryOf(opened) || '—'} />
+              <Row label={A.service} value={[summaryOf(opened), poseText(opened)].filter(Boolean).join(' · ') || '—'} />
               {barberName(opened.employee_id) && <Row label={A.with} value={barberName(opened.employee_id)!} />}
               {opened.price != null && <Row label={A.price} value={money(Number(opened.price))} />}
               {opened.client_id && owed[opened.client_id] > 0 && <Row label={fr.kridi.balance} value={fmt(fr.kridi.owes, { amount: money(owed[opened.client_id]) })} />}

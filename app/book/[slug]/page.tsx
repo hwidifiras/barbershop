@@ -38,14 +38,14 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   }
 }
 
-type DayRow = { id: string; employee_id: string | null; starts_at: string; ends_at: string; status: string; closed_at: string | null }
+type DayRow = { id: string; employee_id: string | null; starts_at: string; ends_at: string; status: string; closed_at: string | null; pose_from: string | null; pose_until: string | null }
 
 /** Today's visits of the shop, read once for the public queue (4.17) and the slot delay (4.19). */
 async function loadToday(supabase: ReturnType<typeof createServiceClient>, businessId: string, tz: string, ymd: string): Promise<DayRow[]> {
   const { from, to } = dayRangeIso(ymd, tz)
   const { data } = await supabase
     .from('appointments')
-    .select('id, employee_id, starts_at, ends_at, status, closed_at')
+    .select('id, employee_id, starts_at, ends_at, status, closed_at, pose_from, pose_until')
     .eq('business_id', businessId)
     .gte('starts_at', from).lt('starts_at', to)
   return (data ?? []) as DayRow[]
@@ -120,7 +120,7 @@ export default async function PublicBookingPage(props: {
       timeZone: business.timezone ?? 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
     }).format(new Date())
 
-    const [{ data: bServices }, { data: bBarbers }, { data: bHours }, { data: bOffers }] = await Promise.all([
+    const [{ data: bServices }, { data: bBarbers }, { data: bHours }, { data: bOffers }, { data: bPose }] = await Promise.all([
       supabase
         .from('services')
         .select('id, name, description, price, duration_min, category, category_key, kind, bookable_alone, bookable_online, is_active, includes, exclusive_group')
@@ -148,7 +148,11 @@ export default async function PublicBookingPage(props: {
         .eq('is_active', true)
         .or(`valid_to.is.null,valid_to.gte.${todayInTz}`)
         .order('created_at'),
+      // SPEC 4.41: pose numbers, read apart: a missing column (migration 069 not run) = no pose, page as before.
+      supabase.from('services').select('id, pose_after_min, pose_min').eq('business_id', business.id)
+        .then((r) => (r.error ? { data: [] } : r)),
     ])
+    const poseById = new Map((bPose ?? []).map((p) => [p.id, p]))
 
     // SPEC 4.17: "En ce moment au salon", only when the shop turned it on. Counts per barber, never who.
     const tzB = business.timezone ?? 'UTC'
@@ -166,7 +170,7 @@ export default async function PublicBookingPage(props: {
           timezone: business.timezone, address: business.address ?? null, phone: business.phone ?? null,
           logo_url: business.logo_url ?? null,
         }}
-        services={(bServices ?? []).map((sv) => ({ ...sv, kind: sv.kind === 'supplement' ? 'supplement' : 'main', includes: sv.includes ?? [] }))}
+        services={(bServices ?? []).map((sv) => ({ ...sv, kind: sv.kind === 'supplement' ? 'supplement' : 'main', includes: sv.includes ?? [], pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null }))}
         offers={(bOffers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         barbers={(() => {
           // SPEC 4.27: the pre-selected barber comes first.

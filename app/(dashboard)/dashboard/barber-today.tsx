@@ -25,7 +25,7 @@ interface BusinessRow {
 }
 
 const APPT_SELECT =
-  'id, starts_at, ends_at, status, closed_at, price, items_summary, notes, source, recurring_id, occurrence_date, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
+  'id, starts_at, ends_at, status, closed_at, pose_from, pose_until, price, items_summary, notes, source, recurring_id, occurrence_date, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
 
 export async function BarberToday({ business }: { business: BusinessRow }) {
   const supabase = await createClient()
@@ -41,7 +41,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
     // SPEC 4.26: a time held for a move request is not a visit yet (it is shown in the requests card).
     supabase.from('appointments').select(APPT_SELECT).eq('business_id', business.id).or('move_state.is.null,move_state.neq.requested').gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
-    supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
+    supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group, pose_after_min, pose_min').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', business.id),
     supabase.from('transactions').select('amount').eq('business_id', business.id).eq('status', 'completed').gte('created_at', from).lt('created_at', to),
     supabase.from('client_ledger').select('kind, amount').eq('business_id', business.id).in('kind', ['credit', 'payment']).gte('created_at', from).lt('created_at', to),

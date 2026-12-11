@@ -4,6 +4,23 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-11 — Release: "Avec temps de pose" (SPEC 4.41, SCOPE S3)
+
+- Published at the owner's "S3 and now" (daytime, owner's choice). Migration 069 was run by the owner earlier the same
+  day and checked. Off by default: no shop has a pose until the owner sets one in Réglages.
+
+- A service can have work / pose / finish (protéine 15 / 45 / 30). During the pose the barber is free: online booking,
+  the database lock, the Agenda / Aujourd'hui / /moi free times and the delay estimate only count the work parts.
+- Migration `069_pose_time.sql` (additive): pose columns on `services` and `appointments`, `appt_work_overlap()`,
+  `check_slot_availability()` (pose follows a moved visit), `get_booked_slots(_grid)` split a pose visit in two.
+  Applied in barber-test 2026-12-11 after a rolled-back rehearsal (12 barber-days: busy times identical without poses).
+- Files: `lib/barbershop-pose.ts` (new), `lib/barbershop-grid.ts`, `lib/barbershop-slots.ts`, `lib/barbershop-delay.ts`,
+  `app/api/book/route.ts`, `app/api/book/lookup/route.ts`, `app/book/[slug]/page.tsx`, `barber-booking.tsx`,
+  `components/settings/barbershop-services.tsx`, settings page/tabs (type only), Agenda (`agenda-view`, `barber-agenda`,
+  `new-appointment-sheet`), Aujourd'hui (`today-view`, `barber-today`), /moi (`page`, `barber-home`, `actions`),
+  `lib/barbershop-fr.ts`, `database.types.ts`.
+- Tests: `barbershop-pose.spec.ts` (23); all existing tests unchanged and passing. Services without a pose: same results.
+
 ## 2026-12-11 — Release: Push B (#3 #4 #6 #7 #8) + S2
 
 - Published together at the owner's "publish" (night of 2026-12-10/11): 060 grants (#3), shop rhythm presets with

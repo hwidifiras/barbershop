@@ -13,6 +13,7 @@ import { fr, fmt } from '@/lib/barbershop-fr'
 import { type RhythmChoice } from '@/lib/barbershop-rhythm'
 import { SERVICE_TYPES, fitsType, includesToClean, missingBase, sizesForType, typeFields, typeOf, type ServiceType } from '@/lib/barbershop-service-type'
 import { DurationSizes } from '@/components/barbershop/duration-sizes'
+import { poseInputError, poseOf } from '@/lib/barbershop-pose'
 import { SERVICE_CATEGORIES, categoryLabel, categoryPatch, isCategoryKey } from '@/lib/barbershop-categories'
 
 const S = fr.services
@@ -23,6 +24,7 @@ export interface ServiceRow {
   category: string | null; category_key?: string | null; is_active: boolean; capacity: number
   kind: string; bookable_alone: boolean; bookable_online: boolean
   includes: string[]; exclusive_group: string | null
+  pose_after_min?: number | null; pose_min?: number | null
 }
 export interface OfferRow {
   id: string; name: string; price: number; service_ids: string[]; barber_ids: string[] | null
@@ -75,6 +77,8 @@ export function BarbershopServices({ businessId, currency, services: initService
   const emptySvc = {
     id: '', name: '', description: '', price: '', duration: '30', category: '', type: 'base' as ServiceType,
     includes: [] as string[], groupChoice: '', newGroup: '', more: false,
+    // SPEC 4.41: "Avec temps de pose": work / pose / finish, the total is their sum.
+    pose: false, poseWork: '15', posePose: '45', poseFinish: '30', hadPose: false,
   }
   const [svcForm, setSvcForm] = useState<typeof emptySvc | null>(null)
   const [confirmDelSvc, setConfirmDelSvc] = useState<string | null>(null)
@@ -89,12 +93,15 @@ export function BarbershopServices({ businessId, currency, services: initService
     setNote(null)
     const name = svcForm.name.trim()
     const price = num(svcForm.price || '0')
-    const duration = Math.round(num(svcForm.duration || '0'))
+    const pw = Math.round(num(svcForm.poseWork || '0')), pp = Math.round(num(svcForm.posePose || '0')), pf = Math.round(num(svcForm.poseFinish || '0'))
+    const duration = svcForm.pose ? pw + pp + pf : Math.round(num(svcForm.duration || '0'))
     if (!name) return setMsg(fr.offers.errorName)
     // SPEC 4.39: a category from the fixed list is required (svcForm.category holds its code).
     if (!isCategoryKey(svcForm.category)) return setMsg(S.categoryRequired)
     if (!Number.isFinite(price) || price < 0 || !Number.isFinite(duration) || duration < 1) return setMsg(O.errorPrice)
-    if (!fitsType(rhythm, svcForm.type, duration)) return setMsg(fmt(S.offRhythmHint, { n: duration }))
+    if (svcForm.pose && poseInputError(pw, pp, pf)) return setMsg(S.poseError)
+    // A service with a pose is exempt from the rhythm sizes (its total is work + pose + finish).
+    if (!svcForm.pose && !fitsType(rhythm, svcForm.type, duration)) return setMsg(fmt(S.offRhythmHint, { n: duration }))
     setBusy('svc'); setMsg(null)
     const group = svcForm.groupChoice === '__new__' ? svcForm.newGroup.trim() : svcForm.groupChoice
     const fields = typeFields(svcForm.type)
@@ -104,6 +111,8 @@ export function BarbershopServices({ businessId, currency, services: initService
       // "Inclut déjà" only makes sense on a base service; a group only on an extra.
       includes: fields.kind === 'main' ? svcForm.includes : [],
       exclusive_group: fields.kind === 'supplement' && group ? group : null,
+      // Sent only when a pose is set or removed, so shops that never use it save exactly as before.
+      ...(svcForm.pose ? { pose_after_min: pw, pose_min: pp } : svcForm.hadPose ? { pose_after_min: null, pose_min: null } : {}),
     }
     if (svcForm.id) {
       const { data, error } = await supabase.from('services').update(row).eq('id', svcForm.id).select().single()
@@ -262,7 +271,29 @@ export function BarbershopServices({ businessId, currency, services: initService
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div><label className={label}>{S.price}</label><input className={input} inputMode="decimal" value={svcForm.price} onChange={(e) => setSvcForm({ ...svcForm, price: e.target.value })} /></div>
-              {sizesForType(rhythm, svcForm.type) ? (
+              <div className="sm:col-span-2">
+                <label className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium text-gray-800">{S.poseToggle}</span>
+                  <Toggle checked={svcForm.pose} label={S.poseToggle} onChange={(v) => setSvcForm({ ...svcForm, pose: v })} />
+                </label>
+                <p className="text-xs text-gray-500 mt-1">{S.poseHint}</p>
+              </div>
+              {svcForm.pose ? (
+                <div className="sm:col-span-2" data-testid="svc-pose">
+                  <div className="grid grid-cols-3 gap-2">
+                    {([['poseWork', S.poseWork], ['posePose', S.posePose], ['poseFinish', S.poseFinish]] as const).map(([k, l]) => (
+                      <div key={k}><label className={label}>{l} (min)</label>
+                        <input className={input} inputMode="numeric" data-testid={`svc-${k}`} value={svcForm[k]} onChange={(e) => setSvcForm({ ...svcForm, [k]: e.target.value })} /></div>
+                    ))}
+                  </div>
+                  {(() => {
+                    const w = Math.round(num(svcForm.poseWork || '0')), p = Math.round(num(svcForm.posePose || '0')), f = Math.round(num(svcForm.poseFinish || '0'))
+                    return poseInputError(w, p, f)
+                      ? <p className="text-xs text-amber-700 mt-1">{S.poseError}</p>
+                      : <p className="text-xs text-gray-500 mt-1" data-testid="svc-pose-total">{fmt(S.poseTotal, { n: w + p + f })}</p>
+                  })()}
+                </div>
+              ) : sizesForType(rhythm, svcForm.type) ? (
                 <div className="sm:col-span-2">
                   <label className={label}>{S.duration}</label>
                   <DurationSizes sizes={sizesForType(rhythm, svcForm.type)!} label={S.duration} value={Math.round(num(svcForm.duration || '0'))} onChange={(m) => setSvcForm({ ...svcForm, duration: String(m) })} />
@@ -338,7 +369,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                   {!isCategoryKey(s.category_key) && <span data-testid="svc-to-sort" className="text-[11px] font-semibold rounded-full bg-orange-100 text-orange-800 px-2 py-0.5">{S.categoryToSort}</span>}
                 </div>
                 <div className="text-xs text-gray-500 mt-0.5">
-                  {fmt(S.minutes, { n: s.duration_min })}{!fitsType(rhythm, typeOf(s), s.duration_min) && <span className="ml-1 font-semibold text-amber-700">({S.offRhythm})</span>} · {money(Number(s.price))}{isCategoryKey(s.category_key) ? ` · ${categoryLabel(s.category_key)}` : s.category ? ` · ${s.category}` : ''}
+                  {fmt(S.minutes, { n: s.duration_min })}{poseOf(s) && <span> {fmt(S.poseBadge, { n: poseOf(s)!.len })}</span>}{!poseOf(s) && !fitsType(rhythm, typeOf(s), s.duration_min) && <span className="ml-1 font-semibold text-amber-700">({S.offRhythm})</span>} · {money(Number(s.price))}{isCategoryKey(s.category_key) ? ` · ${categoryLabel(s.category_key)}` : s.category ? ` · ${s.category}` : ''}
                 </div>
                 {s.kind === 'main' && s.includes.length > 0 && (
                   <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeIncludes, { names: s.includes.map((id) => services.find((x) => x.id === id)?.name ?? '—').join(', ') })}</div>
@@ -359,7 +390,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                 </div>
               ) : (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', type: typeOf(s), includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '', more: (s.includes ?? []).length > 0 || !!s.exclusive_group }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
+                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', type: typeOf(s), includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '', more: (s.includes ?? []).length > 0 || !!s.exclusive_group, ...(() => { const ps = poseOf(s); return ps ? { pose: true, hadPose: true, poseWork: String(ps.after), posePose: String(ps.len), poseFinish: String(ps.final) } : { pose: false, hadPose: false, poseWork: '15', posePose: '45', poseFinish: '30' } })() }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
                   <button type="button" aria-label={`${S.remove} ${s.name}`} onClick={() => setConfirmDelSvc(s.id)} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Trash2 className="w-4 h-4" /></button>
                 </div>
               )}

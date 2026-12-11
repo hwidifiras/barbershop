@@ -16,6 +16,7 @@ import { minutesInTimezone } from '@/lib/barbershop-slots'
 import { dayRangeIso, localYmd, nextFreeStart, zonedDateTime } from '@/lib/barbershop-today'
 import { absenceBusy, absenceRange, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { barberMaySettle } from '@/lib/barbershop-move'
+import { poseColumns, splitBooked, visitPose } from '@/lib/barbershop-pose'
 
 export type ActionResult = { ok: true } | { ok: false; error: 'not_allowed' | 'taken' | 'closed' | 'no_slot' | 'invalid' | 'already' | 'failed' }
 
@@ -154,6 +155,11 @@ export async function addVisit(input: unknown): Promise<ActionResult> {
   const service = cart.find((s) => s.id === p.data.serviceId)
   if (!service) return no('invalid')
   const totals = previewSelection({ service, offer: null, services: cart, extras: p.data.extras.map((id) => cart.find((s) => s.id === id)).filter((s): s is CartService => !!s) })
+  // SPEC 4.41: pose numbers read apart (a missing column = no pose, as before). The visit is placed as one block.
+  const { data: poseRows } = await db.from('services').select('id, duration_min, pose_after_min, pose_min').eq('business_id', a.business.id)
+    .then((r) => (r.error ? { data: [] } : r))
+  const vp = visitPose(totals.lines, new Map((poseRows ?? []).map((r) => [r.id, r])))
+  const pose = vp.ok ? vp.pose : null
 
   const today = localYmd(new Date(), tz)
   const ymd = planned ? p.data.date! : today
@@ -166,12 +172,12 @@ export async function addVisit(input: unknown): Promise<ActionResult> {
     const { from, to } = dayRangeIso(ymd, tz)
     const [{ data: hours }, { data: visits }, { data: off }, { data: me }] = await Promise.all([
       db.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', a.business.id),
-      db.from('appointments').select('starts_at, ends_at').eq('business_id', a.business.id).eq('employee_id', a.employeeId)
+      db.from('appointments').select('starts_at, ends_at, pose_from, pose_until').eq('business_id', a.business.id).eq('employee_id', a.employeeId)
         .not('status', 'in', '(cancelled,no_show)').gte('starts_at', from).lt('starts_at', to),
       db.from('time_off').select('id, employee_id, starts_at, ends_at, note').eq('business_id', a.business.id).lt('starts_at', to).gt('ends_at', from),
       db.from('employees').select('id, days_off').eq('id', a.employeeId).single(),
     ])
-    const busy = [...(visits ?? []), ...absenceBusy(absencesOn(ymd, tz, (off ?? []) as TimeOff[], me ? [me] : []), a.employeeId)]
+    const busy = [...(visits ?? []).flatMap(splitBooked), ...absenceBusy(absencesOn(ymd, tz, (off ?? []) as TimeOff[], me ? [me] : []), a.employeeId)]
       .map((r) => ({ start: minutesInTimezone(r.starts_at, tz), end: minutesInTimezone(r.ends_at, tz) || 24 * 60 }))
     const free = nextFreeStart({
       dayHours: computeEffectiveHours(hours ?? []).find((h) => h.day_of_week === dayOfWeekFromDateString(ymd)),
@@ -199,6 +205,7 @@ export async function addVisit(input: unknown): Promise<ActionResult> {
     starts_at: startsAt.toISOString(), ends_at: new Date(startsAt.getTime() + totals.totalDuration * 60_000).toISOString(),
     status: 'confirmed', source: 'manual', price: totals.totalPrice,
     ...(totals.lines.length > 1 ? { items_summary: totals.summary } : {}),
+    ...(pose ? poseColumns(startsAt.getTime(), pose) : {}),
   }).select('id').single()
   if (error || !appt) return no(error?.message.includes('slot_already_booked') ? 'taken' : 'failed')
   if (totals.lines.length > 1) {
