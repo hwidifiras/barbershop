@@ -32,7 +32,7 @@ topic (SPEC section + code); read only what the task needs.
   (SPEC 4.40). Migrations 059–063 run by the owner first. Every shop keeps its rhythm: empty = "1 heure" (same grid as
   before).
 
-**Still on test only (`release/tonight`): #2 (needs its switch) and #11 WhatsApp (065, waits for Meta).** Older notes below
+**Still on test only (`release/tonight`): #2 (needs its switch) and #11 WhatsApp (065, waits for Meta).** S3 "Avec temps de pose" (SPEC 4.41) on `feat/pose-time`: migration 069 already applied in production (owner, 2026-12-11), code waits for the owner's test and "publish". Older notes below
 describe items that are now live (#3 #4 #6 #7 #8 #12 #13):
 
 **On test only (`release/tonight`, demo shop), waiting for the owner's "publish":**
@@ -56,7 +56,7 @@ describe items that are now live (#3 #4 #6 #7 #8 #12 #13):
   (`shop_events` is the base); "Mon rendez-vous" 1-minute re-check; Settings hydration warning #418.
 
 Migrations for the next publish, in order, all additive, owner runs them in production first:
-065 only (#11). (059–063 done 2026-12-11; 064 done 2026-12-09; 066 + 067 + 068 done 2026-12-10.)
+065 only (#11). (069 done 2026-12-11 ahead of S3's code; 059–063 done 2026-12-11; 064 done 2026-12-09; 066 + 067 + 068 done 2026-12-10.)
 
 Anoir uses the app all day: nothing goes live by day. Each branch is pushed, checked and tried on a preview
 (test database, demo shop `demo`); the owner says "publish" for the batch. Order matters:
