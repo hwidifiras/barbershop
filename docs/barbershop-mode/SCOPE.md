@@ -415,6 +415,7 @@ If it fits none of these places, it is version 2.
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
 | **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🚀 | main `ab204c5` · no migration | Live 2026-12-11 ~00:30 with Push B; owner tested 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | **S3** | "Avec temps de pose" (protein) | 🚀 | main `334c6c0` · 069 ✓ | Live 2026-12-11 ~11:00 (owner: "S3 and now"); off until a service gets a pose; SPEC 4.41 |
+| **EX** | Extras offered after each main service (Dali: no Protéine after Barbe) | 🧪 | feat/extras-per-service · 070 (test ✓, prod ⬜) | On test 2026-12-11; SPEC 4.42; online only, offers and shop screens not limited; prod script `EX-migration-070.sql` |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
 | S6 | Sign-up catalogue | ⬜ | | |
@@ -432,6 +433,10 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11: **EX on test** (extras offered after each main service, owner's "go on"). Migration 070 applied in
+  barber-test. Preview at 390 px, demo shop: "Protein" set to not offer "Soin de visage" → Réglages card "Sans en ligne :
+  Soin de visage"; booking page after Protein shows only Brushing, after Coupe Complet both; server refuses Protein + Soin
+  de visage (invalid_supplement), accepts Protein + Brushing. Test bookings cancelled. Waiting for owner's test.
 - 2026-12-11 ~11:00: **S3 live** (main `334c6c0`), daytime at the owner's request. Live check: Nouri milano's online times
   identical before/after; Daly coiff's lost only 14:00, booked online by a real client at 10:50 between the two records;
   no new runtime errors. Same day: Dali's question about the Clients page WhatsApp button answered (it only opens the
