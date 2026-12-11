@@ -403,8 +403,8 @@ If it fits none of these places, it is version 2.
 | **A1** | Push B: #3 #4 #6 #7 #8 | 🚀 | main `ab204c5` · 059–063 ✓ | Live 2026-12-11 ~00:30 with S2; owner ran 059–063 |
 | A2 | #2 tell client after move answer + its switch | 🧪 (switch ⬜) | fix/move-tell-client | Needs a switch before live |
 | A3 | #11 WhatsApp to clients | 🧪 | feat/whatsapp · 065 | Waits for Nouri milano's Meta account |
-| **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | ✅ | — (owner) | Owner added them 2026-12-11; checked exact; Resend verification started. Sender agreed: "H J'aime" <noreply@we-discipline.com> |
-| B-E2 | Supabase Auth e-mails through Resend | ⬜ | — (dashboard) | barber-test first |
+| **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | ✅ | — (owner) | Owner added them 2026-12-11; checked exact; **Resend: verified** 2026-12-11. Sender agreed: "H J'aime" <noreply@we-discipline.com> |
+| B-E2 | Supabase Auth e-mails through Resend | 🔨 | — (dashboard) | barber-test first; steps sent 2026-12-11 |
 | B-E3 | French auth e-mails (confirm, reset, change) | ⬜ | | |
 | B-E4 | Contact address | 💬 | | Owner picks the address |
 | B-B1 | Login page for barbers | ⬜ | | |
