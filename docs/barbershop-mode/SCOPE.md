@@ -69,6 +69,7 @@ Recommended "Push B": #3, #4, #6, #7, #8 together (059, 060, 061, 062, 063). #2 
 | N12 | **First barber named after the e-mail** ("Jaziridali13") | Sign-up takes the barber name from the e-mail address; clients see it on the booking page | Small (ask "Votre prénom" at sign-up) |
 | N13 | **Spam shops still appear** ("Aaa", 9 Dec, after the protection) | Junk shops in the database | Small (check, owner deletes) |
 | N14 | **Manual WhatsApp messages without Meta** (owner, 2026-12-11): a shop that can't or won't connect WhatsApp Business (#11) still sends **confirmation** and **reminder** by one tap (WhatsApp opens with the text ready, the barber presses Envoyer). See §1.5 | Most shops will never do the Meta setup; the client feels safer with a confirmation | Small–medium, no migration |
+| N15 | **"Continuer avec Google" login** (owner started 2026-12-11: Google Cloud → OAuth client "Application Web") | The Google button on /login needs a Google client set in Supabase, or it fails | Owner: Google Cloud + Supabase (keys never in chat); Claude: test on the live login |
 
 ### 1.5 N14: manual WhatsApp messages (owner's OK 2026-12-11: "do it" now; built on test, SPEC 4.43)
 
@@ -445,7 +446,7 @@ If it fits none of these places, it is version 2.
 | **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🚀 | main `ab204c5` · no migration | Live 2026-12-11 ~00:30 with Push B; owner tested 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
 | **S3** | "Avec temps de pose" (protein) | 🚀 | main `334c6c0` · 069 ✓ | Live 2026-12-11 ~11:00 (owner: "S3 and now"); off until a service gets a pose; SPEC 4.41 |
 | **EX** | Extras offered after each main service (Dali: no Protéine after Barbe) | 🚀 | main c070044 · 070 (test ✓, prod ✓) | Live 2026-12-11; SPEC 4.42; online only, offers and shop screens not limited; prod script `EX-migration-070.sql` |
-| **N14** | Manual WhatsApp messages: picker, À confirmer, reminders on /moi, Clients greeting | 🧪 | feat/manual-whatsapp · 071 (test ✓, prod ⬜) | On test 2026-12-11; SPEC 4.43; off by default (Réglages → Salon); prod script `N14-migration-071.sql` |
+| **N14** | Manual WhatsApp messages: picker, À confirmer, reminders on /moi, Clients greeting | 🚀 | main c200fb6 · 071 (test ✓, prod ✓) | Live 2026-12-11, off until switched on; SPEC 4.43; off by default (Réglages → Salon); prod script `N14-migration-071.sql` |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
 | S6 | Sign-up catalogue | ⬜ | | |
@@ -463,6 +464,7 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11: **N14 live** (dpl_53bktU1Kz6T5bUDyqm9TnTn6XVfZ). **N15 started** by the owner: Google OAuth client for "Continuer avec Google"; redirect URI = Supabase prod callback.
 - 2026-12-11: **N14 on test** (manual WhatsApp, owner's "do it"). W1 picker, W2 À confirmer, W3 reminders on /moi,
   plus Clients greeting; one switch (migration 071, applied in barber-test; the owner was told a setting needs one
   field). Preview at 390 px, demo shop: switch on; online booking tomorrow 15:00 → "À confirmer" on Aujourd'hui,
