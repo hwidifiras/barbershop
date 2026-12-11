@@ -153,6 +153,10 @@ export default async function PublicBookingPage(props: {
         .then((r) => (r.error ? { data: [] } : r)),
     ])
     const poseById = new Map((bPose ?? []).map((p) => [p.id, p]))
+    // SPEC 4.42: extras hidden after a main service, read apart (missing column = every extra, as before).
+    const { data: bHidden } = await supabase.from('services').select('id, hidden_addons').eq('business_id', business.id)
+      .then((r) => (r.error ? { data: [] as { id: string; hidden_addons: string[] | null }[] } : r))
+    const hiddenById = new Map((bHidden ?? []).map((h) => [h.id, h.hidden_addons ?? []]))
 
     // SPEC 4.17: "En ce moment au salon", only when the shop turned it on. Counts per barber, never who.
     const tzB = business.timezone ?? 'UTC'
@@ -170,7 +174,7 @@ export default async function PublicBookingPage(props: {
           timezone: business.timezone, address: business.address ?? null, phone: business.phone ?? null,
           logo_url: business.logo_url ?? null,
         }}
-        services={(bServices ?? []).map((sv) => ({ ...sv, kind: sv.kind === 'supplement' ? 'supplement' : 'main', includes: sv.includes ?? [], pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null }))}
+        services={(bServices ?? []).map((sv) => ({ ...sv, kind: sv.kind === 'supplement' ? 'supplement' : 'main', includes: sv.includes ?? [], pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null, hidden_addons: hiddenById.get(sv.id) ?? [] }))}
         offers={(bOffers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         barbers={(() => {
           // SPEC 4.27: the pre-selected barber comes first.

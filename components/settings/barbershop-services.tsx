@@ -25,6 +25,7 @@ export interface ServiceRow {
   kind: string; bookable_alone: boolean; bookable_online: boolean
   includes: string[]; exclusive_group: string | null
   pose_after_min?: number | null; pose_min?: number | null
+  hidden_addons?: string[] | null
 }
 export interface OfferRow {
   id: string; name: string; price: number; service_ids: string[]; barber_ids: string[] | null
@@ -79,6 +80,8 @@ export function BarbershopServices({ businessId, currency, services: initService
     includes: [] as string[], groupChoice: '', newGroup: '', more: false,
     // SPEC 4.41: "Avec temps de pose": work / pose / finish, the total is their sum.
     pose: false, poseWork: '15', posePose: '45', poseFinish: '30', hadPose: false,
+    // SPEC 4.42: extras not offered online after this main service.
+    hidden: [] as string[], hadHidden: false,
   }
   const [svcForm, setSvcForm] = useState<typeof emptySvc | null>(null)
   const [confirmDelSvc, setConfirmDelSvc] = useState<string | null>(null)
@@ -113,6 +116,8 @@ export function BarbershopServices({ businessId, currency, services: initService
       exclusive_group: fields.kind === 'supplement' && group ? group : null,
       // Sent only when a pose is set or removed, so shops that never use it save exactly as before.
       ...(svcForm.pose ? { pose_after_min: pw, pose_min: pp } : svcForm.hadPose ? { pose_after_min: null, pose_min: null } : {}),
+      // Sent only when used, so shops that never hide an extra save exactly as before.
+      ...(fields.kind === 'main' && svcForm.hidden.length ? { hidden_addons: svcForm.hidden } : svcForm.hadHidden ? { hidden_addons: [] } : {}),
     }
     if (svcForm.id) {
       const { data, error } = await supabase.from('services').update(row).eq('id', svcForm.id).select().single()
@@ -331,6 +336,20 @@ export function BarbershopServices({ businessId, currency, services: initService
                 )}
               </div>
             )}
+            {typeFields(svcForm.type).kind === 'main' && supplements.some((sp) => !svcForm.includes.includes(sp.id)) && (
+              <div data-testid="svc-offered">
+                <label className={label}>{S.offeredTitle}</label>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {supplements.filter((sp) => !svcForm.includes.includes(sp.id)).map((sp) => (
+                    <Chip key={sp.id} on={!svcForm.hidden.includes(sp.id)}
+                      onClick={() => setSvcForm({ ...svcForm, hidden: svcForm.hidden.includes(sp.id) ? svcForm.hidden.filter((x) => x !== sp.id) : [...svcForm.hidden, sp.id] })}>
+                      {sp.name}
+                    </Chip>
+                  ))}
+                </div>
+                <p className="text-xs text-gray-400 mt-1">{S.offeredHint}</p>
+              </div>
+            )}
             {typeFields(svcForm.type).kind === 'supplement' && (
               <div>
                 <label className={label}>{S.groupTitle}</label>
@@ -374,6 +393,9 @@ export function BarbershopServices({ businessId, currency, services: initService
                 {s.kind === 'main' && s.includes.length > 0 && (
                   <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeIncludes, { names: s.includes.map((id) => services.find((x) => x.id === id)?.name ?? '—').join(', ') })}</div>
                 )}
+                {s.kind === 'main' && (s.hidden_addons ?? []).some((id) => services.some((x) => x.id === id)) && (
+                  <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeHidden, { names: (s.hidden_addons ?? []).map((id) => services.find((x) => x.id === id)?.name).filter(Boolean).join(', ') })}</div>
+                )}
                 {s.kind === 'supplement' && s.exclusive_group && (
                   <div className="text-xs text-gray-500 mt-0.5">{fmt(S.badgeGroup, { group: s.exclusive_group })}</div>
                 )}
@@ -390,7 +412,7 @@ export function BarbershopServices({ businessId, currency, services: initService
                 </div>
               ) : (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', type: typeOf(s), includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '', more: (s.includes ?? []).length > 0 || !!s.exclusive_group, ...(() => { const ps = poseOf(s); return ps ? { pose: true, hadPose: true, poseWork: String(ps.after), posePose: String(ps.len), poseFinish: String(ps.final) } : { pose: false, hadPose: false, poseWork: '15', posePose: '45', poseFinish: '30' } })() }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
+                  <button type="button" aria-label={`${S.edit} ${s.name}`} onClick={() => { setMsg(null); setSvcForm({ id: s.id, name: s.name, description: s.description ?? '', price: String(s.price), duration: String(s.duration_min), category: isCategoryKey(s.category_key) ? s.category_key : '', type: typeOf(s), includes: s.includes ?? [], groupChoice: s.exclusive_group ?? '', newGroup: '', more: (s.includes ?? []).length > 0 || !!s.exclusive_group || (s.hidden_addons ?? []).length > 0, hidden: s.hidden_addons ?? [], hadHidden: (s.hidden_addons ?? []).length > 0, ...(() => { const ps = poseOf(s); return ps ? { pose: true, hadPose: true, poseWork: String(ps.after), posePose: String(ps.len), poseFinish: String(ps.final) } : { pose: false, hadPose: false, poseWork: '15', posePose: '45', poseFinish: '30' } })() }) }} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Pencil className="w-4 h-4" /></button>
                   <button type="button" aria-label={`${S.remove} ${s.name}`} onClick={() => setConfirmDelSvc(s.id)} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100"><Trash2 className="w-4 h-4" /></button>
                 </div>
               )}

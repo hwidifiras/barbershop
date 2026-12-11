@@ -263,6 +263,7 @@ export type Database = {
           category_key: string | null
           pose_after_min: number | null
           pose_min: number | null
+          hidden_addons: string[]
           is_active: boolean
           capacity: number
           kind: string
@@ -283,6 +284,7 @@ export type Database = {
           category_key?: string | null
           pose_after_min?: number | null
           pose_min?: number | null
+          hidden_addons?: string[]
           is_active?: boolean
           capacity?: number
           kind?: string
@@ -303,6 +305,7 @@ export type Database = {
           category_key?: string | null
           pose_after_min?: number | null
           pose_min?: number | null
+          hidden_addons?: string[]
           is_active?: boolean
           capacity?: number
           kind?: string

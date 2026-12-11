@@ -139,7 +139,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
   }
   const selectionPose = poseFor(selection.lines)
   // Supplements that can be added to the current choice, and those it already covers ("Inclus").
-  const addOns = addOnsFor({ offer, services }) as Service[]
+  const addOns = addOnsFor({ offer, services, service }) as Service[]
   const includedSet = includedIdsOf({ service, offer, services })
   const hasExtrasStep = !!service && (offer ? true : service.kind === 'main') && addOns.length > 0
 
@@ -256,7 +256,7 @@ export function BarberBooking({ business, services, offers, barbers, workingHour
 
   function chooseService(s: Service, bId = barberId) {
     setOffer(null); setService(s); setExtras([]); setError(null)
-    if (s.kind === 'main' && addOnsFor({ offer: null, services }).length > 0) setStep('extras')
+    if (s.kind === 'main' && addOnsFor({ offer: null, services, service: s }).length > 0) setStep('extras')
     else void beginTime(s.duration_min, bId, null, poseFor([{ service_id: s.id, duration_min: s.duration_min }]))
   }
 

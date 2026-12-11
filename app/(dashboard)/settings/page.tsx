@@ -59,13 +59,17 @@ export default async function SettingsPage() {
       .then((r) => (r.error ? { data: [] } : r)),
   ])
   const poseById = new Map((poseRows ?? []).map((p) => [p.id, p]))
+  // SPEC 4.42: hidden extras read apart (missing column = none, page as before).
+  const { data: hiddenRows } = await supabase.from('services').select('id, hidden_addons').eq('business_id', business.id)
+    .then((r) => (r.error ? { data: [] as { id: string; hidden_addons: string[] | null }[] } : r))
+  const hiddenById = new Map((hiddenRows ?? []).map((h) => [h.id, h.hidden_addons ?? []]))
 
   return (
     <>
       <Header title={t('title')} />
       <SettingsTabs
         business={{ ...business, close_popup: closePopup, unpaid_days: unpaidDays }}
-        services={(services ?? []).map((sv) => ({ ...sv, pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null }))}
+        services={(services ?? []).map((sv) => ({ ...sv, pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null, hidden_addons: hiddenById.get(sv.id) ?? [] }))}
         offers={(offers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         employees={employees ?? []}
         workingHours={businessHours ?? []}

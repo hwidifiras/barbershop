@@ -4,6 +4,16 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-11 — Extras offered after each main service (SPEC 4.42) — on test
+
+- A main service can stop offering some extras online (Dali: no Protéine pro after Barbe). Réglages → Prestations →
+  Plus d'options → "Extras proposés en ligne avec cette prestation"; all on by default.
+- Migration `070_hidden_addons.sql` (additive): `services.hidden_addons uuid[] not null default '{}'`. Applied in
+  barber-test 2026-12-11.
+- Files: `lib/barbershop-cart.ts`, `app/api/book/route.ts`, `app/book/[slug]/page.tsx`, `barber-booking.tsx`,
+  `components/settings/barbershop-services.tsx`, settings page/tabs (type), `lib/barbershop-fr.ts`, `database.types.ts`.
+- Tests: 4 new in `barbershop-cart.spec.ts` (nothing hidden = same extras as before; offers unaffected).
+
 ## 2026-12-11 — Release: "Avec temps de pose" (SPEC 4.41, SCOPE S3)
 
 - Published at the owner's "S3 and now" (daytime, owner's choice). Migration 069 was run by the owner earlier the same

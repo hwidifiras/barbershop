@@ -1039,3 +1039,18 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
 - Before migration 069 runs, the booking page, `/api/book`, Réglages and /moi new visits read the pose numbers apart and
   behave as before. The Agenda/Aujourd'hui lists select the new columns: **069 must be applied before this code.**
 - Rules `lib/barbershop-pose.ts` (tests `barbershop-pose.spec.ts`).
+
+### 4.42 Extras offered after each main service (barbershop only)
+
+- Owner's request 2026-12-11 (Dali: Barbe is a main service, Protéine pro should not be offered after it).
+  Réglages → Prestations → a main service → **Plus d'options** → **"Extras proposés en ligne avec cette prestation"**:
+  one chip per extra, all on by default; tap one to stop offering it online after this service.
+- Stored in `services.hidden_addons` (migration 070, `uuid[]`, default empty = every extra, as before). Sent only when
+  used, so shops that never hide an extra save exactly as before. The list card shows "Sans en ligne : …".
+- **Booking page**: the hidden extra does not appear after that main service (other main services unchanged; if none
+  is left the extras step is skipped). **`/api/book`** refuses it (`invalid_supplement`), reading the shop's own data.
+- **Not limited**: offers (their extras step is unchanged), and the owner's / barbers' own screens (Agenda "Nouveau RDV",
+  walk-in, /moi): in the shop the barber decides with the client.
+- Extras already in "Inclut déjà" are not listed (they show "Inclus"). A deleted extra left in the list is ignored.
+- Before 070 runs, the booking page, `/api/book` and Réglages read the column apart and behave as before.
+- Rules `lib/barbershop-cart.ts` (`addOnsFor`, `resolveBooking`), tests `barbershop-cart.spec.ts`.

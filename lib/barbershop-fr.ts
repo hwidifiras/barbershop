@@ -913,6 +913,10 @@ export const fr = {
     onlineHint: 'Désactivé : les clients ne peuvent plus la réserver en ligne. Les réservations existantes ne changent pas.',
     includesTitle: 'Inclut déjà',
     includesHint: 'Cochez les suppléments déjà compris dans cette prestation. Le client les verra « Inclus » et ne pourra pas les ajouter une deuxième fois.',
+    // SPEC 4.42: extras offered online after this main service (all by default).
+    offeredTitle: 'Extras proposés en ligne avec cette prestation',
+    offeredHint: 'Tapez un extra pour le retirer de la réservation en ligne après cette prestation. Au salon, vous pouvez toujours l\'ajouter.',
+    badgeHidden: 'Sans en ligne : {names}',
     includesNone: "Créez d'abord un supplément pour pouvoir l'indiquer ici.",
     groupTitle: 'Un seul choix avec',
     groupHint: 'Les suppléments du même groupe ne peuvent pas être pris ensemble (ex. masque ou protéines, pas les deux).',

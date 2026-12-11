@@ -202,3 +202,25 @@ describe('exclusive groups of supplements', () => {
     expect(addOnsFor({ offer: null, services: all }).map((s) => s.id).sort()).toEqual(['cire', 'gel', 'masque', 'proteine'])
   })
 })
+
+// SPEC 4.42: a main service can hide some extras online (Dali: no Protéine after Barbe).
+describe('extras hidden after a main service', () => {
+  const beardNoWax = { ...beard, hidden_addons: ['wax'] }
+  const list = [cut, beardNoWax, wax, lineup, hidden, off]
+  it('the booking page does not offer a hidden extra after that service only', () => {
+    expect(addOnsFor({ offer: null, services: list, service: beardNoWax }).map((s) => s.id)).toEqual(['lineup'])
+    expect(addOnsFor({ offer: null, services: list, service: cut }).map((s) => s.id)).toEqual(['wax', 'lineup'])
+  })
+  it('nothing hidden (every shop today) = every extra, as before', () => {
+    expect(addOnsFor({ offer: null, services, service: beard })).toEqual(addOnsFor({ offer: null, services }))
+  })
+  it('the server refuses a hidden extra, accepts the others', () => {
+    const b = { ...base, services: list }
+    expect(resolveBooking({ ...b, serviceId: 'beard', extraServiceIds: ['wax'] })).toEqual({ ok: false, error: 'invalid_supplement' })
+    expect(resolveBooking({ ...b, serviceId: 'beard', extraServiceIds: ['lineup'] })).toMatchObject({ ok: true, totalPrice: 80 })
+    expect(resolveBooking({ ...b, serviceId: 'cut', extraServiceIds: ['wax'] })).toMatchObject({ ok: true, totalPrice: 115 })
+  })
+  it('offers are not affected', () => {
+    expect(addOnsFor({ offer: offer(), services: list, service: beardNoWax }).map((s) => s.id)).toEqual(['wax', 'lineup'])
+  })
+})
