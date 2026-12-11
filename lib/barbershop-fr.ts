@@ -45,7 +45,7 @@ export const fr = {
     // SPEC 4.41: a service with a waiting time (the barber is free meanwhile).
     poseNote: 'dont {n} min de pose',
     // Agenda / Aujourd'hui / moi: the waiting part of a visit (barber free).
-    poseLine: 'pose {from}–{until}',
+    poseLine: 'Pose {from}–{until} · barbier libre',
     included: 'Inclus',
     extrasCount: '{n} suppl.',
     includesLine: 'Inclut : {names}',

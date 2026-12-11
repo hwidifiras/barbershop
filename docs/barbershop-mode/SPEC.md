@@ -1034,7 +1034,7 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
 - **Cancelling** a protéine leaves the visit booked inside its pose untouched (each visit is its own row).
 - **Owner / barber** (Agenda "Nouveau RDV", Aujourd'hui walk-in, /moi "Client sans RDV"): the pose gap counts as free;
   a new visit with a pose stores its window. Walk-ins are placed as one block (safe side). Recurring visits: no pose.
-- **Cards** (Agenda, Aujourd'hui, /moi): "… · pose 10:15–11:00". **Delay estimate** (SPEC 4.19): a pose visit is two
+- **Cards** (Agenda, Aujourd'hui, /moi): own line "Pose 10:15–11:00 · barbier libre". **Delay estimate** (SPEC 4.19): a pose visit is two
   parts; the visit inside the pose is not pushed back, the finish waits for the pose to end.
 - Before migration 069 runs, the booking page, `/api/book`, Réglages and /moi new visits read the pose numbers apart and
   behave as before. The Agenda/Aujourd'hui lists select the new columns: **069 must be applied before this code.**

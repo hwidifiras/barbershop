@@ -188,8 +188,9 @@ export function TodayView({
     fmt(T.delayWhatsapp, { name: a.clients?.name ?? '', n: d.minutes, time: timeOf(new Date(d.arriveAt).toISOString()), shop: business.name })
   const counts = countDoneRemaining(appts, barberId || undefined, now)
   const overdue = forBarber.filter((a) => isOverdue(a, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-  // SPEC 4.41: a visit with a pose says when the barber is free inside it.
-  const summaryOf = (a: TodayAppointment) => (a.items_summary ?? a.services?.name ?? '') + (a.pose_from && a.pose_until ? ` · ${fmt(fr.booking.poseLine, { from: timeOf(a.pose_from), until: timeOf(a.pose_until) })}` : '')
+  const summaryOf = (a: TodayAppointment) => a.items_summary ?? a.services?.name ?? ''
+  // SPEC 4.41: a visit with a pose says when the barber is free inside it (own line on the cards, readable on a phone).
+  const poseText = (a: TodayAppointment) => (a.pose_from && a.pose_until ? fmt(fr.booking.poseLine, { from: timeOf(a.pose_from), until: timeOf(a.pose_until) }) : '')
   const clientOf = (a: TodayAppointment) => a.clients?.name ?? T.walkInClient
 
   // ── status buttons ────────────────────────────────────────────────────
@@ -560,6 +561,7 @@ export function TodayView({
               <div className="min-w-0">
                 <div className="text-lg font-semibold truncate">{clientOf(next.appt)}</div>
                 <div className="text-sm text-white/70 truncate">{summaryOf(next.appt)}{barberName(next.appt.employee_id) ? ` · ${shortName(barberName(next.appt.employee_id)!)}` : ''}</div>
+                {poseText(next.appt) && <div className="text-xs text-white/70">{poseText(next.appt)}</div>}
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -605,6 +607,7 @@ export function TodayView({
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-semibold text-gray-900 truncate">{clientOf(a)}{a.recurring_id && <span className="ml-2 text-xs font-semibold text-gray-500">🔁 {fr.recurring.badge}</span>}</div>
                         <div className="text-xs text-gray-500 truncate">{summaryOf(a)}{!barberId && barberName(a.employee_id) ? ` · ${shortName(barberName(a.employee_id)!)}` : ''}</div>
+                        {poseText(a) && <div className="text-xs font-medium text-teal-700" data-testid="pose-line">{poseText(a)}</div>}
                       </div>
                       {delays.get(a.id) && <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-orange-100 text-orange-800 tabular-nums">{fmt(T.delayChip, { n: delays.get(a.id)!.minutes })}</span>}
                       <span className={`shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 ${STATUS_STYLE[late ? 'overdue' : a.status] ?? 'bg-gray-100 text-gray-700'}`}>{label}</span>
