@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 import { SettingsTabs } from './settings-tabs'
 import { getAuthUser } from '@/lib/auth-user'
 import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
+import { waManualOn } from '@/lib/barbershop-wa-manual'
 import { unpaidDaysOf } from '@/lib/barbershop-unpaid'
 
 export default async function SettingsPage() {
@@ -24,6 +25,7 @@ export default async function SettingsPage() {
   if (!business) redirect('/onboarding')
   // Read apart: works before migration 063 (then off).
   const closePopup = await closePopupOn(supabase, business.id)
+  const waManual = await waManualOn(supabase, business.id)
   // Read apart: works before migration 067 (then 2 days).
   const unpaidDays = await unpaidDaysOf(supabase, business.id)
 
@@ -68,7 +70,7 @@ export default async function SettingsPage() {
     <>
       <Header title={t('title')} />
       <SettingsTabs
-        business={{ ...business, close_popup: closePopup, unpaid_days: unpaidDays }}
+        business={{ ...business, close_popup: closePopup, wa_manual: waManual, unpaid_days: unpaidDays }}
         services={(services ?? []).map((sv) => ({ ...sv, pose_after_min: poseById.get(sv.id)?.pose_after_min ?? null, pose_min: poseById.get(sv.id)?.pose_min ?? null, hidden_addons: hiddenById.get(sv.id) ?? [] }))}
         offers={(offers ?? []).map((o) => ({ ...o, price: Number(o.price) }))}
         employees={employees ?? []}

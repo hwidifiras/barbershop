@@ -11,6 +11,7 @@ import { closePopupOn } from '@/lib/barbershop-close-popup-flag'
 import { unpaidDaysOf, unpaidLimits, unpaidPageCount } from '@/lib/barbershop-unpaid'
 import { REMINDER_TYPE, remindable, reminderRef, type ReminderAppt } from '@/lib/barbershop-reminders'
 import { AUTO_REMINDER_TYPE } from '@/lib/barbershop-auto-reminders'
+import { CONFIRM_TYPE, CONFIRM_WINDOW_DAYS, toConfirm, waManualOn, type ConfirmAppt } from '@/lib/barbershop-wa-manual'
 import { accentFor } from '@/lib/barbershop-theme'
 import { TodayView, type TodayAppointment } from './today-view'
 
@@ -80,6 +81,26 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
   const tomorrowLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
     .format(new Date(`${tomorrow}T12:00:00Z`))
 
+  // SPEC 4.43: new online bookings to confirm by WhatsApp, only when the shop turned manual messages on.
+  let waConfirm: { rows: { id: string; starts_at: string; name: string; phone: string | null; summary: string; employee_id: string | null }[]; doneIds: string[] } | null = null
+  if (await waManualOn(supabase, business.id)) {
+    const since = new Date(nowMs - CONFIRM_WINDOW_DAYS * 86_400_000).toISOString()
+    const { data: fresh } = await supabase.from('appointments')
+      .select('id, starts_at, status, source, created_at, employee_id, items_summary, clients(name, phone), services(name)')
+      .eq('business_id', business.id).eq('source', 'online').or('move_state.is.null,move_state.neq.requested')
+      .gte('created_at', since).gt('starts_at', new Date(nowMs).toISOString())
+    type Fresh = ConfirmAppt & { items_summary: string | null; clients: { name: string; phone: string | null } | null; services: { name: string } | null }
+    const list = toConfirm((fresh ?? []) as unknown as Fresh[], nowMs).filter((a) => a.clients)
+    const { data: done } = list.length
+      ? await createServiceClient().from('notification_log').select('ref_id')
+          .eq('business_id', business.id).eq('type', CONFIRM_TYPE).in('ref_id', list.map((a) => a.id))
+      : { data: [] as { ref_id: string }[] }
+    waConfirm = {
+      rows: list.map((a) => ({ id: a.id, starts_at: a.starts_at, name: a.clients!.name, phone: a.clients!.phone, summary: a.items_summary ?? a.services?.name ?? '', employee_id: a.employee_id })),
+      doneIds: (done ?? []).map((d) => d.ref_id),
+    }
+  }
+
   // Loyal clients' dates that could not be booked and are still not booked.
   const { data: skipRows } = await supabase.from('recurring_skips')
     .select('occurrence_date, recurring_bookings!inner(client_id, active)')
@@ -123,6 +144,7 @@ export async function BarberToday({ business }: { business: BusinessRow }) {
       tomorrowLabel={tomorrowLabel}
       timeOff={offRes.data ?? []}
       toReplace={toReplace}
+      waConfirm={waConfirm}
       unpaid={(unpaidRes.data ?? []) as unknown as TodayAppointment[]}
       olderUnpaid={await unpaidPageCount(supabase, { id: business.id, timezone: business.timezone }, nowMs)}
     />

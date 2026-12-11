@@ -4,6 +4,18 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-11 — Manual WhatsApp messages (SPEC 4.43, N14) — on test
+
+- Réglages → Salon → "Messages WhatsApp à la main" (off by default). When on: message picker (Confirmation · Rappel ·
+  Retard · Message libre) on Agenda and `/moi` visits; "Nouvelles réservations à confirmer" on Aujourd'hui and `/moi`;
+  "Rappels pour demain" on `/moi`; Clients page WhatsApp opens with "Bonjour {prénom}, ".
+- Migration `071_wa_manual.sql` (additive): `businesses.wa_manual boolean not null default false`. Applied in barber-test.
+- New: `lib/barbershop-wa-manual.ts`, `lib/barbershop-wa-actions.ts`, `components/barbershop/wa-picker.tsx`,
+  `wa-list-card.tsx`. Changed: Aujourd'hui (`barber-today.tsx`, `today-view.tsx`), Agenda (`barber-agenda.tsx`,
+  `agenda-view.tsx`), `/moi` (`page.tsx`, `barber-home.tsx`), Clients (`crm/page.tsx`), Réglages (shop card, settings
+  page/tabs), `barbershop-fr.ts`, `database.types.ts`.
+- Tests: `barbershop-wa-manual.spec.ts` (5).
+
 ## 2026-12-11 — Release: extras offered after each main service (SPEC 4.42); migration 070 applied
 
 - A main service can stop offering some extras online (Dali: no Protéine pro after Barbe). Réglages → Prestations →

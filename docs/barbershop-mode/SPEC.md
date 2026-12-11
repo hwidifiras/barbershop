@@ -1054,3 +1054,26 @@ Mariage & événements** (`lib/barbershop-categories.ts`).
 - Extras already in "Inclut déjà" are not listed (they show "Inclus"). A deleted extra left in the list is ignored.
 - Before 070 runs, the booking page, `/api/book` and Réglages read the column apart and behave as before.
 - Rules `lib/barbershop-cart.ts` (`addOnsFor`, `resolveBooking`), tests `barbershop-cart.spec.ts`.
+
+### 4.43 Manual WhatsApp messages (option, off by default)
+
+- Owner's request 2026-12-11 (N14 in SCOPE): a shop without WhatsApp Business (#11, SPEC 4.36) still sends a
+  **confirmation** and a **reminder** in one tap. WhatsApp opens with the text written; the barber presses Envoyer.
+  Nothing is sent automatically.
+- Switch: Réglages → Salon → **Messages WhatsApp à la main** (`businesses.wa_manual`, migration 071, default off).
+  Off = every screen exactly as before.
+- When on:
+  - **Message picker** (`components/barbershop/wa-picker.tsx`): the WhatsApp button of an Agenda visit and of a
+    `/moi` visit opens "Quel message envoyer ?" with only the texts that fit: before the visit **Confirmation ·
+    Rappel · Message libre** (+ **Retard** on its day); after it started **Retard** (same day) and **Message libre**.
+  - **"Nouvelles réservations à confirmer"** card on Aujourd'hui (owner, filtered by the barber chips) and on `/moi`
+    (the barber's own): online bookings still to come, received in the last 3 days. Marked "Ouvert" once tapped.
+  - **"Rappels pour demain" on `/moi`**: the barber's own clients (the owner's card on Aujourd'hui is unchanged).
+  - **Clients page**: WhatsApp opens with "Bonjour {prénom}, " written (Dali's "Adam" case: an empty chat).
+- Texts (`fr.waManual`): first name, shop, "aujourd'hui / demain / mardi 15 décembre", time as "14h30", shop time zone.
+- Marks in `notification_log` (server only, `lib/barbershop-wa-actions.ts`): `confirm_manual` once per visit,
+  `reminder_manual` per visit and time (a moved visit needs a new reminder; automatic reminders count as sent).
+  The owner may mark any visit of the shop; a barber only his own visits.
+- Later (#11): the same texts become the Meta templates; shops that connect get them sent automatically and the
+  cards hide what was sent. Shops without Meta keep the buttons.
+- Rules `lib/barbershop-wa-manual.ts`, tests `barbershop-wa-manual.spec.ts`.

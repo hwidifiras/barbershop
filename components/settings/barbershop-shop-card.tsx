@@ -18,7 +18,7 @@ const S = fr.settings
 
 export interface CardBarber { id: string; name: string; avatar_url: string | null; days_off?: number[] }
 interface Props {
-  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; auto_reminders?: boolean; wa_ready?: boolean; fixed_slots?: boolean; rhythm?: unknown; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
+  business: { id: string; slug: string; online_booking_enabled: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; close_popup?: boolean; wa_manual?: boolean; unpaid_days?: number; notif_center?: boolean; auto_reminders?: boolean; wa_ready?: boolean; fixed_slots?: boolean; rhythm?: unknown; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }
   barbers: CardBarber[]
   modeOn: boolean
   /** Which part to show: link and online booking (Salon), barber photos and links (Barbiers), the mode switch (Modules). */
@@ -68,6 +68,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
   const [autoRem, setAutoRem] = useState(business.auto_reminders ?? false)
   const [rhythm, setRhythm] = useState<RhythmChoice | 'custom'>(choiceOf(business.fixed_slots, business.rhythm))
   const [closePopup, setClosePopup] = useState(business.close_popup ?? false)
+  const [waManual, setWaManual] = useState(business.wa_manual ?? false)
   const [unpaidDays, setUnpaidDays] = useState(business.unpaid_days ?? UNPAID_DAYS_DEFAULT)
   const [opensOn, setOpensOn] = useState(business.booking_opens_on ?? '')
   const [moveAction, setMoveAction] = useState(business.move_auto_action === 'refuse' ? 'refuse' : 'accept')
@@ -86,7 +87,7 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
     QRCode.toDataURL(link, { margin: 2, width: 640, color: { dark: '#111111', light: '#ffffff' } }).then(setQr).catch(() => setQr(''))
   }, [link])
 
-  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; close_popup?: boolean; unpaid_days?: number; notif_center?: boolean; auto_reminders?: boolean; fixed_slots?: boolean; rhythm?: Rhythm | null; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
+  async function save(patch: { online_booking_enabled?: boolean; barbershop_mode?: boolean; show_delay_estimate?: boolean; show_public_queue?: boolean; time_tabs?: boolean; close_popup?: boolean; wa_manual?: boolean; unpaid_days?: number; notif_center?: boolean; auto_reminders?: boolean; fixed_slots?: boolean; rhythm?: Rhythm | null; booking_opens_on?: string | null; move_auto_action?: string; move_auto_minutes?: number; booking_default_barber?: string | null }, key: string) {
     setBusy(key); setMsg(null)
     const { error } = await supabase.from('businesses').update(patch).eq('id', business.id)
     setBusy(null)
@@ -347,6 +348,17 @@ export function BarbershopShopCard({ business, barbers: initialBarbers, modeOn, 
         </div>
         <Toggle checked={timeTabs} label={S.timeTabs} disabled={busy === 'tabs'} onChange={async (v) => {
           if (await save({ time_tabs: v }, 'tabs')) setTimeTabs(v)
+        }} />
+      </div>
+
+      {/* SPEC 4.43: manual WhatsApp messages (ready texts, À confirmer, reminders on the barbers' phones). Off by default. */}
+      <div className="flex items-start justify-between gap-4 pt-4 mt-4 border-t border-gray-100">
+        <div>
+          <div className="text-sm font-medium text-gray-900">{fr.waManual.setting}</div>
+          <p className="text-xs text-gray-500 mt-0.5">{fr.waManual.settingHint}</p>
+        </div>
+        <Toggle checked={waManual} label={fr.waManual.setting} disabled={busy === 'wamanual'} onChange={async (v) => {
+          if (await save({ wa_manual: v }, 'wamanual')) setWaManual(v)
         }} />
       </div>
 

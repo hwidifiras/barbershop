@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { addDaysYmd, dayRangeIso, isYmd, localYmd, weekStartYmd } from '@/lib/barbershop-today'
 import { accentFor } from '@/lib/barbershop-theme'
 import { balanceOf } from '@/lib/kridi'
+import { waManualOn } from '@/lib/barbershop-wa-manual'
 import { AgendaView, type AgendaAppointment } from './agenda-view'
 
 interface BusinessRow {
@@ -84,6 +85,7 @@ export async function BarberAgenda({ business, dayParam, viewParam, clientParam 
       hours={hoursRows}
       services={(servicesRes.data ?? []).map((sv) => ({ ...sv, price: Number(sv.price), includes: sv.includes ?? [] }))}
       initialAppts={(apptRes.data ?? []) as unknown as AgendaAppointment[]}
+      waManual={await waManualOn(supabase, business.id)}
     />
   )
 }

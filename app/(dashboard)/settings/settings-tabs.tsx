@@ -53,6 +53,7 @@ interface Business {
   time_tabs?: boolean
   auto_reminders?: boolean
   close_popup?: boolean
+  wa_manual?: boolean
   unpaid_days?: number
   notif_center?: boolean
   fixed_slots?: boolean
@@ -470,7 +471,7 @@ export function SettingsTabs({ business: initial, services: initServices, offers
       <BarbershopShopCard
         key={`${section}-${active.map((e) => e.id).join()}`}
         section={section}
-        business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false, time_tabs: initial.time_tabs ?? false, close_popup: initial.close_popup ?? false, unpaid_days: initial.unpaid_days ?? 2, notif_center: initial.notif_center ?? false, auto_reminders: initial.auto_reminders ?? false, wa_ready: !!(initial.meta_whatsapp_phone_number_id && initial.meta_whatsapp_access_token && initial.wa_template_reminder), fixed_slots: initial.fixed_slots ?? false, rhythm: initial.rhythm ?? null, booking_opens_on: initial.booking_opens_on ?? null, move_auto_action: initial.move_auto_action ?? 'accept', move_auto_minutes: initial.move_auto_minutes ?? 120, booking_default_barber: initial.booking_default_barber ?? null }}
+        business={{ id: initial.id, slug: biz.slug, online_booking_enabled: initial.online_booking_enabled ?? true, show_delay_estimate: initial.show_delay_estimate ?? false, show_public_queue: initial.show_public_queue ?? false, time_tabs: initial.time_tabs ?? false, close_popup: initial.close_popup ?? false, wa_manual: initial.wa_manual ?? false, unpaid_days: initial.unpaid_days ?? 2, notif_center: initial.notif_center ?? false, auto_reminders: initial.auto_reminders ?? false, wa_ready: !!(initial.meta_whatsapp_phone_number_id && initial.meta_whatsapp_access_token && initial.wa_template_reminder), fixed_slots: initial.fixed_slots ?? false, rhythm: initial.rhythm ?? null, booking_opens_on: initial.booking_opens_on ?? null, move_auto_action: initial.move_auto_action ?? 'accept', move_auto_minutes: initial.move_auto_minutes ?? 120, booking_default_barber: initial.booking_default_barber ?? null }}
         barbers={active.map((e) => ({ id: e.id, name: e.name, avatar_url: e.avatar_url ?? null, days_off: e.days_off ?? [] }))}
         modeOn={barbershop}
         onAvatarChange={(id, url) => setEmployees((list) => list.map((e) => (e.id === id ? { ...e, avatar_url: url } : e)))}

@@ -23,6 +23,7 @@ import {
 import { fr, fmt } from '@/lib/barbershop-fr'
 import { PostponeSheet } from '../booking/postpone-sheet'
 import { RemindersCard } from './reminders-card'
+import { WaListCard, type WaListRow } from '@/components/barbershop/wa-list-card'
 import { PushBanner } from '@/components/settings/push-card'
 import { FAB_POSITION } from '@/lib/barbershop-theme'
 import type { ReminderAppt } from '@/lib/barbershop-reminders'
@@ -78,6 +79,8 @@ interface Props {
   olderUnpaid?: number
   /** Loyal clients' dates still to be placed. */
   toReplace?: number
+  /** SPEC 4.43: new online bookings to confirm by WhatsApp (only when the shop turned it on). */
+  waConfirm?: { rows: (WaListRow & { employee_id: string | null })[]; doneIds: string[] } | null
 }
 
 const APPT_SELECT =
@@ -97,7 +100,7 @@ const REFRESH_EVERY_MS = 60_000
 
 export function TodayView({
   business, ymd, nowMs, accent, barbers, services, hours, hasHours, initialAppts, revenueToday, kridiToday = 0, lowStock,
-  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], olderUnpaid = 0, toReplace = 0, closePopup = false,
+  reminders, remindedIds, tomorrowLabel, timeOff = [], unpaid = [], olderUnpaid = 0, toReplace = 0, closePopup = false, waConfirm = null,
 }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -656,6 +659,10 @@ export function TodayView({
           )}
         </section>
 
+        {waConfirm && (
+          <WaListCard kind="confirm" testId="wa-confirm-card" shop={business.name} timezone={tz} doneIds={waConfirm.doneIds}
+            rows={waConfirm.rows.filter((r) => !barberId || r.employee_id === barberId)} />
+        )}
         <RemindersCard
           appts={reminders.filter((a) => !barberId || a.employee_id === barberId)}
           remindedIds={remindedIds} day={tomorrowLabel} shopName={business.name} timezone={tz}
