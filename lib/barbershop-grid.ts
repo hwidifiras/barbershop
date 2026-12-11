@@ -14,6 +14,7 @@
 // (SPEC 4.30, lib/barbershop-rhythm.ts); every function here takes the rhythm that applies.
 
 import { DEFAULT_RHYTHM, type Rhythm } from './barbershop-rhythm'
+import { partsCollide, workParts, type VisitPose } from './barbershop-pose'
 
 /** Does a visit of `duration` min run past its slot but still hold only one slot under this rhythm? */
 export function gridOverflows(duration: number, rhythm: Rhythm = DEFAULT_RHYTHM): boolean {
@@ -41,7 +42,7 @@ const overlaps = (s: number, e: number, b: { start: number; end: number }) => s 
 export type GridKind = 'slot' | 'express'
 
 /** Whether a visit of `duration` min may start at `start`, and how it books. */
-export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, duration: number, rhythm: Rhythm = DEFAULT_RHYTHM):
+export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, duration: number, rhythm: Rhythm = DEFAULT_RHYTHM, pose: VisitPose | null = null):
   { ok: true; kind: GridKind; overflows: boolean; blocksUntil: number } | { ok: false; reason: 'off_grid' | 'outside_hours' | 'break' | 'taken' | 'double_overflow' } {
   const { slot, expressMax } = rhythm
   const fromOpen = start - day.open
@@ -50,14 +51,15 @@ export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, du
   const offset = ((fromOpen % slot) + slot) % slot
   if (express ? offset !== slot - expressMax : offset !== 0) return { ok: false, reason: 'off_grid' }
 
-  const overflows = !express && gridOverflows(duration, rhythm)
+  // SPEC 4.41: a visit with a pose holds its real time (never overflows); only its work parts must be free.
+  const overflows = !express && !pose && gridOverflows(duration, rhythm)
   // What this visit holds: its own slot when it overflows, else its real length.
   const holdEnd = overflows ? start + slot : start + duration
   if (holdEnd > day.close) return { ok: false, reason: 'outside_hours' }
   if (day.breakStart != null && day.breakEnd != null && overlaps(start, holdEnd, { start: day.breakStart, end: day.breakEnd })) {
     return { ok: false, reason: 'break' }
   }
-  if (busy.some((b) => overlaps(start, holdEnd, b))) return { ok: false, reason: 'taken' }
+  if (pose ? partsCollide(workParts(start, duration, pose), busy) : busy.some((b) => overlaps(start, holdEnd, b))) return { ok: false, reason: 'taken' }
 
   if (overflows) {
     // Never two overflows in a row: not right after one, not right before one.
@@ -71,7 +73,7 @@ export function checkGridStart(day: GridDay, busy: GridBusy[], start: number, du
 const fmt = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
 /** Free online start times ("HH:MM") for one barber on one day, grid rules applied. */
-export function gridSlots(day: GridDay, busy: GridBusy[], duration: number, opts: { nowMinutes?: number; leadMinutes?: number; rhythm?: Rhythm } = {}): string[] {
+export function gridSlots(day: GridDay, busy: GridBusy[], duration: number, opts: { nowMinutes?: number; leadMinutes?: number; rhythm?: Rhythm; pose?: VisitPose | null } = {}): string[] {
   const rhythm = opts.rhythm ?? DEFAULT_RHYTHM
   const { slot, expressMax } = rhythm
   const lead = opts.leadMinutes ?? 30
@@ -79,7 +81,7 @@ export function gridSlots(day: GridDay, busy: GridBusy[], duration: number, opts
   const out: string[] = []
   for (let t = first; t < day.close; t += slot) {
     if (opts.nowMinutes !== undefined && t <= opts.nowMinutes + lead) continue
-    if (checkGridStart(day, busy, t, duration, rhythm).ok) out.push(fmt(t))
+    if (checkGridStart(day, busy, t, duration, rhythm, opts.pose ?? null).ok) out.push(fmt(t))
   }
   return out
 }

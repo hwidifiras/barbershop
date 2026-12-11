@@ -42,6 +42,10 @@ export const fr = {
     addOnSkip: 'Non merci, continuer',
     addOnContinue: 'Continuer (+{price})',
     plusMinutes: '+{n} min',
+    // SPEC 4.41: a service with a waiting time (the barber is free meanwhile).
+    poseNote: 'dont {n} min de pose',
+    // Agenda / Aujourd'hui / moi: the waiting part of a visit (barber free).
+    poseLine: 'pose {from}–{until}',
     included: 'Inclus',
     extrasCount: '{n} suppl.',
     includesLine: 'Inclut : {names}',
@@ -928,6 +932,15 @@ export const fr = {
     offRhythm: 'hors rythme',
     offRhythmHint: 'Cette durée ({n} min) ne suit pas le rythme du salon : choisissez une durée ci-dessus.',
     saveError: "Impossible d'enregistrer. Réessayez.",
+    // SPEC 4.41: a service with a waiting time (protéine, couleur…): the barber is free during the pose.
+    poseToggle: 'Avec temps de pose',
+    poseHint: 'Le client attend (ex. protéine) : pendant la pose, le barbier est libre pour un autre client.',
+    poseWork: 'Travail',
+    posePose: 'Pose',
+    poseFinish: 'Finition',
+    poseTotal: 'Durée totale : {n} min',
+    poseError: 'Temps de pose : chaque partie au moins 5 min, par pas de 5 min.',
+    poseBadge: 'dont {n} min de pose',
   },
   offers: {
     title: 'Offres',

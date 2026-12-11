@@ -9,6 +9,9 @@ export interface DelayAppt {
   ends_at: string
   status: string
   closed_at: string | null
+  /** SPEC 4.41: the waiting window inside the visit (the barber is free then). Absent = one block. */
+  pose_from?: string | null
+  pose_until?: string | null
 }
 
 export interface DelayResult {
@@ -42,30 +45,50 @@ const SKIP = new Set(['cancelled', 'no_show'])
 
 /** One barber's appointments of one day (any order). */
 export function estimateDelays(appts: DelayAppt[], nowMs: number): DelayResult {
-  const day = appts
-    .filter((a) => !SKIP.has(a.status))
-    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
+  // A visit with a pose is two work parts (SPEC 4.41): the barber is free in between, so the visits booked
+  // inside the pose are not pushed back. Without a pose: one part, exactly as before.
+  type Part = { a: DelayAppt; booked: number; length: number; second: boolean; poseLen: number }
+  const parts: Part[] = []
+  for (const a of appts) {
+    if (SKIP.has(a.status)) continue
+    const booked = Date.parse(a.starts_at)
+    const end = Date.parse(a.ends_at)
+    const pf = a.pose_from ? Date.parse(a.pose_from) : NaN
+    const pu = a.pose_until ? Date.parse(a.pose_until) : NaN
+    if (pf > booked && pu > pf && end > pu) {
+      parts.push({ a, booked, length: pf - booked, second: false, poseLen: pu - pf })
+      parts.push({ a, booked: pu, length: end - pu, second: true, poseLen: 0 })
+    } else {
+      parts.push({ a, booked, length: Math.max(0, end - booked), second: false, poseLen: 0 })
+    }
+  }
+  parts.sort((x, y) => x.booked - y.booked)
   const start: Record<string, number> = {}
   const delayMin: Record<string, number> = {}
+  const poseEnds: Record<string, number> = {} // when the client's pose ends (estimated), for the second part
   let free: number | null = null // when the barber is (estimated to be) free again
   let stale = false
   const checkpoints: Checkpoint[] = []
 
-  for (const a of day) {
-    const booked = Date.parse(a.starts_at)
-    const length = Math.max(0, Date.parse(a.ends_at) - booked)
+  for (const { a, booked, length, second, poseLen } of parts) {
     if (!OPEN.has(a.status)) {
       // Closed (paid / completed): the real end is known. Older rows have no closed_at: use the booked end.
-      free = a.closed_at ? Date.parse(a.closed_at) : booked + length
+      // With a pose, the first part is assumed on time; closed_at is the end of the second part.
+      free = poseLen ? booked + length : a.closed_at ? Date.parse(a.closed_at) : booked + length
       checkpoints.push({ start: booked, freeAt: free })
       continue
     }
-    const s = Math.max(booked, free ?? booked)
+    // The second part cannot start before the client's pose is over.
+    const earliest = second ? Math.max(booked, poseEnds[a.id] ?? booked) : booked
+    const s = Math.max(earliest, free ?? earliest)
     if (s <= nowMs - STALE_AFTER_MIN * MIN) stale = true
     // Started (or should have): if it is running past its length, it ends a little after now.
     const end = s <= nowMs ? Math.max(s + length, nowMs + OVERRUN_MIN * MIN) : s + length
-    start[a.id] = s
-    delayMin[a.id] = Math.max(0, Math.round((s - booked) / MIN))
+    if (!second) {
+      start[a.id] = s
+      delayMin[a.id] = Math.max(0, Math.round((s - booked) / MIN))
+      if (poseLen) poseEnds[a.id] = end + poseLen
+    }
     free = end
     checkpoints.push({ start: booked, freeAt: free })
   }

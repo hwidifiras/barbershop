@@ -21,6 +21,7 @@ import { resolveBooking, type ResolvedBooking } from '@/lib/barbershop-cart'
 import { computeEffectiveHours, checkSlotWithinHours, dayOfWeekFromDateString } from '@/lib/booking-availability'
 import { checkGridStart, gridOverflows } from '@/lib/barbershop-grid'
 import { resolveRhythm } from '@/lib/barbershop-rhythm'
+import { poseColumns, visitPose, type VisitPose } from '@/lib/barbershop-pose'
 import { minutesInTimezone } from '@/lib/barbershop-slots'
 
 function sanitize(s: string): string {
@@ -159,8 +160,9 @@ export async function POST(req: NextRequest) {
   // Barbershop mode: price, duration and the booking rules (supplements, offers, services switched
   // off online) are computed HERE from the database, never taken from the browser.
   let resolved: ResolvedBooking | null = null
+  let pose: VisitPose | null = null // SPEC 4.41: the waiting window of this visit (barber free), if any
   if (isBarbershopMode(biz)) {
-    const [{ data: allServices }, { data: allOffers }] = await Promise.all([
+    const [{ data: allServices }, { data: allOffers }, { data: poseRows }] = await Promise.all([
       supabase
         .from('services')
         .select('id, name, price, duration_min, kind, bookable_alone, bookable_online, is_active, includes, exclusive_group')
@@ -168,6 +170,9 @@ export async function POST(req: NextRequest) {
       parsed.data.offerId
         ? supabase.from('offers').select('id, name, price, service_ids, barber_ids, valid_from, valid_to, is_active').eq('business_id', businessId)
         : Promise.resolve({ data: [] }),
+      // Read apart: if the pose columns are missing (migration 069 not run), booking works as before, without poses.
+      supabase.from('services').select('id, duration_min, pose_after_min, pose_min').eq('business_id', businessId)
+        .then((r) => (r.error ? { data: [] } : r)),
     ])
     resolved = resolveBooking({
       serviceId,
@@ -184,6 +189,9 @@ export async function POST(req: NextRequest) {
         { status: resolved.error === 'service_unavailable' ? 404 : 422 }
       )
     }
+    // Two poses in one visit (e.g. an offer bundling two): one block, the safe side, like the booking page.
+    const vp = visitPose(resolved.lines, new Map((poseRows ?? []).map((r) => [r.id, r])))
+    pose = vp.ok ? vp.pose : null
   }
 
   if (!service) {
@@ -235,7 +243,7 @@ export async function POST(req: NextRequest) {
   // so the last hour stays bookable; the grid check below decides the rest.
   // The shop's rhythm (SPEC 4.30); a barber's own rhythm, if any, is applied in the grid check below.
   const shopRhythm = resolveRhythm(biz?.rhythm)
-  const gridOverflow = isBarbershopMode(biz) && !!biz?.fixed_slots && gridOverflows(totalDuration, shopRhythm)
+  const gridOverflow = isBarbershopMode(biz) && !!biz?.fixed_slots && !pose && gridOverflows(totalDuration, shopRhythm)
   const slotCheck = checkSlotWithinHours(dayHours, time, gridOverflow ? shopRhythm.slot : totalDuration)
 
   if (!slotCheck.ok) {
@@ -273,7 +281,7 @@ export async function POST(req: NextRequest) {
     for (const { id, rhythm } of candidates) {
       const { data: rows } = await supabase.rpc('get_booked_slots_grid', { p_business_id: businessId, p_date: date, p_employee_id: id })
       const busy = (rows ?? []).map((r) => ({ start: minutesInTimezone(r.starts_at, timezone), end: minutesInTimezone(r.ends_at, timezone) || 24 * 60, overflows: !!r.overflows }))
-      const check = checkGridStart(grid, busy, toMin(time), totalDuration, rhythm)
+      const check = checkGridStart(grid, busy, toMin(time), totalDuration, rhythm, pose)
       if (check.ok) { assignedEmployeeId = id; heldMin = check.overflows ? check.blocksUntil - toMin(time) : null; break }
       lastReason = check.reason
     }
@@ -431,6 +439,8 @@ export async function POST(req: NextRequest) {
       client_id:   clientId,
       employee_id: assignedEmployeeId,
       ...(heldMin !== null ? { blocks_until: new Date(startsAt.getTime() + heldMin * 60_000).toISOString() } : {}),
+      // SPEC 4.41: only sent when the visit has a pose, so shops without one insert exactly what they did before.
+      ...(pose ? poseColumns(startsAt.getTime(), pose) : {}),
       service_id:  serviceId,
       starts_at:   startsAt.toISOString(),
       ends_at:     endsAt.toISOString(),

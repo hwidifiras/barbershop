@@ -27,6 +27,7 @@ const T = fr.today
 
 export interface MyVisit {
   id: string; starts_at: string; ends_at: string; status: string; price: number | null; items_summary: string | null
+  pose_from?: string | null; pose_until?: string | null
   client_id: string | null; clients: { name: string; phone: string | null } | null; services: { name: string } | null
 }
 interface Service { id: string; name: string; price: number; duration_min: number; kind: string | null; bookable_alone: boolean | null; includes: string[]; exclusive_group: string | null }
@@ -157,7 +158,7 @@ export function BarberHome({ closePopup = false, openClose = null, business, bar
                 <div className="w-14 shrink-0 text-base font-bold tabular-nums">{time(v.starts_at)}</div>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-semibold text-gray-900 truncate">{nameOf(v)}</div>
-                  <div className="text-xs text-gray-500 truncate">{v.items_summary ?? v.services?.name ?? ''}{v.price != null ? ` · ${money(Number(v.price))}` : ''}</div>
+                  <div className="text-xs text-gray-500 truncate">{v.items_summary ?? v.services?.name ?? ''}{v.pose_from && v.pose_until ? ` · ${fmt(fr.booking.poseLine, { from: time(v.pose_from), until: time(v.pose_until) })}` : ''}{v.price != null ? ` · ${money(Number(v.price))}` : ''}</div>
                 </div>
                 <span className="shrink-0 text-[11px] font-semibold rounded-full px-2 py-0.5 bg-gray-100 text-gray-700">{(T.status as Record<string, string>)[v.status] ?? v.status}</span>
               </div>

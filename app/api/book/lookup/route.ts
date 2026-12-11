@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     const todays = (appts ?? []).filter((a) => a.employee_id && a.starts_at >= from && a.starts_at < to)
     for (const employeeId of new Set(todays.map((a) => a.employee_id as string))) {
       const { data: day } = await supabase.from('appointments')
-        .select('id, starts_at, ends_at, status, closed_at')
+        .select('id, starts_at, ends_at, status, closed_at, pose_from, pose_until')
         .eq('business_id', businessId).eq('employee_id', employeeId)
         .gte('starts_at', from).lt('starts_at', to)
       const result = estimateDelays(day ?? [], now)

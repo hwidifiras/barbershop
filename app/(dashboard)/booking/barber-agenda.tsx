@@ -12,7 +12,7 @@ interface BusinessRow {
 }
 
 const SELECT =
-  'id, starts_at, ends_at, status, price, items_summary, notes, source, recurring_id, occurrence_date, move_state, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
+  'id, starts_at, ends_at, status, pose_from, pose_until, price, items_summary, notes, source, recurring_id, occurrence_date, move_state, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
 
 export async function BarberAgenda({ business, dayParam, viewParam, clientParam }: { business: BusinessRow; dayParam?: string; viewParam?: string; clientParam?: string }) {
   const supabase = await createClient()
@@ -31,7 +31,7 @@ export async function BarberAgenda({ business, dayParam, viewParam, clientParam 
     supabase.from('appointments').select(SELECT).eq('business_id', business.id).gte('starts_at', from).lt('starts_at', to).order('starts_at'),
     supabase.from('employees').select('id, name, avatar_url, days_off').eq('business_id', business.id).eq('is_active', true).order('name'),
     supabase.from('business_hours').select('day_of_week, is_open, open_time, close_time, break_start, break_end').eq('business_id', business.id),
-    supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group').eq('business_id', business.id).eq('is_active', true).order('name'),
+    supabase.from('services').select('id, name, price, duration_min, kind, bookable_alone, includes, exclusive_group, pose_after_min, pose_min').eq('business_id', business.id).eq('is_active', true).order('name'),
     // Absences / closures touching the days on screen (SPEC 4.20).
     supabase.from('time_off').select('id, employee_id, starts_at, ends_at, note').eq('business_id', business.id).lt('starts_at', to).gt('ends_at', from).order('starts_at'),
   ])

@@ -30,6 +30,7 @@ import { reminderUrl } from '@/lib/barbershop-reminders'
 import { shortName } from '@/lib/barbershop-name'
 import { absenceBusy, absencesOn, type TimeOff } from '@/lib/barbershop-absence'
 import { DELAY_WHATSAPP_ENABLED, delayNotice, estimateDelays, needsEndTimeQuestion } from '@/lib/barbershop-delay'
+import { poseColumns, splitBooked, visitPose } from '@/lib/barbershop-pose'
 import { EndTimeSheet } from '@/components/barbershop/end-time-sheet'
 import { ClosePopup } from '@/components/barbershop/close-popup'
 import { ChargeSheet } from '@/components/barbershop/charge-sheet'
@@ -38,6 +39,7 @@ const T = fr.today
 
 export interface TodayAppointment {
   id: string; starts_at: string; ends_at: string; status: string; closed_at?: string | null; price: number | null; recurring_id?: string | null
+  pose_from?: string | null; pose_until?: string | null
   items_summary: string | null; notes: string | null; source: string | null
   employee_id: string | null; service_id: string | null; client_id: string | null
   clients: { id: string; name: string; phone: string | null } | null
@@ -47,6 +49,7 @@ interface Barber { id: string; name: string; avatar_url: string | null; days_off
 interface ServiceLite {
   id: string; name: string; price: number; duration_min: number
   kind: string | null; bookable_alone: boolean | null; includes: string[]; exclusive_group: string | null
+  pose_after_min?: number | null; pose_min?: number | null
 }
 
 interface Props {
@@ -78,7 +81,7 @@ interface Props {
 }
 
 const APPT_SELECT =
-  'id, starts_at, ends_at, status, price, items_summary, notes, source, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
+  'id, starts_at, ends_at, status, pose_from, pose_until, price, items_summary, notes, source, employee_id, service_id, client_id, clients(id, name, phone), services(id, name)'
 
 const STATUS_STYLE: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -185,7 +188,8 @@ export function TodayView({
     fmt(T.delayWhatsapp, { name: a.clients?.name ?? '', n: d.minutes, time: timeOf(new Date(d.arriveAt).toISOString()), shop: business.name })
   const counts = countDoneRemaining(appts, barberId || undefined, now)
   const overdue = forBarber.filter((a) => isOverdue(a, now)).sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-  const summaryOf = (a: TodayAppointment) => a.items_summary ?? a.services?.name ?? ''
+  // SPEC 4.41: a visit with a pose says when the barber is free inside it.
+  const summaryOf = (a: TodayAppointment) => (a.items_summary ?? a.services?.name ?? '') + (a.pose_from && a.pose_until ? ` · ${fmt(fr.booking.poseLine, { from: timeOf(a.pose_from), until: timeOf(a.pose_until) })}` : '')
   const clientOf = (a: TodayAppointment) => a.clients?.name ?? T.walkInClient
 
   // ── status buttons ────────────────────────────────────────────────────
@@ -295,6 +299,10 @@ export function TodayView({
     service: wiSvc, offer: null, services: cartServices,
     extras: wiExtras.map((id) => cartServices.find((s) => s.id === id)).filter((s): s is CartService => !!s),
   })
+  const wiPose = useMemo(() => {
+    const r = visitPose(wiTotals.lines, new Map(services.map((s) => [s.id, s])))
+    return r.ok ? r.pose : null
+  }, [wiTotals.lines, services])
 
   useEffect(() => {
     if (!sheet) return
@@ -315,7 +323,8 @@ export function TodayView({
     const off = absencesOn(ymd, tz, timeOff, barbers)
     for (const id of candidates) {
       const busyRanges: MinuteRange[] = [
-        ...appts.filter((a) => !['cancelled', 'no_show'].includes(a.status) && (id === null || a.employee_id === id)),
+        // SPEC 4.41: the barber is free during a client's pose, so a walk-in can fit in it.
+        ...appts.filter((a) => !['cancelled', 'no_show'].includes(a.status) && (id === null || a.employee_id === id)).flatMap(splitBooked),
         ...absenceBusy(off, id),
       ].map((a) => ({ start: minutesInTimezone(a.starts_at, tz), end: minutesInTimezone(a.ends_at, tz) || 24 * 60 }))
       const start = nextFreeStart({ dayHours, durationMin: wiTotals.totalDuration, busy: busyRanges, nowMinutes })
@@ -363,6 +372,8 @@ export function TodayView({
         starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(),
         status: 'confirmed', source: 'manual', price: wiTotals.totalPrice,
         ...(withExtras ? { items_summary: wiTotals.summary } : {}),
+        // SPEC 4.41: the walk-in is placed as one block (safe side); its pose is stored so the barber is free then.
+        ...(wiPose ? poseColumns(startsAt.getTime(), wiPose) : {}),
       }).select(APPT_SELECT).single()
       if (aErr || !data) {
         setWiError(aErr?.message?.includes('slot_already_booked') ? T.errorTaken : T.errorGeneric)

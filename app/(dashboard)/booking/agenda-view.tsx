@@ -31,6 +31,7 @@ const A = fr.agenda
 export interface AgendaAppointment {
   id: string; starts_at: string; ends_at: string; status: string; price: number | null
   items_summary: string | null; notes: string | null; source: string | null
+  pose_from?: string | null; pose_until?: string | null
   recurring_id?: string | null; occurrence_date?: string | null
   /** SPEC 4.26: 'requested' = a time held for a client's move request, not a booking yet. */
   move_state?: string | null
@@ -179,7 +180,8 @@ export function AgendaView({ business, ymd, today, prevYmd, nextYmd, view, weekD
   }, [forBarber, tz])
   const dayLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${ymd}T12:00:00Z`))
   const clientOf = (a: AgendaAppointment) => a.clients?.name ?? A.walkIn
-  const summaryOf = (a: AgendaAppointment) => a.items_summary ?? a.services?.name ?? ''
+  // SPEC 4.41: a visit with a pose says when the barber is free inside it.
+  const summaryOf = (a: AgendaAppointment) => (a.items_summary ?? a.services?.name ?? '') + (a.pose_from && a.pose_until ? ` · ${fmt(fr.booking.poseLine, { from: timeOf(a.pose_from), until: timeOf(a.pose_until) })}` : '')
 
   // Absent / Annuler are one tap: keep a way back (banner, and "Rétablir" on the visit).
   const [undo, setUndo] = useState<{ appt: AgendaAppointment; text: string } | null>(null)

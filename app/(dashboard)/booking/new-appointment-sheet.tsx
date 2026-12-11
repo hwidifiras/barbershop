@@ -16,15 +16,17 @@ import { computeBarberSlots, minutesInTimezone, unionSlots } from '@/lib/barbers
 import { previewSelection, toggleAddOn, type CartService } from '@/lib/barbershop-cart'
 import { zonedDateTime } from '@/lib/barbershop-today'
 import { fr, fmt } from '@/lib/barbershop-fr'
+import { poseColumns, splitBooked, visitPose } from '@/lib/barbershop-pose'
 
 const C = fr.agenda.create
 
 export interface NewApptService {
   id: string; name: string; price: number; duration_min: number
   kind: string | null; bookable_alone: boolean | null; includes: string[]; exclusive_group: string | null
+  pose_after_min?: number | null; pose_min?: number | null
 }
 interface Barber { id: string; name: string }
-interface Busy { starts_at: string; ends_at: string; status: string; employee_id: string | null }
+interface Busy { starts_at: string; ends_at: string; status: string; employee_id: string | null; pose_from?: string | null; pose_until?: string | null }
 
 interface Props {
   business: { id: string; currency: string; timezone: string }
@@ -74,6 +76,11 @@ export function NewAppointmentSheet({ business, ymd, today, barbers, services, h
     service: svc, offer: null, services: cart,
     extras: extras.map((id) => cart.find((s) => s.id === id)).filter((s): s is CartService => !!s),
   })
+  // SPEC 4.41: the pose of this visit (the barber is free then); two pose services = one block (safe side).
+  const pose = useMemo(() => {
+    const r = visitPose(totals.lines, new Map(services.map((s) => [s.id, s])))
+    return r.ok ? r.pose : null
+  }, [totals.lines, services])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -92,9 +99,9 @@ export function NewAppointmentSheet({ business, ymd, today, barbers, services, h
   const slots = useMemo(() => {
     if (!svc || totals.totalDuration <= 0 || !barberId) return []
     const nowMinutes = ymd === today ? minutesInTimezone(new Date().toISOString(), tz) : ymd < today ? 24 * 60 : undefined
-    const booked = dayAppts.filter((a) => !['cancelled', 'no_show'].includes(a.status) && a.employee_id === barberId)
-    return unionSlots([computeBarberSlots({ dayHours, durationMin: totals.totalDuration, booked, timezone: tz, nowMinutes, leadMinutes: 0 })])
-  }, [svc, totals.totalDuration, barberId, dayAppts, dayHours, tz, ymd, today])
+    const booked = dayAppts.filter((a) => !['cancelled', 'no_show'].includes(a.status) && a.employee_id === barberId).flatMap(splitBooked)
+    return unionSlots([computeBarberSlots({ dayHours, durationMin: totals.totalDuration, booked, timezone: tz, nowMinutes, leadMinutes: 0, pose })])
+  }, [svc, totals.totalDuration, barberId, dayAppts, dayHours, tz, ymd, today, pose])
 
   // A chosen time that is no longer free (service or barber changed) is dropped.
   const timeOk = slots.includes(time) ? time : ''
@@ -143,6 +150,7 @@ export function NewAppointmentSheet({ business, ymd, today, barbers, services, h
         starts_at: startsAt.toISOString(), ends_at: endsAt.toISOString(),
         status: 'confirmed', source: 'manual', price: totals.totalPrice,
         ...(withExtras ? { items_summary: totals.summary } : {}),
+        ...(pose ? poseColumns(startsAt.getTime(), pose) : {}),
       }).select('id').single()
       if (aErr || !data) { setError(aErr?.message?.includes('slot_already_booked') ? C.errorTaken : C.errorGeneric); return }
       createdId = data.id
