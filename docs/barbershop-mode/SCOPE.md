@@ -414,7 +414,7 @@ If it fits none of these places, it is version 2.
 | B-N13 | Spam shops check | ⬜ | read-only | Owner deletes |
 | **S1** | Fixed categories | 🚀 | main `3c029e2` · 068 ✓ | Live 2026-12-10 ~21:40; Nouri + Daly sorted by owner's script; undo script kept |
 | **S2** | Service type in one question (base / extra ou seul / extra seulement) + 15 min for extras | 🚀 | main `ab204c5` · no migration | Live 2026-12-11 ~00:30 with Push B; owner tested 2026-12-10; SPEC 4.40; needs Push B (rhythm sizes) to go live |
-| **S3** | "Avec temps de pose" (protein) | 🧪 | feat/pose-time · 069 (test ✓, prod ⬜) | On test 2026-12-11; SPEC 4.41; Protéine + Coupe together = S4. Prod script `S3-migration-069.sql` ready |
+| **S3** | "Avec temps de pose" (protein) | 🧪 | feat/pose-time · 069 (test ✓, prod ✓ 2026-12-11) | On test 2026-12-11; SPEC 4.41; Protéine + Coupe together = S4. Code not published yet |
 | S4 | Packs with their own time | ⬜ | | |
 | S5 | Rhythm "Sans trous" + Express in every rhythm | ⬜ | | |
 | S6 | Sign-up catalogue | ⬜ | | |
@@ -432,6 +432,10 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-11 ~08:15: **owner ran 069 on production** (before the code, the right order). Checked read-only: 4 columns,
+  2 checks, `appt_work_overlap`, double-booking check and both busy-time functions updated, grants unchanged (anon can
+  still read busy times); no service or visit has a pose; Nouri milano's busy times = 1 row per visit (29 / 29, next 3
+  days); live booking pages of Nouri milano and Daly coiff load with their times. The live code (without S3) is unaffected.
 - 2026-12-11: **S3 on test** (branch `feat/pose-time`, owner's "let's continue"). Migration 069 rehearsed in barber-test
   inside a rolled-back block (busy times of 12 barber-days identical without poses), then applied there. Preview test at
   390 px: copy of Daly coiff, Protéine pro set to 15 / 45 / 30 — card "90 min dont 45 min de pose", last online time 17:00
