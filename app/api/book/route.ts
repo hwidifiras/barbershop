@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
   let resolved: ResolvedBooking | null = null
   let pose: VisitPose | null = null // SPEC 4.41: the waiting window of this visit (barber free), if any
   if (isBarbershopMode(biz)) {
-    const [{ data: allServices }, { data: allOffers }, { data: poseRows }] = await Promise.all([
+    const [{ data: allServices }, { data: allOffers }, { data: poseRows }, { data: hiddenRows }] = await Promise.all([
       supabase
         .from('services')
         .select('id, name, price, duration_min, kind, bookable_alone, bookable_online, is_active, includes, exclusive_group')
@@ -173,14 +173,18 @@ export async function POST(req: NextRequest) {
       // Read apart: if the pose columns are missing (migration 069 not run), booking works as before, without poses.
       supabase.from('services').select('id, duration_min, pose_after_min, pose_min').eq('business_id', businessId)
         .then((r) => (r.error ? { data: [] } : r)),
+      // SPEC 4.42: extras hidden after a main service, read apart (missing column = every extra, as before).
+      supabase.from('services').select('id, hidden_addons').eq('business_id', businessId)
+        .then((r) => (r.error ? { data: [] as { id: string; hidden_addons: string[] | null }[] } : r)),
     ])
+    const hiddenById = new Map((hiddenRows ?? []).map((h) => [h.id, h.hidden_addons ?? []]))
     resolved = resolveBooking({
       serviceId,
       extraServiceIds: parsed.data.extraServiceIds,
       offerId: parsed.data.offerId ?? null,
       employeeId: employeeId ?? null,
       date,
-      services: (allServices ?? []) as Parameters<typeof resolveBooking>[0]['services'],
+      services: ((allServices ?? []) as Parameters<typeof resolveBooking>[0]['services']).map((s) => ({ ...s, hidden_addons: hiddenById.get(s.id) ?? [] })),
       offers: (allOffers ?? []) as Parameters<typeof resolveBooking>[0]['offers'],
     })
     if (!resolved.ok) {

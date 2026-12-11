@@ -17,6 +17,8 @@ export interface CartService {
   includes: string[]
   /** Supplement: supplements with the same group are a single choice. null = independent. */
   exclusive_group: string | null
+  /** Main service: extras NOT offered online after it (SPEC 4.42). Empty / absent = every extra, as before. */
+  hidden_addons?: string[] | null
 }
 
 export interface CartOffer {
@@ -93,12 +95,13 @@ function checkExtras(
   byId: Map<string, CartService>,
   coveredIds: Set<string>,
   includedIds: Set<string>,
+  hiddenIds: Set<string> = new Set(),
 ): ExtrasResult {
   const lines: BookingLine[] = []
   const groups = new Set<string>()
   for (const id of extraIds) {
     const s = byId.get(id)
-    if (!bookableOnline(s) || s.kind !== 'supplement' || coveredIds.has(id)) return { ok: false, error: 'invalid_supplement' }
+    if (!bookableOnline(s) || s.kind !== 'supplement' || coveredIds.has(id) || hiddenIds.has(id)) return { ok: false, error: 'invalid_supplement' }
     if (includedIds.has(id)) return { ok: false, error: 'supplement_included' }
     if (s.exclusive_group) {
       if (groups.has(s.exclusive_group)) return { ok: false, error: 'supplement_conflict' }
@@ -167,7 +170,8 @@ export function resolveBooking(input: {
     if (!primary.bookable_alone || extraIds.length > 0) return { ok: false, error: 'supplement_requires_main' }
   }
 
-  const extras = checkExtras(extraIds, byId, new Set([primary.id]), new Set(primary.includes ?? []))
+  // SPEC 4.42: an extra the shop does not offer after this main service is refused, like an unknown one.
+  const extras = checkExtras(extraIds, byId, new Set([primary.id]), new Set(primary.includes ?? []), new Set(primary.hidden_addons ?? []))
   if (!extras.ok) return extras
 
   const lines: BookingLine[] = [
@@ -202,9 +206,11 @@ export function includedIdsOf(input: { service: CartService | null; offer: CartO
 }
 
 /** Supplements that can be added to this choice: online supplements that are not the offer's own lines. */
-export function addOnsFor(input: { offer: CartOffer | null; services: CartService[] }): CartService[] {
+export function addOnsFor(input: { offer: CartOffer | null; services: CartService[]; service?: CartService | null }): CartService[] {
   const own = new Set(input.offer?.service_ids ?? [])
-  return addOnServices(input.services).filter((s) => !own.has(s.id))
+  // SPEC 4.42: a main service may hide some extras online (offers are not affected).
+  const hidden = new Set(input.offer ? [] : input.service?.hidden_addons ?? [])
+  return addOnServices(input.services).filter((s) => !own.has(s.id) && !hidden.has(s.id))
 }
 
 /** Ticks or unticks a supplement. Included ones cannot be ticked; ticking one in an exclusive group replaces the other. */
