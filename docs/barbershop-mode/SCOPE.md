@@ -404,7 +404,7 @@ If it fits none of these places, it is version 2.
 | A2 | #2 tell client after move answer + its switch | 🧪 (switch ⬜) | fix/move-tell-client | Needs a switch before live |
 | A3 | #11 WhatsApp to clients | 🧪 | feat/whatsapp · 065 | Waits for Nouri milano's Meta account |
 | **B-E1** | DNS records at Namecheap (DKIM, SPF, DMARC) | ✅ | — (owner) | Owner added them 2026-12-11; checked exact; **Resend: verified** 2026-12-11. Sender agreed: "H J'aime" <noreply@we-discipline.com> |
-| B-E2 | Supabase Auth e-mails through Resend | 🔨 | — (dashboard) | barber-test first; steps sent 2026-12-11 |
+| B-E2 | Supabase Auth e-mails through Resend | 🔨 | — (dashboard) | **barber-test ✓** 2026-12-11: owner set SMTP, test sign-up e-mail delivered via Resend from noreply@we-discipline.com; live database next |
 | B-E3 | French auth e-mails (confirm, reset, change) | ⬜ | | |
 | B-E4 | Contact address | 💬 | | Owner picks the address |
 | B-B1 | Login page for barbers | ⬜ | | |
