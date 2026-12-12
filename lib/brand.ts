@@ -15,11 +15,11 @@ export const SITE_URL = 'https://www.we-discipline.com'
  *  the owner fills them (never invented). */
 export const LEGAL = {
   /** Public contact e-mail for privacy requests (also given to Google). */
-  email: '',
+  email: 'contact@csolusoft.com',
   /** Legal form, e.g. "SUARL". */
-  form: '',
+  form: 'SARL',
   /** Registered address. */
-  address: '',
+  address: 'Route de Mahdia km 3, Immeuble Amal, Tunisie',
   /** Matricule fiscal (owner, 2026-12-12). */
   rne: '1954894LAM000',
 } as const
