@@ -47,12 +47,18 @@ export default function HomePage() {
         ))}
       </section>
 
+      <section className="max-w-4xl mx-auto px-5 pb-12 text-sm text-[#f3efe6]/70">
+        <h2 className="font-bold text-[#f3efe6]">Qui sommes-nous</h2>
+        <p className="mt-1 max-w-2xl">{BRAND} est développé en Tunisie par {MAKER}, un produit de {COMPANY}, avec et pour les barbiers. Les données des salons sont hébergées dans l’Union européenne et ne sont jamais vendues. La connexion avec Google sert uniquement à créer et ouvrir votre compte.</p>
+      </section>
+
       <footer className="max-w-4xl mx-auto px-5 py-8 border-t border-white/10 flex flex-wrap gap-4 text-sm text-[#f3efe6]/60">
         <span>© 2026 {BRAND} by {MAKER} · {MAKER} est un produit de {COMPANY}</span>
         <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="underline">WhatsApp {WHATSAPP_PHONE}</a>
         <span>Tél. {CALL_PHONES.map((p, i) => <span key={p.href}>{i > 0 ? ' / ' : ''}<a href={p.href} className="underline">{p.label}</a></span>)}</span>
         <Link href="/terms" className="underline">Conditions</Link>
         <Link href="/privacy" className="underline">Confidentialité</Link>
+        <Link href="/mentions-legales" className="underline">Mentions légales</Link>
       </footer>
     </main>
   )

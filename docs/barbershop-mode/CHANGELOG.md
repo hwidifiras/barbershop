@@ -4,6 +4,16 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-12 — Legal pages for Google verification — on test
+
+- `/privacy` rewritten (two roles salon / We Discipline, data, Google sign-in with Limited Use statement, sub-processors
+  Vercel + Supabase in Ireland + Resend, retention, security, cookies, rights under loi organique 2004-63, INPDP).
+- `/terms` rewritten (accounts, salon responsible for its clients' data, bookings are salon ↔ client, forbidden use,
+  intellectual property, liability limited to 12 months of fees, Tunisian law, Tunis courts).
+- New `/mentions-legales` (publisher, hosts, intellectual property). Home page: "Qui sommes-nous" + footer link.
+- `lib/brand.ts` `LEGAL` (e-mail, legal form, address, RNE): empty = not shown; the owner fills it.
+- No migration.
+
 ## 2026-12-11 — Release: manual WhatsApp messages (SPEC 4.43, N14); migration 071 applied
 
 - Réglages → Salon → "Messages WhatsApp à la main" (off by default). When on: message picker (Confirmation · Rappel ·

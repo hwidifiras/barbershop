@@ -11,6 +11,18 @@ export const CALL_PHONES = [
   { label: '+216 26 19 22 19', href: 'tel:+21626192219' },
 ] as const
 export const SITE_URL = 'https://www.we-discipline.com'
+/** Company details shown on the legal pages (/mentions-legales, /privacy, /terms). An empty value is simply not shown:
+ *  the owner fills them (never invented). */
+export const LEGAL = {
+  /** Public contact e-mail for privacy requests (also given to Google). */
+  email: '',
+  /** Legal form, e.g. "SUARL". */
+  form: '',
+  /** Registered address. */
+  address: '',
+  /** Registre national des entreprises / matricule fiscal. */
+  rne: '',
+} as const
 export const TAGLINE = 'Agenda, caisse et clients pour barbiers'
 export const DESCRIPTION = 'H J’aime by We Discipline : réservation en ligne, agenda, caisse, kridi et clients fidèles pour les salons de coiffure et barbiers.'
 
