@@ -19,7 +19,7 @@ export const LEGAL = {
   /** Legal form, e.g. "SUARL". */
   form: 'SARL',
   /** Registered address. */
-  address: 'Route de Mahdia km 3, Immeuble Amal, Tunisie',
+  address: 'Route de Mahdia km 3, Immeuble Amal, Sfax, Tunisie',
   /** Matricule fiscal (owner, 2026-12-12). */
   rne: '1954894LAM000',
 } as const
