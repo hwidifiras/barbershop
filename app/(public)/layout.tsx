@@ -21,6 +21,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <Link href="/">Accueil</Link>
           <Link href="/terms">Conditions</Link>
           <Link href="/privacy">Confidentialité</Link>
+          <Link href="/cookies">Cookies</Link>
           <Link href="/mentions-legales">Mentions légales</Link>
         </div>
       </footer>

@@ -4,6 +4,16 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-12 — Legal centre v2 (privacy, terms, cookies, DPA, mentions légales) — on test
+
+- Owner asked for professional, SaaS-style legal pages. New shared layout `components/legal/legal-page.tsx`: hero band, tabs
+  between the 5 documents, "En bref" summary, sticky table of contents (phone: folding "Sommaire"), numbered sections with
+  anchors, tables, company card (Cloud SoluSoft, matricule fiscal 1954894LAM000 in `LEGAL.rne`).
+- `/privacy` expanded (21 sections, Google Limited Use, data used to improve the Service in aggregated form), `/terms`
+  expanded into full CGU (24 sections), new `/cookies` and `/dpa` (Accord de traitement des données), `/mentions-legales` redone.
+- Hosting providers no longer named (owner's choice): "infrastructure cloud, Union européenne (Irlande)".
+- Footer links: Cookies added. No migration.
+
 ## 2026-12-12 — Legal pages for Google verification — on test
 
 - `/privacy` rewritten (two roles salon / We Discipline, data, Google sign-in with Limited Use statement, sub-processors

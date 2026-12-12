@@ -58,6 +58,7 @@ export default function HomePage() {
         <span>Tél. {CALL_PHONES.map((p, i) => <span key={p.href}>{i > 0 ? ' / ' : ''}<a href={p.href} className="underline">{p.label}</a></span>)}</span>
         <Link href="/terms" className="underline">Conditions</Link>
         <Link href="/privacy" className="underline">Confidentialité</Link>
+        <Link href="/cookies" className="underline">Cookies</Link>
         <Link href="/mentions-legales" className="underline">Mentions légales</Link>
       </footer>
     </main>
