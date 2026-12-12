@@ -465,7 +465,7 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
-- 2026-12-12: **Legal pages on test** (branch feat/legal-pages, owner's request for Google verification): /privacy, /terms rewritten, new /mentions-legales, home "Qui sommes-nous". Waiting for owner: contact e-mail, legal form, address, RNE (`LEGAL` in lib/brand.ts), then publish. Advised: INPDP declaration + lawyer read. v2 (12cf931): SaaS-style legal centre, 5 pages (privacy, terms, cookies, DPA, mentions), MF 1954894LAM000, hosts not named. Still waiting: e-mail, legal form, address.
+- 2026-12-12: **Legal pages on test** (branch feat/legal-pages, owner's request for Google verification): /privacy, /terms rewritten, new /mentions-legales, home "Qui sommes-nous". Waiting for owner: contact e-mail, legal form, address, RNE (`LEGAL` in lib/brand.ts), then publish. Advised: INPDP declaration + lawyer read. v2 (12cf931): SaaS-style legal centre, 5 pages (privacy, terms, cookies, DPA, mentions), MF 1954894LAM000, hosts not named. Details filled (contact@csolusoft.com, SARL, Sfax). 🚀 Live 2026-12-12 (main 7e7f040).
 - 2026-12-12: **N15 Google login: owner configured Google Cloud + Supabase**; Claude still has to test the button on the live login page. Multi-brand / domain note added to §8.
 - 2026-12-11: **N14 live** (dpl_53bktU1Kz6T5bUDyqm9TnTn6XVfZ). **N15 started** by the owner: Google OAuth client for "Continuer avec Google"; redirect URI = Supabase prod callback.
 - 2026-12-11: **N14 on test** (manual WhatsApp, owner's "do it"). W1 picker, W2 À confirmer, W3 reminders on /moi,
