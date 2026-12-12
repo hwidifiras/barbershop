@@ -4,6 +4,26 @@ Every pull request that changes behaviour under [`SPEC.md`](./SPEC.md) adds an e
 in the same PR. Newest first. Keep entries factual: what changed, which files, which
 phase, how it was verified, and confirmation that non-barbershop types are unaffected.
 
+## 2026-12-12 — Legal centre v2 (privacy, terms, cookies, DPA, mentions légales) — live
+
+- Owner asked for professional, SaaS-style legal pages. New shared layout `components/legal/legal-page.tsx`: hero band, tabs
+  between the 5 documents, "En bref" summary, sticky table of contents (phone: folding "Sommaire"), numbered sections with
+  anchors, tables, company card (Cloud SoluSoft, matricule fiscal 1954894LAM000 in `LEGAL.rne`).
+- `/privacy` expanded (21 sections, Google Limited Use, data used to improve the Service in aggregated form), `/terms`
+  expanded into full CGU (24 sections), new `/cookies` and `/dpa` (Accord de traitement des données), `/mentions-legales` redone.
+- Hosting providers no longer named (owner's choice): "infrastructure cloud, Union européenne (Irlande)".
+- Footer links: Cookies added. No migration.
+
+## 2026-12-12 — Legal pages for Google verification — live (superseded by v2)
+
+- `/privacy` rewritten (two roles salon / We Discipline, data, Google sign-in with Limited Use statement, sub-processors
+  Vercel + Supabase in Ireland + Resend, retention, security, cookies, rights under loi organique 2004-63, INPDP).
+- `/terms` rewritten (accounts, salon responsible for its clients' data, bookings are salon ↔ client, forbidden use,
+  intellectual property, liability limited to 12 months of fees, Tunisian law, Tunis courts).
+- New `/mentions-legales` (publisher, hosts, intellectual property). Home page: "Qui sommes-nous" + footer link.
+- `lib/brand.ts` `LEGAL` (e-mail, legal form, address, RNE): empty = not shown; the owner fills it.
+- No migration.
+
 ## 2026-12-11 — Release: manual WhatsApp messages (SPEC 4.43, N14); migration 071 applied
 
 - Réglages → Salon → "Messages WhatsApp à la main" (off by default). When on: message picker (Confirmation · Rappel ·
