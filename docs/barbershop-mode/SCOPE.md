@@ -396,6 +396,7 @@ If it fits none of these places, it is version 2.
 | Plus menu | Historique, Rapport du mois, Statistiques |
 | Client page | Marks, notes, photos of the cut, birthday |
 | Booking page | Reviews, deposit to book, waiting list; **"dont X min de pose" also under the extras step** (owner, 2026-12-11: "we talk later if it's doable"; it is small) |
+| Platform / domains | **Several brands** (H J'aime, women's salons, dentists…; owner, 2026-12-12): keep we-discipline.com as company home and for every existing booking link; add each brand's domain as an extra address on the same app; old links redirect forever; Google client holds all domains (one client per brand only if each needs its own consent-screen name); never hard-code the domain in new features. Changing a domain touches: Google origins, Supabase Site URL + redirects, Resend DNS, e-mail logo link, printed QR codes, barbers' home-screen apps + notifications, logins |
 | `/moi` (barber) | Own statistics, own monthly report |
 
 ---
@@ -464,6 +465,7 @@ If it fits none of these places, it is version 2.
 
 ### Log (newest first)
 
+- 2026-12-12: **N15 Google login: owner configured Google Cloud + Supabase**; Claude still has to test the button on the live login page. Multi-brand / domain note added to §8.
 - 2026-12-11: **N14 live** (dpl_53bktU1Kz6T5bUDyqm9TnTn6XVfZ). **N15 started** by the owner: Google OAuth client for "Continuer avec Google"; redirect URI = Supabase prod callback.
 - 2026-12-11: **N14 on test** (manual WhatsApp, owner's "do it"). W1 picker, W2 À confirmer, W3 reminders on /moi,
   plus Clients greeting; one switch (migration 071, applied in barber-test; the owner was told a setting needs one
